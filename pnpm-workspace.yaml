@@ -9,7 +9,7 @@ catalog:
     vitest: 5.1.1
 
 minimumReleaseAgeExclude:
-    - "@cffn/cffn@0.2.2"
+    - "@cffn/cffn@0.2.2 || 0.3.0"
     - "@tsrs/darwin-arm64@7.1.0-rc.3"
     - "@tsrs/darwin-x64@7.1.0-rc.3"
     - "@tsrs/linux-arm64-gnu@7.1.0-rc.3"

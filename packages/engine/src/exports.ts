@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 
+import { applyMigrations } from "./db/orchestrator/apply-migrations.ts";
 import { schema } from "./db/orchestrator/index.ts";
 import migrations from "./db/orchestrator/migrations/migrations.ts";
 
@@ -18,8 +19,12 @@ export const TaskOrchestrator = defineDurableObject({
     }),
 
     // Runs inside `blockConcurrencyWhile` before any RPC method.
-    init: async (ctx) => {
-        await migrate(ctx.vars.db, migrations);
+    init: async ({ storage, vars }) => {
+        await applyMigrations(
+            storage,
+            migrations.journal.entries.at(-1)?.tag,
+            () => migrate(vars.db, migrations)
+        );
     },
 
     methods: {},
