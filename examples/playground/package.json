@@ -10,7 +10,7 @@
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
-        "@badag/db-schema": "workspace:*",
+        "@badag/engine": "workspace:*",
         "@cffn/cffn": "^0.2.2",
         "arktype": "^3.0.4",
         "drizzle-orm": "^0.45.4",

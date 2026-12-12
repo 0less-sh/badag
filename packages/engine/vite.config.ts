@@ -22,6 +22,8 @@ export default defineConfig(async () => ({
         entry: ["./src/index.ts"],
         generator: "tsgo",
         tsgo: { path: "./node_modules/tsrs/bin/tsrs" },
-        exports: true,
+        // DB subpaths point at source so workspace consumers import the schema
+        // without a prior pack; keep the hand-maintained exports map.
+        exports: false,
     },
 }));

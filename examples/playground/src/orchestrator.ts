@@ -1,6 +1,6 @@
-import { schema } from "@badag/db-schema/orchestrator-db";
-import type { constants } from "@badag/db-schema/orchestrator-db";
-import migrations from "@badag/db-schema/orchestrator-db/migrations";
+import { schema } from "@badag/engine/db/orchestrator";
+import type { constants } from "@badag/engine/db/orchestrator";
+import migrations from "@badag/engine/db/orchestrator/migrations";
 import { defineDurableObject } from "@cffn/cffn";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";

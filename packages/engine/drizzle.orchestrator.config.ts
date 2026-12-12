@@ -4,6 +4,6 @@ import { defineConfig } from "drizzle-kit";
 export default defineConfig({
     dialect: "sqlite",
     driver: "durable-sqlite",
-    schema: "./src/orchestrator-db/schema.ts",
-    out: "./src/orchestrator-db/migrations",
+    schema: "./src/db/orchestrator/schema.ts",
+    out: "./src/db/orchestrator/migrations",
 });
