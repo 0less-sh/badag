@@ -11,16 +11,16 @@
     },
     "dependencies": {
         "@badag/engine": "workspace:*",
-        "@cffn/cffn": "^0.3.0",
+        "@cffn/cffn": "^0.4.0",
         "arktype": "^3.0.4",
         "drizzle-orm": "^0.45.4",
-        "hono": "^5.0.0"
+        "hono": "^5.0.1"
     },
     "devDependencies": {
-        "@cloudflare/vite-plugin": "^2.0.1",
+        "@cloudflare/vite-plugin": "^2.0.3",
         "@cloudflare/workers-types": "^5.20261207.1",
-        "cf": "^1.0.0",
-        "tsrs": "^7.1.0-beta.tsrs7",
+        "cf": "^1.1.0",
+        "tsrs": "^7.1.0-rc.3",
         "vite": "catalog:",
         "vite-plus": "catalog:"
     },
