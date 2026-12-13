@@ -67,7 +67,7 @@ curl http://localhost:5173/api/runs
 
 `src/dags/index.ts` re-exports each DAG as a `defineDag(...)` registration. `engine({ dags })` compiles and validates every registration at module load: duplicate keys and graph/dialect findings fail startup.
 
-Sample DAGs cover sensors, delays, branches, short-circuit gates, fan-out/fan-in, trigger rules, retries, and cross-DAG triggers. They are compiled with `@badag/dialect-airflow`.
+Sample DAGs cover sensors, delays, branches, short-circuit gates, fan-out/fan-in, trigger rules, retries, and cross-DAG triggers. They are compiled with `@badag/sdk`.
 
 Registration is compile-time. A DAG implementation is JavaScript in this Worker's bundle, so adding or changing a DAG requires a deploy; D1 stores the spec and revision, not executable code.
 

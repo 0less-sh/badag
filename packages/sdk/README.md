@@ -1,6 +1,6 @@
 # @badag/sdk
 
-Thin Airflow authoring API for Badag. `dag` returns a logical DAG definition; it does not register tasks, validate, check, or compile.
+Airflow authoring API for Badag. It ships the Airflow dialect: the executable `createDAG` builder, presets, `>>` / `<<` notation, trigger rules, and graph checks, plus the inert `dag(...)` capture for future compilation.
 
 ## Install
 
@@ -57,6 +57,25 @@ dag({ name: "etl" }, ($) => [
 
 Each `$` call captures one expression's template segments and interpolated task definitions verbatim. It does not parse the operators or touch a builder. Malformed wiring is captured too and left for the compiler to reject.
 
+## Building
+
+`createDAG` is the executable builder. Presets register tasks; notation registers edges; `build()` returns the `GraphSpec` and implementation map the engine consumes.
+
+```ts
+import { createDAG, task } from "@badag/sdk";
+
+const extract = task("extract", { run: () => 42 });
+const load = task("load", { run: () => "stored" });
+
+const etl = createDAG("etl").parse`${extract} >> ${load}`;
+const built = etl.build();
+
+built.spec; // frozen GraphSpec
+built.implementations; // node key -> implementation
+```
+
+`check(spec)` returns the dialect findings the engine rejects at registration.
+
 Airflow notation:
 
 - `a >> b` — `b` is downstream of `a`.
@@ -81,14 +100,17 @@ Every preset accepts `description`, `config`, and `triggerRule`; `task` also acc
 | Export | Summary |
 | --- | --- |
 | `dag` | Capture DAG metadata and Airflow wiring expressions |
+| `createDAG`, `AirflowDAG` | Executable Airflow builder |
 | `task`, `branch`, `sensor`, `delay`, `shortCircuit`, `trigger` | Airflow authoring presets |
+| `check`, `checkAirflow` | Graph and dialect findings |
+| `parseNotation` | Parse one Airflow wiring expression |
 | `TRIGGER_RULE_ENUM`, `DEFAULT_TRIGGER_RULE` | Activation-policy names accepted by presets |
 
 Type exports cover `DagDefinition`, `DagOptions`, `DagExpression`, `AirflowExpression`, and the preset option/config types.
 
 ## Scope
 
-The SDK does not register tasks, parse expressions, validate, check findings, compile a spec, execute, or persist. Those stages live in the internal graph stack and are not exposed here yet.
+The SDK authors and builds DAGs. It does not execute them or persist state; Durable Object orchestration and storage live in `@badag/engine`.
 
 ## Development
 

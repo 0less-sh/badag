@@ -1,4 +1,4 @@
-import { createDAG, sensor, task, trigger } from "@badag/dialect-airflow";
+import { createDAG, sensor, task, trigger } from "@badag/sdk";
 
 const billingWindow = sensor("billing-window", {
     description: "Wait for the monthly close window.",

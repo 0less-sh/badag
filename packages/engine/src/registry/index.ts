@@ -1,8 +1,8 @@
 import type { BuiltDAG } from "@badag/core";
-import { check } from "@badag/dialect-airflow";
-import type { AirflowDAG } from "@badag/dialect-airflow";
+import { check } from "@badag/sdk";
 
 import type {
+    DagBuilder,
     DagMeta,
     DagRegistration,
     DagRegistry,
@@ -23,7 +23,7 @@ const store = globalThis as typeof globalThis & RegistryStore;
 
 /** Attach registration metadata without changing the DAG builder. */
 export function defineDag(
-    dag: AirflowDAG | BuiltDAG,
+    dag: DagBuilder | BuiltDAG,
     meta: DagMeta = {}
 ): DagRegistration {
     const description = meta.description?.trim() ?? "";
@@ -59,7 +59,7 @@ const isRegistration = (value: unknown): value is DagRegistration => {
     return (value as Record<string, unknown>)[REGISTRATION_KEY] === true;
 };
 
-const isBuilder = (value: unknown): value is AirflowDAG =>
+const isBuilder = (value: unknown): value is DagBuilder =>
     typeof value === "object" &&
     value !== null &&
     "key" in value &&

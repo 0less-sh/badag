@@ -2,10 +2,10 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
     pack: {
-        // The internal packages are source-only, so the SDK inlines them into the
-        // published bundle instead of publishing them as runtime dependencies.
+        // Core is source-only, so the SDK inlines it into the published bundle
+        // instead of publishing it as a runtime dependency.
         deps: {
-            alwaysBundle: ["@badag/dialect-airflow", "@badag/core"],
+            alwaysBundle: ["@badag/core"],
             onlyBundle: ["@standard-schema/spec"],
         },
         dts: { generator: "oxc" },

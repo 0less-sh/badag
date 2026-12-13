@@ -1,4 +1,4 @@
-import type { WiringOperand } from "@badag/dialect-airflow";
+import type { WiringOperand } from "./dialect";
 
 /**
  * One captured Airflow wiring expression.

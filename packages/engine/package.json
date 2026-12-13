@@ -1,68 +1,90 @@
 {
     "name": "@badag/engine",
-    "private": true,
+    "version": "0.0.0",
+    "description": "Installable DAG engine for Cloudflare Workers: Durable Object orchestration, D1 catalog, JSON API, and dashboard.",
+    "keywords": [
+        "badag",
+        "cloudflare",
+        "d1",
+        "dag",
+        "durable-objects",
+        "orchestration",
+        "workers"
+    ],
+    "homepage": "https://github.com/get-badag/badag/tree/main/packages/engine#readme",
+    "bugs": {
+        "url": "https://github.com/get-badag/badag/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada1999@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/get-badag/badag.git",
+        "directory": "packages/engine"
+    },
     "files": [
         "dist",
-        "ui-dist",
-        "src"
+        "ui-dist"
     ],
     "type": "module",
-    "imports": {
-        "#/*": "./src/*"
-    },
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
     "exports": {
         ".": {
-            "types": "./src/index.ts",
+            "types": "./dist/index.d.ts",
             "import": "./dist/index.js"
         },
         "./exports": {
-            "types": "./src/exports.ts",
+            "types": "./dist/exports.d.ts",
             "import": "./dist/exports.js"
         },
         "./config": {
-            "types": "./src/config.ts",
+            "types": "./dist/config.d.ts",
             "import": "./dist/config.js"
         },
         "./db/main": {
-            "types": "./src/db/main/index.ts",
+            "types": "./dist/db/main/index.d.ts",
             "import": "./dist/db/main/index.js"
         },
         "./db/main/migrations": {
-            "types": "./src/db/main/migrations/migrations.ts",
+            "types": "./dist/db/main/migrations/migrations.d.ts",
             "import": "./dist/db/main/migrations/migrations.js"
         },
         "./db/orchestrator": {
-            "types": "./src/db/orchestrator/index.ts",
+            "types": "./dist/db/orchestrator/index.d.ts",
             "import": "./dist/db/orchestrator/index.js"
         },
         "./db/orchestrator/migrations": {
-            "types": "./src/db/orchestrator/migrations/migrations.ts",
+            "types": "./dist/db/orchestrator/migrations/migrations.d.ts",
             "import": "./dist/db/orchestrator/migrations/migrations.js"
         },
         "./package.json": "./package.json",
         "./ui/*": "./ui-dist/*"
     },
+    "publishConfig": {
+        "access": "public"
+    },
     "scripts": {
         "build": "pnpm run build:ui && pnpm run build:lib",
+        "build:lib": "vp pack",
+        "build:ui": "vp build --config vite.ui.config.ts",
+        "prepack": "pnpm run build",
+        "dev:ui": "vp dev --config vite.ui.config.ts",
         "typecheck": "tsrs --noEmit --fast",
-        "pack": "vp pack",
         "db:generate:main": "drizzle-kit generate --config=drizzle.main.config.ts && if [ -f ./src/db/main/migrations/migrations.js ]; then mv ./src/db/main/migrations/migrations.js ./src/db/main/migrations/migrations.ts; fi",
         "db:generate:orchestrator": "drizzle-kit generate --config=drizzle.orchestrator.config.ts && if [ -f ./src/db/orchestrator/migrations/migrations.js ]; then mv ./src/db/orchestrator/migrations/migrations.js ./src/db/orchestrator/migrations/migrations.ts; fi",
         "db:generate": "vp run db:generate:main && vp run db:generate:orchestrator",
-        "db:regenerate": "rm -rf ./src/db/main/migrations ./src/db/orchestrator/migrations && vp run db:generate",
-        "build:ui": "vp build --config vite.ui.config.ts",
-        "build:lib": "vp pack",
-        "dev:ui": "vp dev --config vite.ui.config.ts"
+        "db:regenerate": "rm -rf ./src/db/main/migrations ./src/db/orchestrator/migrations && vp run db:generate"
     },
     "dependencies": {
-        "@badag/core": "workspace:*",
-        "@badag/dialect-airflow": "workspace:*",
         "@cffn/cffn": "^0.4.0",
         "arktype": "^3.0.4",
         "drizzle-orm": "^0.45.4",
         "hono": "^5.0.1"
     },
     "devDependencies": {
+        "@badag/core": "workspace:*",
+        "@badag/sdk": "workspace:*",
         "@cloudflare/vite-plugin": "^2.0.3",
         "@cloudflare/workers-types": "^5.20261207.1",
         "@types/node": "^22.10.2",
@@ -77,5 +99,16 @@
         "typescript": "^7.1.1-rc",
         "vite": "catalog:",
         "vite-plus": "catalog:"
+    },
+    "peerDependencies": {
+        "cf": "^1.1.0"
+    },
+    "peerDependenciesMeta": {
+        "cf": {
+            "optional": true
+        }
+    },
+    "inlinedDependencies": {
+        "@standard-schema/spec": "1.1.0"
     }
 }

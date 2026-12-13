@@ -1,5 +1,4 @@
 import type { BuiltDAG } from "@badag/core";
-import type { AirflowDAG } from "@badag/dialect-airflow";
 
 /** A cron-style recurring schedule attached to a DAG registration. */
 export interface DagSchedule {
@@ -22,10 +21,22 @@ export interface DagMeta {
     readonly defaultInput?: Readonly<Record<string, unknown>>;
 }
 
+/**
+ * A DAG builder the engine can compile.
+ *
+ * Structural on purpose: authoring lives outside the engine (the dialect
+ * today, `@badag/sdk` for hosts), and its concrete builder is nominal. The
+ * engine needs only the key and the immutable build result.
+ */
+export interface DagBuilder {
+    readonly key: string;
+    readonly build: () => BuiltDAG;
+}
+
 /** A DAG plus the registration metadata the engine needs. */
 export interface DagRegistration {
     readonly badagDagRegistration: true;
-    readonly dag: AirflowDAG | BuiltDAG;
+    readonly dag: DagBuilder | BuiltDAG;
     readonly description: string;
     readonly schedule?: DagSchedule | readonly DagSchedule[];
     readonly defaultInput?: Readonly<Record<string, unknown>>;
@@ -51,7 +62,7 @@ export interface DagRegistry {
     readonly byKey: ReadonlyMap<string, RegisteredDag>;
 }
 
-export type DagExport = DagRegistration | AirflowDAG | BuiltDAG;
+export type DagExport = DagRegistration | DagBuilder | BuiltDAG;
 
 /** The value exported by a starter's `src/dags` barrel. */
 export type DagsInput =

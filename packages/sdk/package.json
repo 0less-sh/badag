@@ -30,7 +30,7 @@
     },
     "devDependencies": {
         "@badag/core": "workspace:*",
-        "@badag/dialect-airflow": "workspace:*",
+        "@standard-schema/spec": "^1.1.0",
         "bumpp": "^12.3.0",
         "tsrs": "^7.1.0-beta.tsrs6"
     },

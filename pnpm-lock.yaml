@@ -215,12 +215,12 @@ importers:
 
   examples/playground:
     dependencies:
-      '@badag/dialect-airflow':
-        specifier: workspace:*
-        version: link:../../packages/dialect-airflow
       '@badag/engine':
         specifier: workspace:*
         version: link:../../packages/engine
+      '@badag/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
     devDependencies:
       '@badag/vite':
         specifier: workspace:*
@@ -254,27 +254,8 @@ importers:
         specifier: ^7.1.0-beta.tsrs6
         version: 7.1.0-rc.3
 
-  packages/dialect-airflow:
-    dependencies:
-      '@badag/core':
-        specifier: workspace:*
-        version: link:../core
-      '@standard-schema/spec':
-        specifier: ^1.1.0
-        version: 1.1.0
-    devDependencies:
-      tsrs:
-        specifier: ^7.1.0-beta.tsrs6
-        version: 7.1.0-rc.3
-
   packages/engine:
     dependencies:
-      '@badag/core':
-        specifier: workspace:*
-        version: link:../core
-      '@badag/dialect-airflow':
-        specifier: workspace:*
-        version: link:../dialect-airflow
       '@cffn/cffn':
         specifier: ^0.4.0
         version: 0.4.0
@@ -288,6 +269,12 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1
     devDependencies:
+      '@badag/core':
+        specifier: workspace:*
+        version: link:../core
+      '@badag/sdk':
+        specifier: workspace:*
+        version: link:../sdk
       '@cloudflare/vite-plugin':
         specifier: ^2.0.3
         version: 2.0.3(@types/node@22.20.8)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.1.1-rc)(yaml@2.9.1))(workerd@1.20261208.1)
@@ -336,9 +323,9 @@ importers:
       '@badag/core':
         specifier: workspace:*
         version: link:../core
-      '@badag/dialect-airflow':
-        specifier: workspace:*
-        version: link:../dialect-airflow
+      '@standard-schema/spec':
+        specifier: ^1.1.0
+        version: 1.1.0
       bumpp:
         specifier: ^12.3.0
         version: 12.3.0

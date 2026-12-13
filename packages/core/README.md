@@ -134,4 +134,4 @@ Without an output schema the result is `unknown`.
 
 ## Boundaries
 
-Core does not know what a `type` means, what a label selects, or whether a node executes. Presets and notation belong to `@badag/dialect-airflow`; execution is not part of this stack yet.
+Core does not know what a `type` means, what a label selects, or whether a node executes. Presets and notation belong to `@badag/sdk`; execution is not part of this stack yet.

@@ -1,10 +1,4 @@
-import {
-    branch,
-    createDAG,
-    sensor,
-    task,
-    TRIGGER_RULE_ENUM,
-} from "@badag/dialect-airflow";
+import { branch, createDAG, sensor, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const sourceReady = sensor("source-ready", {
     description: "Wait for the vendor price drop.",

@@ -1,9 +1,4 @@
-import {
-    createDAG,
-    delay,
-    task,
-    TRIGGER_RULE_ENUM,
-} from "@badag/dialect-airflow";
+import { createDAG, delay, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const plan = task("plan", {
     description: "Compute the missing order dates.",

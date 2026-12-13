@@ -1,5 +1,6 @@
 import { getDoStub } from "@cffn/cffn";
 import { type } from "arktype";
+import type { Hono } from "hono";
 import { createFactory } from "hono/factory";
 import { HTTPException } from "hono/http-exception";
 
@@ -46,7 +47,7 @@ const parse =
 // oxlint-enable anti-slop/no-unknown-parameters
 
 /** Build the engine's JSON API. Mounted under `/api` by the handler. */
-export function createApiApp() {
+export function createApiApp(): Hono<{ Bindings: EngineEnv }> {
     const factory = createFactory<{ Bindings: EngineEnv }>();
     const app = factory.createApp();
 

@@ -3,14 +3,26 @@ import { describe, expect, it } from "vite-plus/test";
 import * as sdk from "./index";
 
 describe("@badag/sdk", () => {
-    it("exposes only the authoring surface", () => {
+    it("exposes the authoring surface and the Airflow dialect", () => {
         expect(Object.keys(sdk).toSorted()).toStrictEqual(
             [
+                "AIRFLOW_FINDING_CODE",
+                "AIRFLOW_KEY_MAX_LENGTH",
+                "AIRFLOW_KEY_PATTERN",
+                "AirflowDAG",
                 "DEFAULT_TRIGGER_RULE",
                 "TRIGGER_RULE_ENUM",
+                "airflowKeyError",
+                "assertAirflowKey",
+                "assertRouteLabel",
                 "branch",
+                "check",
+                "checkAirflow",
+                "createDAG",
                 "dag",
                 "delay",
+                "isAirflowKey",
+                "parseNotation",
                 "sensor",
                 "shortCircuit",
                 "task",

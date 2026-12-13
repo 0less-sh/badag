@@ -7,9 +7,9 @@ The host Worker remains the deployment unit. The engine supplies its handler, Du
 ## Host integration
 
 ```ts
+// src/index.ts
 import { engine } from "@badag/engine";
 
-// src/index.ts
 import * as dags from "./dags";
 
 export * from "@badag/engine/exports";
@@ -42,16 +42,16 @@ export default defineConfig({
 
 ## Agent contract
 
-- Entry `.` exports `engine()`, `defineDag()`, and public types.
+- Entry `.` exports `engine()`, `defineDag()`, and public types. Authoring stays outside the engine: hosts use `@badag/sdk` (or a dialect directly) for `task`, presets, and constants. `defineDag()` and `DagsInput` accept any structural `DagBuilder` (`key`, `build()`), so the engine never depends on the authoring package's nominal builder type.
 - Entry `./exports` is a pure barrel of Durable Object classes. The host must re-export it with `export *` and the config helper must declare each export.
-- Entry `./config` is the Node-side Worker config helper. Keep it free of Worker runtime imports.
+- Entry `./config` is the Node-side Worker config helper. Keep it free of Worker runtime imports. It declares `cf` as an optional peer dependency.
 - Entry `./ui/*` maps to the prebuilt SPA.
 
 Durable Object export keys are namespace identities. `WorkflowOrchestrator` is frozen; renaming it requires a Cloudflare DO rename/tombstone migration.
 
 ## DAG registration
 
-`engine({ dags })` accepts a module namespace, array, single `AirflowDAG`, or a `defineDag(...)` registration. It compiles every DAG once, runs `@badag/dialect-airflow`'s `check()`, rejects duplicate keys and findings, and installs the registry in the isolate.
+`engine({ dags })` accepts a module namespace, array, single DAG builder, or a `defineDag(...)` registration. It compiles every DAG once, runs `@badag/sdk`'s `check()`, rejects duplicate keys and findings, and installs the registry in the isolate.
 
 The registry is a `Symbol.for("badag.engine.registry")` slot on `globalThis`. The statically exported Durable Object reads it lazily, so `engine({ dags })` must run in the Worker entrypoint before any request or alarm.
 
@@ -88,6 +88,10 @@ pnpm run build      # both
 ```
 
 `vp pack` uses `loader: { ".sql": "text" }` so the packed library contains its migration SQL and consumers need no SQL plugin. The SPA is a separate Vite build because tsdown has no HTML pipeline.
+
+`vp pack` also emits one `.d.ts` per entry. The declaration build runs `tsrs`, the repo's compiler, through tsdown's native generator because TypeScript 7 no longer ships the compiler API the default generator needs; `packages/tsconfig.engine-pack.json` includes the bundled `@badag/core` and `@badag/sdk` sources so their declarations are inlined too.
+
+`pnpm publish` (or `npm publish`) runs `prepack`, which builds the SPA and the library. `publishConfig.access` is `public` for the scoped name.
 
 `@badag/vite` serves `ui-dist/` in dev and emits it into the client build under `_badag/` for production. The Cloudflare Vite plugin adds config imports to `fs.deny`; do not move the config helper's constants into a module the runtime also imports.
 

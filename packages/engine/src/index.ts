@@ -5,6 +5,7 @@ export type { EngineHandler, EngineOptions } from "./engine.ts";
 export { defineDag } from "./registry/index.ts";
 
 export type {
+    DagBuilder,
     DagExport,
     DagMeta,
     DagRegistration,

@@ -128,20 +128,17 @@ Every preset accepts `description`, `config`, and `triggerRule`; `task` also acc
 
 ## Scope
 
-The SDK is authoring-only today. It does not register tasks, parse or validate expressions, check graph findings, compile a spec, execute a DAG, or persist anything.
-
-The internal graph stack already models the next stages: a frozen `GraphSpec`, implementations keyed by node, structural and dialect findings, and content revisions. Those stages are not exposed through `@badag/sdk` yet.
+The SDK ships two authoring layers: the inert `dag(...)` capture and the executable Airflow builder (`createDAG`, presets, and `>>` / `<<` notation) with graph checks. It does not execute DAGs or persist state; execution, Durable Object orchestration, and persistence live in `@badag/engine`.
 
 ## Packages
 
 | Package | Role |
 | --- | --- |
-| `@badag/sdk` | published authoring API |
+| `@badag/sdk` | published authoring API and Airflow dialect: builder, presets, notation, checks |
 | `@badag/core` | internal graph model, spec, builder, and checks |
-| `@badag/dialect-airflow` | internal Airflow presets and notation |
 | `@badag/engine` | internal runtime: Durable Object orchestrator and Drizzle schemas |
 | `@badag/vite` | published Vite plugin (plugin set currently empty) |
 
 ## Status
 
-Pre-release (`0.0.0`). `@badag/sdk` and `@badag/vite` are published; the other packages are source-only. Airflow is the only dialect. The SDK describes DAGs only; compilation and execution remain later stages.
+Pre-release (`0.0.0`). `@badag/sdk` and `@badag/vite` are published; the other packages are source-only. Airflow is the only dialect and ships inside the SDK. The SDK authors and builds DAGs; execution lives in the engine.

@@ -1,9 +1,4 @@
-import {
-    createDAG,
-    shortCircuit,
-    task,
-    TRIGGER_RULE_ENUM,
-} from "@badag/dialect-airflow";
+import { createDAG, shortCircuit, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const build = task("build", {
     description: "Build the release artifact.",

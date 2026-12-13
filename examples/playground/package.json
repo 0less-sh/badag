@@ -11,8 +11,8 @@
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
-        "@badag/dialect-airflow": "workspace:*",
-        "@badag/engine": "workspace:*"
+        "@badag/engine": "workspace:*",
+        "@badag/sdk": "workspace:*"
     },
     "devDependencies": {
         "@badag/vite": "workspace:*",
