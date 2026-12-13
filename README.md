@@ -139,7 +139,7 @@ The internal graph stack already models the next stages: a frozen `GraphSpec`, i
 | `@badag/sdk` | published authoring API |
 | `@badag/core` | internal graph model, spec, builder, and checks |
 | `@badag/dialect-airflow` | internal Airflow presets and notation |
-| `@badag/db-schema` | internal persistence schema |
+| `@badag/engine` | internal runtime: Durable Object orchestrator and Drizzle schemas |
 | `@badag/vite` | published Vite plugin (plugin set currently empty) |
 
 ## Status

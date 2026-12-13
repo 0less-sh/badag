@@ -10,7 +10,7 @@ import {
     check,
 } from "drizzle-orm/sqlite-core";
 
-import { COMMON_COLUMNS } from "../utils";
+import { COMMON_COLUMNS } from "../columns.ts";
 import {
     DAG_NAME_MAX_LENGTH,
     DEFAULT,
@@ -19,7 +19,7 @@ import {
     DAG_REVISION_MAX_LENGTH,
     DAG_TASK_KEY_MAX_LENGTH,
     DAG_TASK_TYPE_MAX_LENGTH,
-} from "./constants";
+} from "./constants.ts";
 
 // Logical DAG
 export const dags = sqliteTable(

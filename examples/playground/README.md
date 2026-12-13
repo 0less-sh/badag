@@ -7,10 +7,10 @@ Cloudflare Workers playground built with the [`cf` CLI](https://developers.cloud
 `src/orchestrator.ts` defines `Orchestrator` with `defineDurableObject` from `@cffn/cffn` instead of a hand-written `DurableObject` subclass:
 
 - `vars` is a factory returning the Drizzle database handle over `state.storage`, because that handle is not structured-cloneable.
-- `init` applies the migrations from `@badag/db-schema/orchestrator-db/migrations` inside `blockConcurrencyWhile` before any RPC method runs.
+- `init` applies the migrations from `@badag/engine/db/orchestrator/migrations` inside `blockConcurrencyWhile` before any RPC method runs.
 - `methods` exposes `listTasks`, `createTask`, and `updateTaskStatus` as typed RPC handlers. `ctx` is injected by the compiled class, so callers only pass data.
 
-`@badag/db-schema/orchestrator-db` supplies the Drizzle schema and `@badag/db-schema/orchestrator-db/migrations` supplies the journal and SQL.
+`@badag/engine/db/orchestrator` supplies the Drizzle schema and `@badag/engine/db/orchestrator/migrations` supplies the journal and SQL.
 
 `src/index.ts` re-exports `Orchestrator` for the binding and `src/worker.ts` as the default export. `src/worker.ts` builds a Hono v5 app with `createFactory` and `defineHandler`: arktype validates the query and JSON body, and the validated values reach the handler as typed arguments. It then calls the Durable Object over RPC with `getDoStub` (one named instance, `idFromName("orchestrator")`).
 
@@ -36,7 +36,7 @@ Cloudflare Workers playground built with the [`cf` CLI](https://developers.cloud
 { "id": 1, "status": "running" }
 ```
 
-Statuses are the orchestrator-db lifecycle values (`pending`, `queued`, `running`, `succeeded`, `failed`, `skipped`, `cancelled`).
+Statuses are the orchestrator database lifecycle values (`pending`, `queued`, `running`, `succeeded`, `failed`, `skipped`, `cancelled`).
 
 ## Run
 

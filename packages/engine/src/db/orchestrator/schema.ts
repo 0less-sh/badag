@@ -1,15 +1,16 @@
 import { index, int, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
-import { COMMON_COLUMNS } from "../utils";
+import { COMMON_COLUMNS } from "../columns.ts";
 import {
     DEFAULT,
     LIST_TASK_EXECUTION_STATUS,
     TASK_KEY_MAX_LENGTH,
-} from "./constants";
+} from "./constants.ts";
 
 // One record per task execution in a DAG run.
 //
-// This database is separate from `main-db`, where runs and graph rows live.
+// This database is separate from the main database, where runs and graph rows
+// live.
 // SQLite cannot enforce a foreign key across databases, so `dag_run_id` and
 // `task_key` are references by value: the orchestrator owns consistency, and
 // the run id is not a foreign key. `task_key` is the declared node key from
