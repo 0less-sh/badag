@@ -17,6 +17,7 @@ import { checkSpec, orderSpec } from "@badag/core";
 import type { BuiltDAG, GraphSpec } from "@badag/sdk";
 import { eq } from "drizzle-orm";
 
+import type { TerminalRunStatus } from "../db/orchestrator/constants.ts";
 import {
     constants as workflowConstants,
     schema,
@@ -32,7 +33,6 @@ import type {
     WorkflowDatabase,
     WorkflowEventType,
     WorkflowHooks,
-    WorkflowRunStatus,
     WorkflowSnapshot,
 } from "./types.ts";
 import { retriesOf } from "./values.ts";
@@ -61,7 +61,7 @@ const prepareGraph = (spec: GraphSpec): Prepared => {
 
 const finishRun = async (
     state: RunState,
-    status: Exclude<WorkflowRunStatus, "running">,
+    status: TerminalRunStatus,
     error: string | null
 ): Promise<void> => {
     const finishedAt = new Date(state.hooks.now());
@@ -76,9 +76,9 @@ const finishRun = async (
     let eventType: WorkflowEventType =
         workflowConstants.ENUM_EVENT_TYPE.RunCancelled;
 
-    if (status === "succeeded") {
+    if (status === workflowConstants.ENUM_RUN_STATUS.Succeeded) {
         eventType = workflowConstants.ENUM_EVENT_TYPE.RunSucceeded;
-    } else if (status === "failed") {
+    } else if (status === workflowConstants.ENUM_RUN_STATUS.Failed) {
         eventType = workflowConstants.ENUM_EVENT_TYPE.RunFailed;
     }
 
@@ -90,15 +90,22 @@ const settle = async (state: RunState): Promise<AdvanceResult> => {
     const nodes = [...state.nodes.values()];
 
     if (nodes.every((node) => isTerminalNode(node.status))) {
-        const failed = nodes.find((node) => node.status === "failed");
-        const cancelled = nodes.some((node) => node.status === "cancelled");
+        const failed = nodes.find(
+            (node) => node.status === workflowConstants.ENUM_NODE_STATUS.Failed
+        );
 
-        let status: Exclude<WorkflowRunStatus, "running"> = "succeeded";
+        const cancelled = nodes.some(
+            (node) =>
+                node.status === workflowConstants.ENUM_NODE_STATUS.Cancelled
+        );
+
+        let status: TerminalRunStatus =
+            workflowConstants.ENUM_RUN_STATUS.Succeeded;
 
         if (failed !== undefined) {
-            status = "failed";
+            status = workflowConstants.ENUM_RUN_STATUS.Failed;
         } else if (cancelled) {
-            status = "cancelled";
+            status = workflowConstants.ENUM_RUN_STATUS.Cancelled;
         }
 
         const error = failed?.error ?? null;
@@ -132,12 +139,19 @@ const settle = async (state: RunState): Promise<AdvanceResult> => {
             }
         }
 
-        await finishRun(state, "failed", message);
+        await finishRun(
+            state,
+            workflowConstants.ENUM_RUN_STATUS.Failed,
+            message
+        );
 
-        return { nextWakeAt: null, status: "failed" };
+        return {
+            nextWakeAt: null,
+            status: workflowConstants.ENUM_RUN_STATUS.Failed,
+        };
     }
 
-    return { nextWakeAt, status: "running" };
+    return { nextWakeAt, status: workflowConstants.ENUM_RUN_STATUS.Running };
 };
 
 const loadState = async (
@@ -408,7 +422,7 @@ export async function cancelWorkflow(
         await patchNode(state, node.key, {
             finishedAt,
             reason: "run cancelled",
-            status: "cancelled",
+            status: workflowConstants.ENUM_NODE_STATUS.Cancelled,
             wakeAt: null,
         });
         await addEvent(
@@ -419,7 +433,7 @@ export async function cancelWorkflow(
         );
     }
 
-    await finishRun(state, "cancelled", null);
+    await finishRun(state, workflowConstants.ENUM_RUN_STATUS.Cancelled, null);
 
     return await getSnapshot(db);
 }
@@ -444,6 +458,6 @@ export async function failWorkflow(
         }
     }
 
-    await finishRun(state, "failed", error);
+    await finishRun(state, workflowConstants.ENUM_RUN_STATUS.Failed, error);
 }
 // oxlint-enable eslint/no-await-in-loop

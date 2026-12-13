@@ -2,6 +2,7 @@
 import type { BuiltDAG } from "@badag/sdk";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 
+import type { TerminalRunStatus } from "../db/orchestrator/constants.ts";
 import type {
     schema,
     constants as workflowConstants,
@@ -40,7 +41,7 @@ export interface WorkflowHooks {
     readonly childStatus: (runId: number) => Promise<ChildRunSnapshot | null>;
     readonly finishRun: (
         runId: number,
-        status: Exclude<WorkflowRunStatus, "running">,
+        status: TerminalRunStatus,
         error: string | null
     ) => Promise<void>;
 }

@@ -168,7 +168,12 @@ export const apiRouter = os.router({
             const workflow = await stub.cancel();
 
             if (workflow === null) {
-                await finishRunRecord(db, run.id, "cancelled", null);
+                await finishRunRecord(
+                    db,
+                    run.id,
+                    mainConstants.ENUM_DAG_RUN_STATUS.Cancelled,
+                    null
+                );
             }
 
             return toRunView((await findRun(db, run.id)) ?? run, workflow);
@@ -204,7 +209,12 @@ export const apiRouter = os.router({
                 const message =
                     error instanceof Error ? error.message : String(error);
 
-                await finishRunRecord(db, run.id, "failed", message);
+                await finishRunRecord(
+                    db,
+                    run.id,
+                    mainConstants.ENUM_DAG_RUN_STATUS.Failed,
+                    message
+                );
 
                 throw errors.INTERNAL_SERVER_ERROR({
                     data: { runId: run.id },

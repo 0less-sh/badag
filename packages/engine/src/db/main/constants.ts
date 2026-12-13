@@ -54,6 +54,12 @@ export const ENUM_DAG_RUN_TRIGGER = {
 export type DagRunStatus =
     (typeof ENUM_DAG_RUN_STATUS)[keyof typeof ENUM_DAG_RUN_STATUS];
 
+/** Statuses a run can hold only after it stops running. */
+export type TerminalDagRunStatus = Exclude<
+    DagRunStatus,
+    typeof ENUM_DAG_RUN_STATUS.Running
+>;
+
 export type DagRunTrigger =
     (typeof ENUM_DAG_RUN_TRIGGER)[keyof typeof ENUM_DAG_RUN_TRIGGER];
 

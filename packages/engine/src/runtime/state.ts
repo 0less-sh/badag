@@ -96,7 +96,7 @@ export const failNode = async (
         error,
         finishedAt: new Date(state.hooks.now()),
         reason: null,
-        status: "failed",
+        status: workflowConstants.ENUM_NODE_STATUS.Failed,
         wakeAt: null,
     });
     await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeFailed, node, {
@@ -113,7 +113,7 @@ export const skipNode = async (
         error: null,
         finishedAt: new Date(state.hooks.now()),
         reason,
-        status: "skipped",
+        status: workflowConstants.ENUM_NODE_STATUS.Skipped,
         wakeAt: null,
     });
     await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeSkipped, node, {
@@ -135,12 +135,16 @@ export const succeedNode = async (
         finishedAt,
         output: stored,
         reason: null,
-        status: "succeeded",
+        status: workflowConstants.ENUM_NODE_STATUS.Succeeded,
         wakeAt: null,
     });
     await state.db
         .update(schema.workflowAttempts)
-        .set({ finishedAt, output: stored, status: "succeeded" })
+        .set({
+            finishedAt,
+            output: stored,
+            status: workflowConstants.ENUM_NODE_STATUS.Succeeded,
+        })
         .where(
             and(
                 eq(schema.workflowAttempts.nodeKey, node.key),

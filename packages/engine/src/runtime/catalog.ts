@@ -3,6 +3,10 @@ import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
+import type {
+    DagRunTrigger,
+    TerminalDagRunStatus,
+} from "../db/main/constants.ts";
 import { schema, constants as mainConstants } from "../db/main/index.ts";
 import type { EngineEnv } from "../env.ts";
 
@@ -11,10 +15,6 @@ export type MainDatabase = DrizzleD1Database<typeof schema>;
 /** The D1-backed main database. Migrations are applied by `cf`. */
 export const mainDb = (env: EngineEnv): MainDatabase =>
     drizzle(env.MAIN_DB, { schema });
-
-export type DagRunTrigger = (typeof mainConstants.LIST_DAG_RUN_TRIGGER)[number];
-
-export type DagRunStatus = (typeof mainConstants.LIST_DAG_RUN_STATUS)[number];
 
 export interface RegisteredRevision {
     readonly dagId: number;
@@ -248,7 +248,7 @@ export async function findRunSpec(
 export async function finishRunRecord(
     db: MainDatabase,
     runId: number,
-    status: Exclude<DagRunStatus, "running">,
+    status: TerminalDagRunStatus,
     error: string | null
 ): Promise<void> {
     await db

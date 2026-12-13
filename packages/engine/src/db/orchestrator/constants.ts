@@ -33,6 +33,12 @@ export const ENUM_RUN_STATUS = {
 
 export type RunStatus = (typeof ENUM_RUN_STATUS)[keyof typeof ENUM_RUN_STATUS];
 
+/** Statuses a run can hold only after it stops running. */
+export type TerminalRunStatus = Exclude<
+    RunStatus,
+    typeof ENUM_RUN_STATUS.Running
+>;
+
 export const LIST_RUN_STATUS = [
     ENUM_RUN_STATUS.Running,
     ENUM_RUN_STATUS.Succeeded,

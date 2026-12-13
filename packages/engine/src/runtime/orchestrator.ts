@@ -6,8 +6,14 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 
-import { schema as mainSchema } from "../db/main/index.ts";
-import { schema as orchestratorSchema } from "../db/orchestrator/index.ts";
+import {
+    schema as mainSchema,
+    constants as mainConstants,
+} from "../db/main/index.ts";
+import {
+    schema as orchestratorSchema,
+    constants as workflowConstants,
+} from "../db/orchestrator/index.ts";
 import migrations from "../db/orchestrator/migrations/migrations.ts";
 import type { EngineEnv } from "../env.ts";
 import {
@@ -121,7 +127,7 @@ const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
                 parentDagRunId: parentRunId,
                 parentTaskKey,
                 revisionId: revision.revisionId,
-                triggerType: "event",
+                triggerType: mainConstants.ENUM_DAG_RUN_TRIGGER.Event,
             });
 
             childId = child.id;
@@ -200,7 +206,10 @@ const start = async (ctx: OrchestratorContext, runId: number) => {
 const advance = async (ctx: OrchestratorContext): Promise<void> => {
     const snapshot = await getSnapshot(ctx.vars.db);
 
-    if (snapshot === null || snapshot.run.status !== "running") {
+    if (
+        snapshot === null ||
+        snapshot.run.status !== workflowConstants.ENUM_RUN_STATUS.Running
+    ) {
         return;
     }
 
