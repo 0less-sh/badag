@@ -48,11 +48,6 @@ export interface RegisteredDag {
     readonly schedule?: DagSchedule | readonly DagSchedule[];
     readonly defaultInput?: Readonly<Record<string, unknown>>;
     readonly built: BuiltDAG;
-    readonly findings: readonly {
-        readonly code: string;
-        readonly subjects: readonly string[];
-        readonly message: string;
-    }[];
 }
 
 /** Every runnable DAG, indexed by its declared key. */

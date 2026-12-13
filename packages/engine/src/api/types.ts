@@ -18,12 +18,6 @@ const nullableInteger = type("number.integer | null");
 
 const nullableString = type("string | null");
 
-const finding = type({
-    code: "string",
-    message: "string",
-    subjects: "string[]",
-});
-
 const dagSchedule = type({
     "catchUp?": type.enumerated("skip", "latest", "all"),
     cron: "string",
@@ -57,7 +51,6 @@ const graphSpec = type({
 export const dagSummarySchema = type({
     description: "string",
     edges: "number.integer",
-    findings: finding.array(),
     key: "string",
     nodes: "number.integer",
     revision: "string",
@@ -67,7 +60,6 @@ export const dagSummarySchema = type({
 /** One runnable DAG plus its compiled spec. */
 export const dagDetailSchema = type({
     description: "string",
-    findings: finding.array(),
     key: "string",
     "schedule?": scheduleValue,
     spec: graphSpec,

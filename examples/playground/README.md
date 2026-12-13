@@ -74,7 +74,7 @@ const { run, workflow } = await client.runs.create({
 
 ## DAGs
 
-`src/dags/index.ts` re-exports each DAG as a `defineDag(...)` registration from `@badag/sdk`. `engine({ dags })` compiles and validates every registration at module load: duplicate keys and graph findings fail startup.
+`src/dags/index.ts` re-exports each DAG as a `defineDag(...)` registration from `@badag/sdk`. `engine({ dags })` compiles and validates every registration at module load: duplicate keys, graph findings, and nodes the runtime could not execute all fail startup.
 
 Sample DAGs cover sensors, delays, branches, short-circuit gates, fan-out/fan-in, trigger rules, retries, and cross-DAG triggers. They are compiled with `@badag/sdk`.
 

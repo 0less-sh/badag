@@ -1,5 +1,5 @@
 import { getRegistry } from "@badag/sdk";
-import type { DagSchedule, GraphSpec, RegisteredDag } from "@badag/sdk";
+import type { DagSchedule, GraphSpec } from "@badag/sdk";
 import { getDoStub } from "@cffn/cffn";
 import { implement } from "@orpc/server";
 
@@ -26,13 +26,6 @@ export interface ApiContext {
 }
 
 const os = implement(contract).$context<ApiContext>();
-
-const toFindings = (findings: RegisteredDag["findings"]) =>
-    findings.map((finding) => ({
-        code: finding.code,
-        message: finding.message,
-        subjects: [...finding.subjects],
-    }));
 
 const isScheduleList = (
     value: DagSchedule | readonly DagSchedule[]
@@ -122,7 +115,6 @@ export const apiRouter = os.router({
 
             return {
                 description: entry.description,
-                findings: toFindings(entry.findings),
                 key: entry.key,
                 ...toScheduleFields(entry.schedule),
                 spec: toSpec(entry.built.spec),
@@ -130,17 +122,14 @@ export const apiRouter = os.router({
         }),
 
         list: os.dags.list.handler(() =>
-            getRegistry().list.map(
-                ({ built, description, findings, key, schedule }) => ({
-                    description,
-                    edges: built.spec.edges.length,
-                    findings: toFindings(findings),
-                    key,
-                    nodes: built.spec.nodes.length,
-                    revision: built.spec.revision,
-                    ...toScheduleFields(schedule),
-                })
-            )
+            getRegistry().list.map(({ built, description, key, schedule }) => ({
+                description,
+                edges: built.spec.edges.length,
+                key,
+                nodes: built.spec.nodes.length,
+                revision: built.spec.revision,
+                ...toScheduleFields(schedule),
+            }))
         ),
     },
 

@@ -152,7 +152,6 @@ const toRegistered = (candidate: Candidate): RegisteredDag => {
         built,
         defaultInput: registration?.defaultInput,
         description: registration?.description ?? "",
-        findings,
         key: built.spec.key,
         schedule: registration?.schedule,
     });

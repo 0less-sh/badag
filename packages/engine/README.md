@@ -51,7 +51,16 @@ Durable Object export keys are namespace identities. `WorkflowOrchestrator` is f
 
 ## DAG registration
 
-`engine({ dags })` accepts a module namespace, array, single DAG builder, or a `defineDag(...)` registration from `@badag/sdk`. It compiles every DAG once, runs the SDK's `check()`, rejects duplicate keys and findings, and installs the registry in the isolate.
+`engine({ dags })` accepts a module namespace, array, single DAG builder, or a `defineDag(...)` registration from `@badag/sdk`. It compiles every DAG once, runs the SDK's `check()`, rejects duplicate keys and findings, then proves the registry can actually run, and installs it in the isolate.
+
+The runnability pass runs before the first request and throws with every problem it found:
+
+- A `task`, `branch`, or `shortCircuit` node with no implementation.
+- A `sensor` with no predicate; a `delay` without a finite, non-negative `durationMs`.
+- A `trigger` without a `dagId`, or one naming a DAG this Worker does not register.
+- A `role`, `triggerRule`, or `retries` value outside the runtime's enums.
+
+A DAG that fails these is unrunnable regardless of its graph, so failing startup beats discovering it as a failed node mid-run.
 
 The registry is a `Symbol.for("badag.dag-registry")` slot on `globalThis`, owned by `@badag/sdk`. The statically exported Durable Object reads it lazily, so `engine({ dags })` must run in the Worker entrypoint before any request or alarm.
 
