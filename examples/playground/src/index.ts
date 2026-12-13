@@ -1,3 +1,7 @@
-export { Orchestrator } from "./orchestrator.ts";
+import { engine } from "@badag/engine";
 
-export { default } from "./worker.ts";
+import * as dags from "./dags";
+
+export * from "@badag/engine/exports";
+
+export default engine({ dags });

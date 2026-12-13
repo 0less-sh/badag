@@ -1,194 +1,96 @@
-Welcome to your new TanStack Start app!
+# @badag/engine
 
-# Getting Started
+Installable DAG engine for Cloudflare Workers: Durable Object orchestration, D1 catalog, scheduler-ready runtime, JSON API, and a prebuilt dashboard.
 
-To run this application:
+The host Worker remains the deployment unit. The engine supplies its handler, Durable Object exports, config helper, and UI assets.
 
-```bash
-pnpm install
-pnpm run dev
+## Host integration
+
+```ts
+import { engine } from "@badag/engine";
+
+// src/index.ts
+import * as dags from "./dags";
+
+export * from "@badag/engine/exports";
+
+export default engine({ dags });
 ```
 
-# Building For Production
+```ts
+import { badagWorker } from "@badag/engine/config";
+// cloudflare.config.ts
+import { defineConfig } from "cf/config";
 
-To build this application for production:
+import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
 
-```bash
-pnpm run build
+export default defineConfig(({ mode }) => ({
+    worker: badagWorker({ name: "my-worker", entrypoint, mode }),
+}));
 ```
 
-## Styling
+```ts
+// vite.config.ts
+import { badag } from "@badag/vite";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { defineConfig } from "vite-plus";
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
-
-### Removing Tailwind CSS
-
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
-
-## Deploy to Cloudflare Workers
-
-This project uses the Cloudflare Vite plugin (configured in `vite.config.ts`) and `wrangler.jsonc`:
-
-1. Install Wrangler: `npm install -g wrangler`
-2. Authenticate: `wrangler login`
-3. Deploy: `npx wrangler deploy`
-
-For production env vars, run `wrangler secret put MY_VAR` for each secret listed in `.env.example`. Public (non-secret) vars go in `wrangler.jsonc` under `vars`.
-
-KV, D1, R2, and Durable Object bindings are configured in `wrangler.jsonc` — see https://developers.cloudflare.com/workers/wrangler/configuration/.
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
-
-export const Route = createRootRoute({
-    head: () => ({
-        meta: [
-            { charSet: "utf-8" },
-            {
-                name: "viewport",
-                content: "width=device-width, initial-scale=1",
-            },
-            { title: "My App" },
-        ],
-    }),
-    shellComponent: ({ children }) => (
-        <html lang="en">
-            <head>
-                <HeadContent />
-            </head>
-            <body>
-                <header>
-                    <nav>
-                        <Link to="/">Home</Link>
-                        <Link to="/about">About</Link>
-                    </nav>
-                </header>
-                {children}
-                <Scripts />
-            </body>
-        </html>
-    ),
+export default defineConfig({
+    plugins: [badag(), cloudflare({ viteEnvironment: { name: "ssr" } })],
 });
 ```
 
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
+## Agent contract
 
-## Server Functions
+- Entry `.` exports `engine()`, `defineDag()`, and public types.
+- Entry `./exports` is a pure barrel of Durable Object classes. The host must re-export it with `export *` and the config helper must declare each export.
+- Entry `./config` is the Node-side Worker config helper. Keep it free of Worker runtime imports.
+- Entry `./ui/*` maps to the prebuilt SPA.
 
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
+Durable Object export keys are namespace identities. `WorkflowOrchestrator` is frozen; renaming it requires a Cloudflare DO rename/tombstone migration.
 
-```tsx
-import { createServerFn } from "@tanstack/react-start";
+## DAG registration
 
-const getServerTime = createServerFn({
-    method: "GET",
-}).handler(async () => {
-    return new Date().toISOString();
-});
+`engine({ dags })` accepts a module namespace, array, single `AirflowDAG`, or a `defineDag(...)` registration. It compiles every DAG once, runs `@badag/dialect-airflow`'s `check()`, rejects duplicate keys and findings, and installs the registry in the isolate.
 
-// Use in a component
-function MyComponent() {
-    const [time, setTime] = useState("");
+The registry is a `Symbol.for("badag.engine.registry")` slot on `globalThis`. The statically exported Durable Object reads it lazily, so `engine({ dags })` must run in the Worker entrypoint before any request or alarm.
 
-    useEffect(() => {
-        getServerTime().then(setTime);
-    }, []);
+DAG implementations are functions in the Worker bundle. Registration is compile-time; D1 stores specs and revisions, not code. Adding a DAG requires a deploy.
 
-    return <div>Server time: {time}</div>;
-}
+## Runtime
+
+- `WorkflowOrchestrator`: one SQLite Durable Object per run. `start()` is idempotent; `alarm()` advances the graph and schedules the next wake-up; `status()` returns run, nodes, and events; `cancel()` cancels non-terminal nodes.
+- Main D1: `dags`, `dag_revisions`, `dag_tasks`, `dag_edges`, `dag_runs`.
+- DO SQLite: `workflow_runs`, `workflow_nodes`, `workflow_edges`, `workflow_attempts`, `workflow_events`.
+- Routing: a router selects labels; an edge is active when unlabeled or its label is selected; trigger rules decide over route-active incoming edges.
+- Sensors, delays, and child-trigger waits persist `wake_at` and resume on alarms, so they survive isolate eviction.
+
+`ctx.exports` is used for same-Worker DO access; `badagWorker()` declares `enable_ctx_exports` only when the host compatibility date predates its default.
+
+## API
+
+Mounted under `/api`:
+
+- `GET /api/dags`, `GET /api/dags/:key`
+- `POST /api/dags/:key/runs`
+- `GET /api/runs?dagKey=`
+- `GET /api/runs/:id`
+- `POST /api/runs/:id/cancel`
+
+The UI is served at `/_badag/`. `ASSETS` is required; the handler redirects `/`, serves the SPA shell for navigation under `/_badag/`, and lets asset requests fall through to the assets binding.
+
+## Build
+
+```sh
+pnpm run build:ui   # Vite SPA -> ui-dist/
+pnpm run build:lib  # vp pack -> dist/
+pnpm run build      # both
 ```
 
-## API Routes
+`vp pack` uses `loader: { ".sql": "text" }` so the packed library contains its migration SQL and consumers need no SQL plugin. The SPA is a separate Vite build because tsdown has no HTML pipeline.
 
-You can create API routes by using the `server` property in your route definitions:
+`@badag/vite` serves `ui-dist/` in dev and emits it into the client build under `_badag/` for production. The Cloudflare Vite plugin adds config imports to `fs.deny`; do not move the config helper's constants into a module the runtime also imports.
 
-```tsx
-import { createFileRoute } from "@tanstack/react-router";
-import { json } from "@tanstack/react-start";
+## Not yet implemented
 
-export const Route = createFileRoute("/api/hello")({
-    server: {
-        handlers: {
-            GET: () => json({ message: "Hello, World!" }),
-        },
-    },
-});
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from "@tanstack/react-router";
-
-export const Route = createFileRoute("/people")({
-    loader: async () => {
-        const response = await fetch("https://swapi.dev/api/people");
-        return response.json();
-    },
-    component: PeopleComponent,
-});
-
-function PeopleComponent() {
-    const data = Route.useLoaderData();
-    return (
-        <ul>
-            {data.results.map((person) => (
-                <li key={person.name}>{person.name}</li>
-            ))}
-        </ul>
-    );
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+Scheduler Durable Object, recurring cron schedules, one-off `runAt`, attempt history in the snapshot, runtime D1 migration ownership, and auth. The current API supports immediate runs, cancel, DAG listing, run listing, and node/event inspection.

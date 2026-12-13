@@ -7,16 +7,15 @@
         "build": "cf build",
         "deploy": "cf deploy",
         "check": "vp check",
+        "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../../packages/engine/src/db/main/migrations",
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
-        "@badag/engine": "workspace:*",
-        "@cffn/cffn": "^0.4.0",
-        "arktype": "^3.0.4",
-        "drizzle-orm": "^0.45.4",
-        "hono": "^5.0.1"
+        "@badag/dialect-airflow": "workspace:*",
+        "@badag/engine": "workspace:*"
     },
     "devDependencies": {
+        "@badag/vite": "workspace:*",
         "@cloudflare/vite-plugin": "^2.0.3",
         "@cloudflare/workers-types": "^5.20261207.1",
         "cf": "^1.1.0",

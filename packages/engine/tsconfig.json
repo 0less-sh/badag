@@ -8,8 +8,8 @@
             "#/*": ["./src/*"],
             "@/*": ["./src/*"]
         },
-        "lib": ["ES2022", "DOM", "DOM.Iterable"],
-        "types": ["vite/client"],
+        "lib": ["ES2023", "DOM", "DOM.Iterable"],
+        "types": ["vite/client", "@cloudflare/workers-types"],
 
         /* Bundler mode */
         "moduleResolution": "bundler",
@@ -29,6 +29,8 @@
         "cloudflare.config.ts",
         "node_modules",
         "dist",
-        "vite.config.ts"
+        "ui-dist",
+        "vite.config.ts",
+        "vite.ui.config.ts"
     ]
 }

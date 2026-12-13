@@ -1,58 +1,90 @@
 # Playground
 
-Cloudflare Workers playground built with the [`cf` CLI](https://developers.cloudflare.com/cf/), using [`@cffn/cffn`](https://www.npmjs.com/package/@cffn/cffn) for the Durable Object and Worker entrypoints.
+A Badag starter Worker. It contains DAG definitions, a Worker entrypoint, and two configuration files; the engine, runtime, API, persistence, and UI come from `@badag/engine`.
 
-## Durable Object orchestration
+## Layout
 
-`src/orchestrator.ts` defines `Orchestrator` with `durableObject` from `@cffn/cffn` instead of a hand-written `DurableObject` subclass:
-
-- `vars` is a factory returning the Drizzle database handle over `state.storage`, because that handle is not structured-cloneable.
-- `init` applies the migrations from `@badag/engine/db/orchestrator/migrations` inside `blockConcurrencyWhile` before any RPC method runs.
-- `methods` exposes `listTasks`, `createTask`, and `updateTaskStatus` as typed RPC handlers. `ctx` is injected by the compiled class, so callers only pass data.
-
-`@badag/engine/db/orchestrator` supplies the Drizzle schema and `@badag/engine/db/orchestrator/migrations` supplies the journal and SQL.
-
-`src/index.ts` re-exports `Orchestrator` for the binding and `src/worker.ts` as the default export. `src/worker.ts` builds a Hono v5 app with `createFactory` and `defineHandler`: arktype validates the query and JSON body, and the validated values reach the handler as typed arguments. It then calls the Durable Object over RPC with `getDoStub` (one named instance, `idFromName("orchestrator")`).
-
-`vite.config.ts` maps Drizzle's `.sql` migration imports to modules exporting the SQL text, since Vite would otherwise emit them as asset URLs.
-
-## Routes
-
-| Route               | Method | Description                        |
-| ------------------- | ------ | ---------------------------------- |
-| `/tasks?dagRunId=1` | `GET`  | List task executions for a DAG run |
-| `/tasks`            | `POST` | Create a task execution            |
-| `/tasks/status`     | `POST` | Update a task execution's status   |
-
-`POST /tasks`:
-
-```json
-{ "dagRunId": 1, "taskKey": "extract", "input": { "region": "us" } }
+```
+src/
+  index.ts       # export the engine DOs; default-export engine({ dags })
+  dags/
+    index.ts     # barrel of defineDag() registrations
+    daily-pricing.ts
+    ...
+cloudflare.config.ts  # badagWorker(): D1, ASSETS, DO export, asset routing
+vite.config.ts        # badag() UI assets + cloudflare()
 ```
 
-`POST /tasks/status`:
+`src/index.ts` is intentionally the only runtime code in this package:
 
-```json
-{ "id": 1, "status": "running" }
+```ts
+import { engine } from "@badag/engine";
+
+import * as dags from "./dags";
+
+export * from "@badag/engine/exports";
+
+export default engine({ dags });
 ```
-
-Statuses are the orchestrator database lifecycle values (`pending`, `queued`, `running`, `succeeded`, `failed`, `skipped`, `cancelled`).
 
 ## Run
 
 ```sh
-cd examples/playground
+pnpm install
+
+# Monorepo only: the Vite plugin serves the engine's prebuilt SPA.
+pnpm --filter @badag/engine run build:ui
+
+pnpm run db:migrate
 pnpm run dev
 ```
 
-Then:
+`db:migrate` applies the main D1 schema to the fixed local zero-UUID database. The Durable Object SQLite migrations run inside each run's DO.
+
+The dashboard is at <http://localhost:5173/> and redirects to <http://localhost:5173/_badag/>. The Worker serves JSON under `/api/*`.
+
+## API
+
+| Route                  | Method | Description                          |
+| ---------------------- | ------ | ------------------------------------ |
+| `/api/dags`            | `GET`  | Registered DAG summaries             |
+| `/api/dags/:key`       | `GET`  | Compiled graph spec and findings     |
+| `/api/dags/:key/runs`  | `POST` | Create and start a run               |
+| `/api/runs`            | `GET`  | Recent runs, optionally `?dagKey=`   |
+| `/api/runs/:id`        | `GET`  | Run row plus node and event snapshot |
+| `/api/runs/:id/cancel` | `POST` | Cancel a running workflow            |
 
 ```sh
-curl -X POST "http://localhost:5173/tasks" \
-  -H 'content-type: application/json' \
-  -d '{"dagRunId":1,"taskKey":"extract","input":{"region":"us"}}'
-curl "http://localhost:5173/tasks?dagRunId=1"
-curl -X POST "http://localhost:5173/tasks/status" \
-  -H 'content-type: application/json' \
-  -d '{"id":1,"status":"running"}'
+curl http://localhost:5173/api/dags
+curl -X POST http://localhost:5173/api/dags/daily-pricing/runs \
+  -H 'content-type: application/json' -d '{}'
+curl http://localhost:5173/api/runs
 ```
+
+`POST /runs` returns `{ run, workflow }`; `workflow` is the per-run snapshot (run, nodes, events). The run detail page exposes node status, output, error, and the event log.
+
+## DAGs
+
+`src/dags/index.ts` re-exports each DAG as a `defineDag(...)` registration. `engine({ dags })` compiles and validates every registration at module load: duplicate keys and graph/dialect findings fail startup.
+
+Sample DAGs cover sensors, delays, branches, short-circuit gates, fan-out/fan-in, trigger rules, retries, and cross-DAG triggers. They are compiled with `@badag/dialect-airflow`.
+
+Registration is compile-time. A DAG implementation is JavaScript in this Worker's bundle, so adding or changing a DAG requires a deploy; D1 stores the spec and revision, not executable code.
+
+## Worker configuration
+
+`badagWorker()` from `@badag/engine/config` owns:
+
+- `MAIN_DB`: auto-provisioned in production; fixed zero-UUID id locally.
+- `ASSETS`: the engine UI's static assets.
+- `WorkflowOrchestrator`: the SQLite Durable Object export.
+- `assets.notFoundHandling: "none"` and `runWorkerFirst: ["/api/*"]`.
+
+Do not share modules between `cloudflare.config.ts` and the Worker runtime. The Cloudflare Vite plugin adds every module imported by the config file to `server.fs.deny`; a runtime module imported by both fails to load in dev. The engine keeps its config constants local to `src/config.ts` for this reason.
+
+## Storage
+
+- Main D1 catalog: DAGs, revisions, tasks/edges, run index.
+- Per-run DO SQLite: one run, node snapshot, edges, attempts, event log.
+
+A run row is created in D1 first; the DO named `run-<id>` owns execution. The two databases share the run id, not a foreign key.

@@ -1,3 +1,4 @@
+import type { GraphSpec, JsonObject } from "@badag/core";
 import { relations, sql } from "drizzle-orm";
 import {
     sqliteTable,
@@ -48,9 +49,7 @@ export const dagRevisions = sqliteTable(
             length: DAG_REVISION_MAX_LENGTH,
         }).notNull(),
 
-        spec: text("spec", { mode: "json" })
-            .$type<Record<string, unknown>>()
-            .notNull(),
+        spec: text("spec", { mode: "json" }).$type<GraphSpec>().notNull(),
 
         // Revisions are immutable; only the creation timestamp applies.
         createdAt: COMMON_COLUMNS.createdAt,
@@ -80,7 +79,7 @@ export const dagTasks = sqliteTable(
         type: text("type", { length: DAG_TASK_TYPE_MAX_LENGTH }).notNull(),
 
         config: text("config", { mode: "json" })
-            .$type<Record<string, unknown>>()
+            .$type<JsonObject>()
             .notNull()
             .default({}),
 
@@ -178,6 +177,21 @@ export const dagRuns = sqliteTable(
         // Optional idempotency key or scheduler-generated run key.
         runKey: text("run_key"),
 
+        // Why the run failed, when it did. Task-level diagnostics stay in the
+        // orchestrator database; this is the run-level summary.
+        error: text("error"),
+
+        // Set when a `trigger` node started this run. The pair is unique, so a
+        // replay of that trigger cannot start the same child twice.
+        parentDagRunId: int("parent_dag_run_id"),
+        parentTaskKey: text("parent_task_key", {
+            length: DAG_TASK_KEY_MAX_LENGTH,
+        }),
+
+        // Nesting depth for cross-DAG triggers; the root run is 0. A runtime
+        // uses this to reject trigger loops.
+        depth: int("depth").notNull().default(0),
+
         input: text("input", { mode: "json" }).$type<Record<string, unknown>>(),
 
         output: text("output", { mode: "json" }).$type<
@@ -191,9 +205,14 @@ export const dagRuns = sqliteTable(
     },
     (t) => [
         uniqueIndex("dag_runs_run_key_idx").on(t.dagId, t.runKey),
+        uniqueIndex("dag_runs_parent_task_idx").on(
+            t.parentDagRunId,
+            t.parentTaskKey
+        ),
         index("dag_runs_status_created_idx").on(t.status, t.createdAt),
         index("dag_runs_dag_created_idx").on(t.dagId, t.createdAt),
         index("dag_runs_revision_idx").on(t.revisionId),
+        index("dag_runs_parent_idx").on(t.parentDagRunId),
     ]
 );
 

@@ -1,0 +1,302 @@
+import { durableObject, getDoStub } from "@cffn/cffn";
+import type { DoContext } from "@cffn/cffn";
+import { and, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/durable-sqlite";
+import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+import { migrate } from "drizzle-orm/durable-sqlite/migrator";
+
+import { schema as mainSchema } from "../db/main/index.ts";
+import { schema as orchestratorSchema } from "../db/orchestrator/index.ts";
+import migrations from "../db/orchestrator/migrations/migrations.ts";
+import type { EngineEnv } from "../env.ts";
+import { getRegistry } from "../registry/index.ts";
+import {
+    createRun,
+    finishRunRecord,
+    findRun,
+    findRunSpec,
+    mainDb,
+    registerDag,
+} from "./catalog.ts";
+import {
+    advanceWorkflow,
+    cancelWorkflow,
+    failWorkflow,
+    getSnapshot,
+    startWorkflow,
+} from "./engine.ts";
+import { workflowNamespace } from "./namespace.ts";
+import type { WorkflowHooks } from "./types.ts";
+
+const MAX_TRIGGER_DEPTH = 8;
+
+/** A workflow run's Durable Object name is derived from its main-db id. */
+export const runName = (runId: number) => `run-${runId}`;
+
+interface OrchestratorVars {
+    readonly db: DrizzleSqliteDODatabase<typeof orchestratorSchema>;
+    readonly exclusive: <Result>(
+        work: () => Promise<Result>
+    ) => Promise<Result>;
+}
+
+type OrchestratorContext = DoContext<EngineEnv, OrchestratorVars>;
+
+// oxlint-disable-next-line anti-slop/no-unknown-parameters -- caught values are unknown.
+const messageOf = (error: unknown): string =>
+    error instanceof Error ? error.message : String(error);
+
+const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
+    childStatus: async (childRunId) => {
+        const stub = getDoStub(
+            WorkflowOrchestrator,
+            workflowNamespace(ctx.ctx),
+            runName(childRunId)
+        );
+
+        const snapshot = await stub.status();
+
+        if (snapshot === null) {
+            return null;
+        }
+
+        return {
+            error: snapshot.run.error,
+            output: snapshot.run.output,
+            runId: snapshot.run.id,
+            status: snapshot.run.status,
+        };
+    },
+
+    finishRun: async (runId, status, error) => {
+        await finishRunRecord(mainDb(ctx.env), runId, status, error);
+    },
+
+    now: () => Date.now(),
+
+    trigger: async (dagKey, parentRunId, parentTaskKey) => {
+        const entry = getRegistry().byKey.get(dagKey);
+
+        if (entry === undefined) {
+            throw new Error(`Trigger targets an unknown DAG "${dagKey}"`);
+        }
+
+        const db = mainDb(ctx.env);
+
+        const [existing] = await db
+            .select({ id: mainSchema.dagRuns.id })
+            .from(mainSchema.dagRuns)
+            .where(
+                and(
+                    eq(mainSchema.dagRuns.parentDagRunId, parentRunId),
+                    eq(mainSchema.dagRuns.parentTaskKey, parentTaskKey)
+                )
+            )
+            .limit(1);
+
+        let childId: number;
+
+        if (existing === undefined) {
+            const [parent] = await db
+                .select({ depth: mainSchema.dagRuns.depth })
+                .from(mainSchema.dagRuns)
+                .where(eq(mainSchema.dagRuns.id, parentRunId))
+                .limit(1);
+
+            if (parent === undefined) {
+                throw new Error(`Parent run ${parentRunId} does not exist`);
+            }
+
+            if (parent.depth >= MAX_TRIGGER_DEPTH) {
+                throw new Error(
+                    `Trigger depth ${parent.depth} exceeds the ${MAX_TRIGGER_DEPTH} limit`
+                );
+            }
+
+            const revision = await registerDag(db, entry);
+
+            const child = await createRun(db, {
+                dagId: revision.dagId,
+                depth: parent.depth + 1,
+                parentDagRunId: parentRunId,
+                parentTaskKey,
+                revisionId: revision.revisionId,
+                triggerType: "event",
+            });
+
+            childId = child.id;
+        } else {
+            childId = existing.id;
+        }
+
+        // Repeating `start` is idempotent: it covers a crash between creating
+        // the child row and starting its orchestrator.
+        const stub = getDoStub(
+            WorkflowOrchestrator,
+            workflowNamespace(ctx.ctx),
+            runName(childId)
+        );
+
+        await stub.start(childId);
+
+        return childId;
+    },
+});
+
+const contextHooks = (ctx: OrchestratorContext): WorkflowHooks =>
+    triggerHooks(ctx);
+
+const start = async (ctx: OrchestratorContext, runId: number) => {
+    const existing = await getSnapshot(ctx.vars.db);
+
+    if (existing !== null) {
+        return existing;
+    }
+
+    const db = mainDb(ctx.env);
+    const record = await findRun(db, runId);
+
+    if (record === undefined) {
+        throw new Error(`Run ${runId} does not exist`);
+    }
+
+    const spec = await findRunSpec(db, runId);
+
+    if (spec === undefined) {
+        throw new Error(`Run ${runId} has no stored revision`);
+    }
+
+    const entry = getRegistry().byKey.get(record.dagKey);
+
+    if (entry === undefined) {
+        throw new Error(
+            `DAG "${record.dagKey}" is not registered in this Worker`
+        );
+    }
+
+    if (entry.built.spec.revision !== spec.revision) {
+        throw new Error(
+            `DAG "${record.dagKey}" is at revision ${entry.built.spec.revision}, but run ${runId} pinned ${spec.revision}`
+        );
+    }
+
+    const hooks = contextHooks(ctx);
+
+    const snapshot = await startWorkflow({
+        dagKey: record.dagKey,
+        db: ctx.vars.db,
+        hooks,
+        input: record.input,
+        revision: spec.revision,
+        runId,
+        spec,
+    });
+
+    await ctx.storage.setAlarm(Date.now());
+
+    return snapshot;
+};
+
+const advance = async (ctx: OrchestratorContext): Promise<void> => {
+    const snapshot = await getSnapshot(ctx.vars.db);
+
+    if (snapshot === null || snapshot.run.status !== "running") {
+        return;
+    }
+
+    const hooks = contextHooks(ctx);
+    const entry = getRegistry().byKey.get(snapshot.run.dagKey);
+
+    if (entry === undefined) {
+        await failWorkflow(
+            ctx.vars.db,
+            hooks,
+            `DAG "${snapshot.run.dagKey}" is no longer registered`
+        );
+
+        return;
+    }
+
+    if (entry.built.spec.revision !== snapshot.run.revision) {
+        await failWorkflow(
+            ctx.vars.db,
+            hooks,
+            `DAG "${snapshot.run.dagKey}" no longer provides revision ${snapshot.run.revision}`
+        );
+
+        return;
+    }
+
+    const result = await advanceWorkflow(
+        ctx.vars.db,
+        entry.built.implementations,
+        hooks
+    );
+
+    if (result.nextWakeAt !== null) {
+        await ctx.storage.setAlarm(result.nextWakeAt);
+    }
+};
+
+export const WorkflowOrchestrator = durableObject({
+    vars: (state, _env: EngineEnv): OrchestratorVars => {
+        let tail: Promise<unknown> = Promise.resolve();
+
+        return {
+            db: drizzle(state.storage, { schema: orchestratorSchema }),
+            exclusive: (work) => {
+                const result = tail.then(work);
+
+                tail = result.then(() => null).catch(() => null);
+
+                return result;
+            },
+        };
+    },
+
+    // Runs inside `blockConcurrencyWhile` before any RPC or alarm.
+    init: async (ctx) => {
+        await migrate(ctx.vars.db, migrations);
+    },
+
+    methods: {
+        async start(ctx, runId: number) {
+            return await ctx.vars.exclusive(
+                async () => await start(ctx, runId)
+            );
+        },
+
+        async status(ctx) {
+            return await ctx.vars.exclusive(
+                async () => await getSnapshot(ctx.vars.db)
+            );
+        },
+
+        async cancel(ctx) {
+            return await ctx.vars.exclusive(async () => {
+                const snapshot = await cancelWorkflow(
+                    ctx.vars.db,
+                    contextHooks(ctx)
+                );
+
+                await ctx.storage.deleteAlarm();
+
+                return snapshot;
+            });
+        },
+    },
+
+    alarm: async (ctx) => {
+        await ctx.vars.exclusive(async () => {
+            try {
+                await advance(ctx);
+            } catch (error) {
+                await failWorkflow(
+                    ctx.vars.db,
+                    contextHooks(ctx),
+                    messageOf(error)
+                );
+            }
+        });
+    },
+});

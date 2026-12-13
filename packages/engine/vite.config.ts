@@ -1,29 +1,20 @@
-import { cloudflare } from "@cloudflare/vite-plugin";
-import tailwindcss from "@tailwindcss/vite";
-import { devtools } from "@tanstack/devtools-vite";
-import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import { redact as viteRedact } from "@tanstack/redact/vite";
-import viteReact from "@vitejs/plugin-react";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import { defineConfig } from "vite-plus";
 
-export default defineConfig(async () => ({
-    resolve: { tsconfigPaths: true },
-
-    plugins: lazyPlugins(() => [
-        devtools(),
-        cloudflare({ viteEnvironment: { name: "ssr" } }),
-        tailwindcss(),
-        tanstackStart(),
-        viteReact(),
-        viteRedact(),
-    ]),
-
+export default defineConfig({
     pack: {
-        entry: ["./src/index.ts"],
-        generator: "tsgo",
-        tsgo: { path: "./node_modules/tsrs/bin/tsrs" },
-        // DB subpaths point at source so workspace consumers import the schema
-        // without a prior pack; keep the hand-maintained exports map.
+        entry: {
+            config: "./src/config.ts",
+            "db/main": "./src/db/main/index.ts",
+            "db/main/migrations": "./src/db/main/migrations/migrations.ts",
+            "db/orchestrator": "./src/db/orchestrator/index.ts",
+            "db/orchestrator/migrations":
+                "./src/db/orchestrator/migrations/migrations.ts",
+            exports: "./src/exports.ts",
+            index: "./src/index.ts",
+        },
+        dts: false,
         exports: false,
+        loader: { ".sql": "text" },
+        platform: "neutral",
     },
-}));
+});
