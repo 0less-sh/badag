@@ -69,7 +69,9 @@ DAG implementations are functions in the Worker bundle. Registration is compile-
 
 ## API
 
-The engine serves oRPC procedures under `/api` through the Fetch API adapter. The contract is `@badag/engine/contract`:
+The contract lives in `@badag/engine/contract` and is served two ways under `/api`: RPC for typed clients and REST/OpenAPI for everything else. Both share the same procedures, input schemas, output schemas, and typed errors.
+
+### RPC
 
 - `dags.list`
 - `dags.get({ key })`
@@ -91,6 +93,22 @@ const dags = await client.dags.list();
 ```
 
 RPC calls use the oRPC protocol (POST). Dates and other native values return as native types. Unknown DAGs and runs raise typed `NOT_FOUND` errors; a run that fails to start raises `INTERNAL_SERVER_ERROR` with `{ runId }`.
+
+### REST, OpenAPI, and Scalar
+
+| Method | Path                    | Procedure     |
+| ------ | ----------------------- | ------------- |
+| `GET`  | `/api/dags`             | `dags.list`   |
+| `GET`  | `/api/dags/{key}`       | `dags.get`    |
+| `POST` | `/api/dags/{key}/runs`  | `runs.create` |
+| `GET`  | `/api/runs`             | `runs.list`   |
+| `GET`  | `/api/runs/{id}`        | `runs.get`    |
+| `POST` | `/api/runs/{id}/cancel` | `runs.cancel` |
+
+- Scalar reference: `/api/docs`
+- OpenAPI 3.1 document: `/api/openapi.json`
+
+REST responses use JSON with ISO date strings. Path parameters are coerced to the contract's types, so `runs.get` still receives a number. The OpenAPI document is generated from the ArkType schemas; the Scalar UI loads from jsDelivr.
 
 ## Build
 

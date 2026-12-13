@@ -136,7 +136,7 @@ The SDK ships two authoring layers: the inert `dag(...)` capture and the executa
 | --- | --- |
 | `@badag/sdk` | published authoring API and Airflow dialect: builder, presets, notation, checks, DAG registry |
 | `@badag/core` | internal graph model, spec, builder, and checks |
-| `@badag/engine` | headless runtime: Durable Object orchestrator, D1 catalog, and oRPC contract/API |
+| `@badag/engine` | headless runtime: Durable Object orchestrator, D1 catalog, oRPC contract, REST/OpenAPI, and Scalar docs |
 
 ## Status
 

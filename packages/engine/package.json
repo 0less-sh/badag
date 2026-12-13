@@ -1,15 +1,17 @@
 {
     "name": "@badag/engine",
     "version": "0.0.0",
-    "description": "Installable DAG engine for Cloudflare Workers: Durable Object orchestration, D1 catalog, and a typed oRPC API.",
+    "description": "Installable DAG engine for Cloudflare Workers: Durable Object orchestration, D1 catalog, typed RPC, and OpenAPI/Scalar docs.",
     "keywords": [
         "badag",
         "cloudflare",
         "d1",
         "dag",
         "durable-objects",
+        "openapi",
         "orchestration",
         "orpc",
+        "scalar",
         "workers"
     ],
     "homepage": "https://github.com/get-badag/badag/tree/main/packages/engine#readme",
@@ -80,7 +82,10 @@
     "dependencies": {
         "@badag/sdk": "workspace:*",
         "@cffn/cffn": "^0.4.0",
+        "@orpc/arktype": "^1.17.3",
         "@orpc/contract": "^1.17.3",
+        "@orpc/json-schema": "^1.17.3",
+        "@orpc/openapi": "^1.17.3",
         "@orpc/server": "^1.17.3",
         "arktype": "^3.0.4",
         "drizzle-orm": "^0.45.4"

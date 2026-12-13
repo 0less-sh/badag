@@ -2,7 +2,7 @@ import { compileDags, installRegistry } from "@badag/sdk";
 import type { DagsInput } from "@badag/sdk";
 import { handlers } from "@cffn/cffn";
 
-import { apiHandler } from "./api/handler.ts";
+import { apiHandler, openApiHandler } from "./api/handler.ts";
 import { API_PREFIX } from "./constants.ts";
 import type { EngineEnv } from "./env.ts";
 
@@ -28,13 +28,22 @@ export function engine({ dags }: EngineOptions): EngineHandler {
                 pathname === API_PREFIX ||
                 pathname.startsWith(`${API_PREFIX}/`)
             ) {
-                const { matched, response } = await apiHandler.handle(request, {
+                const rpc = await apiHandler.handle(request, {
                     context: { env, executionCtx },
                     prefix: API_PREFIX,
                 });
 
-                if (matched) {
-                    return response;
+                if (rpc.matched) {
+                    return rpc.response;
+                }
+
+                const rest = await openApiHandler.handle(request, {
+                    context: { env, executionCtx },
+                    prefix: API_PREFIX,
+                });
+
+                if (rest.matched) {
+                    return rest.response;
                 }
             }
 

@@ -1,4 +1,5 @@
 import { getRegistry } from "@badag/sdk";
+import type { DagSchedule, GraphSpec, RegisteredDag } from "@badag/sdk";
 import { getDoStub } from "@cffn/cffn";
 import { implement } from "@orpc/server";
 
@@ -14,7 +15,9 @@ import {
 } from "../runtime/catalog.ts";
 import { workflowNamespace } from "../runtime/namespace.ts";
 import { runName, WorkflowOrchestrator } from "../runtime/orchestrator.ts";
+import type { WorkflowSnapshot } from "../runtime/types.ts";
 import { contract } from "./contract.ts";
+import type { DagDetail, DagRunRecord, RunView } from "./types.ts";
 
 /** Bindings and execution context every procedure receives. */
 export interface ApiContext {
@@ -23,6 +26,87 @@ export interface ApiContext {
 }
 
 const os = implement(contract).$context<ApiContext>();
+
+const toFindings = (findings: RegisteredDag["findings"]) =>
+    findings.map((finding) => ({
+        code: finding.code,
+        message: finding.message,
+        subjects: [...finding.subjects],
+    }));
+
+const isScheduleList = (
+    value: DagSchedule | readonly DagSchedule[]
+): value is readonly DagSchedule[] => Array.isArray(value);
+
+interface ScheduleCopy {
+    catchUp?: DagSchedule["catchUp"];
+    cron: string;
+    input?: Record<string, unknown>;
+    timezone?: string;
+}
+
+const copySchedule = (schedule: DagSchedule) => {
+    const copy: ScheduleCopy = { cron: schedule.cron };
+
+    if (schedule.catchUp !== undefined) {
+        copy.catchUp = schedule.catchUp;
+    }
+
+    if (schedule.input !== undefined) {
+        copy.input = { ...schedule.input };
+    }
+
+    if (schedule.timezone !== undefined) {
+        copy.timezone = schedule.timezone;
+    }
+
+    return copy;
+};
+
+const toSchedule = (
+    schedule: DagSchedule | readonly DagSchedule[] | undefined
+) => {
+    if (schedule === undefined) {
+        return;
+    }
+
+    return isScheduleList(schedule)
+        ? schedule.map(copySchedule)
+        : copySchedule(schedule);
+};
+
+const toScheduleFields = (
+    schedule: DagSchedule | readonly DagSchedule[] | undefined
+) => {
+    const value = toSchedule(schedule);
+
+    return value === undefined ? {} : { schedule: value };
+};
+
+const toSpec = (spec: GraphSpec): DagDetail["spec"] => ({
+    ...spec,
+    edges: spec.edges.map((edge) => {
+        const copy = { from: edge.from, to: edge.to };
+
+        return edge.label === undefined ? copy : { ...copy, label: edge.label };
+    }),
+    nodes: spec.nodes.map((node) => ({ ...node, config: { ...node.config } })),
+});
+
+const toRunView = (
+    run: DagRunRecord,
+    workflow: WorkflowSnapshot | null
+): RunView => ({
+    run: { ...run },
+    workflow:
+        workflow === null
+            ? null
+            : {
+                  events: workflow.events.map((event) => ({ ...event })),
+                  nodes: workflow.nodes.map((node) => ({ ...node })),
+                  run: { ...workflow.run },
+              },
+});
 
 /** The engine's RPC router, bound to the contract. */
 export const apiRouter = os.router({
@@ -38,10 +122,10 @@ export const apiRouter = os.router({
 
             return {
                 description: entry.description,
-                findings: entry.findings,
+                findings: toFindings(entry.findings),
                 key: entry.key,
-                schedule: entry.schedule,
-                spec: entry.built.spec,
+                ...toScheduleFields(entry.schedule),
+                spec: toSpec(entry.built.spec),
             };
         }),
 
@@ -50,11 +134,11 @@ export const apiRouter = os.router({
                 ({ built, description, findings, key, schedule }) => ({
                     description,
                     edges: built.spec.edges.length,
-                    findings,
+                    findings: toFindings(findings),
                     key,
                     nodes: built.spec.nodes.length,
                     revision: built.spec.revision,
-                    schedule,
+                    ...toScheduleFields(schedule),
                 })
             )
         ),
@@ -72,7 +156,7 @@ export const apiRouter = os.router({
             }
 
             if (run.status !== mainConstants.ENUM_DAG_RUN_STATUS.Running) {
-                return { run, workflow: null };
+                return toRunView(run, null);
             }
 
             const stub = getDoStub(
@@ -87,7 +171,7 @@ export const apiRouter = os.router({
                 await finishRunRecord(db, run.id, "cancelled", null);
             }
 
-            return { run: (await findRun(db, run.id)) ?? run, workflow };
+            return toRunView((await findRun(db, run.id)) ?? run, workflow);
         }),
 
         create: os.runs.create.handler(async ({ context, errors, input }) => {
@@ -130,14 +214,14 @@ export const apiRouter = os.router({
 
             const stored = await findRun(db, run.id);
 
-            return {
-                run: stored ?? {
+            return toRunView(
+                stored ?? {
                     ...run,
                     dagKey: entry.key,
                     description: entry.description,
                 },
-                workflow: await stub.status(),
-            };
+                await stub.status()
+            );
         }),
 
         get: os.runs.get.handler(async ({ context, errors, input }) => {
@@ -156,11 +240,13 @@ export const apiRouter = os.router({
                 runName(run.id)
             );
 
-            return { run, workflow: await stub.status() };
+            return toRunView(run, await stub.status());
         }),
 
-        list: os.runs.list.handler(async ({ context, input }) =>
-            listRuns(mainDb(context.env), input.dagKey)
-        ),
+        list: os.runs.list.handler(async ({ context, input }) => {
+            const runs = await listRuns(mainDb(context.env), input.dagKey);
+
+            return runs.map((run) => ({ ...run }));
+        }),
     },
 });

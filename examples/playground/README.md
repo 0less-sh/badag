@@ -37,18 +37,21 @@ pnpm run dev
 
 `db:migrate` applies the main D1 schema to the fixed local zero-UUID database. The Durable Object SQLite migrations run inside each run's DO.
 
-The Worker serves the oRPC API under `/api`. Point an oRPC client at the contract from `@badag/engine/contract`.
+The Worker serves the API under `/api`: oRPC for typed clients and REST/OpenAPI for everything else. Point an oRPC client at the contract from `@badag/engine/contract`.
 
 ## API
 
-| Procedure     | Input             | Description                          |
-| ------------- | ----------------- | ------------------------------------ |
-| `dags.list`   | none              | Registered DAG summaries             |
-| `dags.get`    | `{ key }`         | Compiled graph spec and findings     |
-| `runs.create` | `{ key, input? }` | Create and start a run               |
-| `runs.list`   | `{ dagKey? }`     | Recent runs                          |
-| `runs.get`    | `{ id }`          | Run row plus node and event snapshot |
-| `runs.cancel` | `{ id }`          | Cancel a running workflow            |
+| RPC procedure | REST endpoint                | Input         |
+| ------------- | ---------------------------- | ------------- |
+| `dags.list`   | `GET /api/dags`              | none          |
+| `dags.get`    | `GET /api/dags/{key}`        | `{ key }`     |
+| `runs.create` | `POST /api/dags/{key}/runs`  | `{ input? }`  |
+| `runs.list`   | `GET /api/runs`              | `{ dagKey? }` |
+| `runs.get`    | `GET /api/runs/{id}`         | `{ id }`      |
+| `runs.cancel` | `POST /api/runs/{id}/cancel` | `{ id }`      |
+
+- Scalar reference: <http://localhost:5173/api/docs>
+- OpenAPI document: <http://localhost:5173/api/openapi.json>
 
 The typed contract (and an `EngineClient` type) is exported from `@badag/engine/contract`.
 
