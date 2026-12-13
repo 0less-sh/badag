@@ -1,7 +1,7 @@
 import { schema } from "@badag/engine/db/orchestrator";
 import type { constants } from "@badag/engine/db/orchestrator";
 import migrations from "@badag/engine/db/orchestrator/migrations";
-import { defineDurableObject } from "@cffn/cffn";
+import { durableObject } from "@cffn/cffn";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
@@ -24,7 +24,7 @@ interface OrchestratorVars {
     readonly db: DrizzleSqliteDODatabase<typeof schema>;
 }
 
-export const Orchestrator = defineDurableObject({
+export const Orchestrator = durableObject({
     // A Drizzle handle is not structured-cloneable, so it uses the factory
     // form instead of a plain `vars` value.
     vars: (state, _env: Env): OrchestratorVars => ({

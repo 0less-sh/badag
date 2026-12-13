@@ -4,7 +4,7 @@ Cloudflare Workers playground built with the [`cf` CLI](https://developers.cloud
 
 ## Durable Object orchestration
 
-`src/orchestrator.ts` defines `Orchestrator` with `defineDurableObject` from `@cffn/cffn` instead of a hand-written `DurableObject` subclass:
+`src/orchestrator.ts` defines `Orchestrator` with `durableObject` from `@cffn/cffn` instead of a hand-written `DurableObject` subclass:
 
 - `vars` is a factory returning the Drizzle database handle over `state.storage`, because that handle is not structured-cloneable.
 - `init` applies the migrations from `@badag/engine/db/orchestrator/migrations` inside `blockConcurrencyWhile` before any RPC method runs.
