@@ -1,6 +1,6 @@
 import { defineConfig, defineWorker, exports } from "cf/config";
 
-import * as entrypoint from "./src/server" with { type: "cf-worker" };
+import * as entrypoint from "./src" with { type: "cf-worker" };
 
 const WORKER_NAME = "badag-engine";
 const DO_NAME = "TaskOrchestrator";
