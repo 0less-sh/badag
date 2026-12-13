@@ -1,4 +1,4 @@
-import type { BuiltDAG } from "@badag/core";
+import type { BuiltDAG } from "@badag/sdk";
 
 /** A cron-style recurring schedule attached to a DAG registration. */
 export interface DagSchedule {

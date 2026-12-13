@@ -1,5 +1,5 @@
 /** Shared row, hook, and scheduler types for the workflow runtime. */
-import type { BuiltDAG } from "@badag/core";
+import type { BuiltDAG } from "@badag/sdk";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 
 import type {

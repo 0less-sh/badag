@@ -1,5 +1,5 @@
-import type { BuiltDAG } from "@badag/core";
 import { check } from "@badag/sdk";
+import type { BuiltDAG } from "@badag/sdk";
 
 import type {
     DagBuilder,

@@ -42,7 +42,7 @@ export default defineConfig({
 
 ## Agent contract
 
-- Entry `.` exports `engine()`, `defineDag()`, and public types. Authoring stays outside the engine: hosts use `@badag/sdk` (or a dialect directly) for `task`, presets, and constants. `defineDag()` and `DagsInput` accept any structural `DagBuilder` (`key`, `build()`), so the engine never depends on the authoring package's nominal builder type.
+- Entry `.` exports `engine()`, `defineDag()`, and public types. Authoring stays outside the engine: hosts use `@badag/sdk` for `task`, presets, and constants. `defineDag()` and `DagsInput` accept any structural `DagBuilder` (`key`, `build()`), so the engine never depends on the authoring package's nominal builder type.
 - Entry `./exports` is a pure barrel of Durable Object classes. The host must re-export it with `export *` and the config helper must declare each export.
 - Entry `./config` is the Node-side Worker config helper. Keep it free of Worker runtime imports. It declares `cf` as an optional peer dependency.
 - Entry `./ui/*` maps to the prebuilt SPA.
@@ -89,7 +89,7 @@ pnpm run build      # both
 
 `vp pack` uses `loader: { ".sql": "text" }` so the packed library contains its migration SQL and consumers need no SQL plugin. The SPA is a separate Vite build because tsdown has no HTML pipeline.
 
-`vp pack` also emits one `.d.ts` per entry. The declaration build runs `tsrs`, the repo's compiler, through tsdown's native generator because TypeScript 7 no longer ships the compiler API the default generator needs; `packages/tsconfig.engine-pack.json` includes the bundled `@badag/core` and `@badag/sdk` sources so their declarations are inlined too.
+`vp pack` also emits one `.d.ts` per entry. The declaration build runs `tsrs`, the repo's compiler, through tsdown's native generator because TypeScript 7 no longer ships the compiler API the default generator needs. Engine's public types reference `@badag/sdk`, a runtime dependency, so its declarations stay external; `@badag/core` is bundled for runtime and excluded from the declaration graph.
 
 `pnpm publish` (or `npm publish`) runs `prepack`, which builds the SPA and the library. `publishConfig.access` is `public` for the scoped name.
 

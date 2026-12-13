@@ -1,4 +1,4 @@
-import type { JsonObject } from "@badag/core";
+import type { JsonObject } from "@badag/sdk";
 import {
     foreignKey,
     index,

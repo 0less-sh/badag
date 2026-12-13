@@ -77,6 +77,7 @@
         "db:regenerate": "rm -rf ./src/db/main/migrations ./src/db/orchestrator/migrations && vp run db:generate"
     },
     "dependencies": {
+        "@badag/sdk": "workspace:*",
         "@cffn/cffn": "^0.4.0",
         "arktype": "^3.0.4",
         "drizzle-orm": "^0.45.4",
@@ -84,7 +85,6 @@
     },
     "devDependencies": {
         "@badag/core": "workspace:*",
-        "@badag/sdk": "workspace:*",
         "@cloudflare/vite-plugin": "^2.0.3",
         "@cloudflare/workers-types": "^5.20261207.1",
         "@types/node": "^22.10.2",

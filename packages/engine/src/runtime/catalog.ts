@@ -1,4 +1,4 @@
-import type { GraphSpec } from "@badag/core";
+import type { GraphSpec } from "@badag/sdk";
 import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { DrizzleD1Database } from "drizzle-orm/d1";

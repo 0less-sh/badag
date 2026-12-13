@@ -13,8 +13,8 @@
  * skipped.
  */
 
-import type { BuiltDAG, GraphSpec } from "@badag/core";
 import { checkSpec, orderSpec } from "@badag/core";
+import type { BuiltDAG, GraphSpec } from "@badag/sdk";
 import { eq } from "drizzle-orm";
 
 import {

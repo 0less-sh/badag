@@ -34,18 +34,18 @@ export default defineConfig({
             exports: "./src/exports.ts",
             index: "./src/index.ts",
         },
-        // The workspace packages are bundled into this one. The engine only
-        // consumes the dialect's `check()`; hosts author DAGs with
-        // `@badag/sdk` separately.
+        // `@badag/sdk` is the published authoring API and a runtime
+        // dependency. `@badag/core` is private, so it is bundled for runtime
+        // and kept external only in the declaration graph (engine's public
+        // types reference the SDK, never core).
         deps: {
-            alwaysBundle: ["@badag/core", "@badag/sdk"],
+            alwaysBundle: ["@badag/core"],
+            dts: { neverBundle: ["@badag/core", "@badag/sdk"] },
             onlyBundle: ["@standard-schema/spec"],
         },
         dts: {
             generator: "tsgo",
-            // The workspace sources are bundled into this package, so the
-            // declaration build has to include them.
-            tsconfig: "../tsconfig.engine-pack.json",
+            tsconfig: "./tsconfig.pack.json",
             tsgo: {
                 path: tsrsPath,
             },
