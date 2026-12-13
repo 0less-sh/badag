@@ -1,16 +1,16 @@
 import type { GraphSpec } from "@badag/core";
-import { schema, constants as mainConstants } from "@badag/engine/db/main";
 import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
-import type { RegisteredDag } from "../dags/index.ts";
-import type { Env } from "../env.ts";
+import { schema, constants as mainConstants } from "../db/main/index.ts";
+import type { EngineEnv } from "../env.ts";
+import type { RegisteredDag } from "../registry/types.ts";
 
 export type MainDatabase = DrizzleD1Database<typeof schema>;
 
 /** The D1-backed main database. Migrations are applied by `cf`. */
-export const mainDb = (env: Env): MainDatabase =>
+export const mainDb = (env: EngineEnv): MainDatabase =>
     drizzle(env.MAIN_DB, { schema });
 
 export type DagRunTrigger = (typeof mainConstants.LIST_DAG_RUN_TRIGGER)[number];

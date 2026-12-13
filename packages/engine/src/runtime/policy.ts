@@ -1,6 +1,5 @@
 /** Route activation and trigger-rule policy. */
-import { constants as workflowConstants } from "@badag/engine/db/orchestrator";
-
+import { constants as workflowConstants } from "../db/orchestrator/index.ts";
 import type {
     Decision,
     RunState,

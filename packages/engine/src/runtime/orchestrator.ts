@@ -1,6 +1,3 @@
-import { schema as mainSchema } from "@badag/engine/db/main";
-import { schema as orchestratorSchema } from "@badag/engine/db/orchestrator";
-import migrations from "@badag/engine/db/orchestrator/migrations";
 import { durableObject, getDoStub } from "@cffn/cffn";
 import type { DoContext } from "@cffn/cffn";
 import { and, eq } from "drizzle-orm";
@@ -8,8 +5,11 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 
-import { getDag } from "../dags/index.ts";
-import type { Env } from "../env.ts";
+import { schema as mainSchema } from "../db/main/index.ts";
+import { schema as orchestratorSchema } from "../db/orchestrator/index.ts";
+import migrations from "../db/orchestrator/migrations/migrations.ts";
+import type { EngineEnv } from "../env.ts";
+import { getRegistry } from "../registry/index.ts";
 import {
     createRun,
     finishRunRecord,
@@ -25,6 +25,7 @@ import {
     getSnapshot,
     startWorkflow,
 } from "./engine.ts";
+import { workflowNamespace } from "./namespace.ts";
 import type { WorkflowHooks } from "./types.ts";
 
 const MAX_TRIGGER_DEPTH = 8;
@@ -39,7 +40,7 @@ interface OrchestratorVars {
     ) => Promise<Result>;
 }
 
-type OrchestratorContext = DoContext<Env, OrchestratorVars>;
+type OrchestratorContext = DoContext<EngineEnv, OrchestratorVars>;
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- caught values are unknown.
 const messageOf = (error: unknown): string =>
@@ -49,7 +50,7 @@ const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
     childStatus: async (childRunId) => {
         const stub = getDoStub(
             WorkflowOrchestrator,
-            ctx.ctx.exports.WorkflowOrchestrator,
+            workflowNamespace(ctx.ctx),
             runName(childRunId)
         );
 
@@ -74,7 +75,7 @@ const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
     now: () => Date.now(),
 
     trigger: async (dagKey, parentRunId, parentTaskKey) => {
-        const entry = getDag(dagKey);
+        const entry = getRegistry().byKey.get(dagKey);
 
         if (entry === undefined) {
             throw new Error(`Trigger targets an unknown DAG "${dagKey}"`);
@@ -132,7 +133,7 @@ const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
         // the child row and starting its orchestrator.
         const stub = getDoStub(
             WorkflowOrchestrator,
-            ctx.ctx.exports.WorkflowOrchestrator,
+            workflowNamespace(ctx.ctx),
             runName(childId)
         );
 
@@ -165,7 +166,7 @@ const start = async (ctx: OrchestratorContext, runId: number) => {
         throw new Error(`Run ${runId} has no stored revision`);
     }
 
-    const entry = getDag(record.dagKey);
+    const entry = getRegistry().byKey.get(record.dagKey);
 
     if (entry === undefined) {
         throw new Error(
@@ -204,7 +205,7 @@ const advance = async (ctx: OrchestratorContext): Promise<void> => {
     }
 
     const hooks = contextHooks(ctx);
-    const entry = getDag(snapshot.run.dagKey);
+    const entry = getRegistry().byKey.get(snapshot.run.dagKey);
 
     if (entry === undefined) {
         await failWorkflow(
@@ -238,7 +239,7 @@ const advance = async (ctx: OrchestratorContext): Promise<void> => {
 };
 
 export const WorkflowOrchestrator = durableObject({
-    vars: (state, _env: Env): OrchestratorVars => {
+    vars: (state, _env: EngineEnv): OrchestratorVars => {
         let tail: Promise<unknown> = Promise.resolve();
 
         return {

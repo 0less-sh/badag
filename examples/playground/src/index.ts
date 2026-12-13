@@ -1,3 +1,7 @@
-export { WorkflowOrchestrator } from "./workflow/orchestrator.ts";
+import { engine } from "@badag/engine";
 
-export { default } from "./app.ts";
+import * as dags from "./dags";
+
+export * from "@badag/engine/exports";
+
+export default engine({ dags });

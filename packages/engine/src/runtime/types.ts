@@ -1,10 +1,11 @@
 /** Shared row, hook, and scheduler types for the workflow runtime. */
 import type { BuiltDAG } from "@badag/core";
+import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+
 import type {
     schema,
     constants as workflowConstants,
-} from "@badag/engine/db/orchestrator";
-import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+} from "../db/orchestrator/index.ts";
 
 export type WorkflowDatabase = DrizzleSqliteDODatabase<typeof schema>;
 

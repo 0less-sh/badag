@@ -11,15 +11,11 @@
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
-        "@badag/core": "workspace:*",
         "@badag/dialect-airflow": "workspace:*",
-        "@badag/engine": "workspace:*",
-        "@cffn/cffn": "^0.4.0",
-        "arktype": "^3.0.4",
-        "drizzle-orm": "^0.45.4",
-        "hono": "^5.0.1"
+        "@badag/engine": "workspace:*"
     },
     "devDependencies": {
+        "@badag/vite": "workspace:*",
         "@cloudflare/vite-plugin": "^2.0.3",
         "@cloudflare/workers-types": "^5.20261207.1",
         "cf": "^1.1.0",

@@ -15,12 +15,12 @@
 
 import type { BuiltDAG, GraphSpec } from "@badag/core";
 import { checkSpec, orderSpec } from "@badag/core";
+import { eq } from "drizzle-orm";
+
 import {
     constants as workflowConstants,
     schema,
-} from "@badag/engine/db/orchestrator";
-import { eq } from "drizzle-orm";
-
+} from "../db/orchestrator/index.ts";
 import { executeNode, executeWaiter } from "./nodes.ts";
 import { decide, isTerminalNode, isTerminalRun } from "./policy.ts";
 import { addEvent, failNode, patchNode, skipNode } from "./state.ts";

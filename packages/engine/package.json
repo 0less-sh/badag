@@ -1,54 +1,78 @@
 {
     "name": "@badag/engine",
     "private": true,
+    "files": [
+        "dist",
+        "ui-dist",
+        "src"
+    ],
     "type": "module",
     "imports": {
         "#/*": "./src/*"
     },
     "exports": {
-        ".": "./dist/index.mjs",
-        "./db/main": "./src/db/main/index.ts",
-        "./db/main/migrations": "./src/db/main/migrations/migrations.ts",
-        "./db/orchestrator": "./src/db/orchestrator/index.ts",
-        "./db/orchestrator/migrations": "./src/db/orchestrator/migrations/migrations.ts",
-        "./package.json": "./package.json"
+        ".": {
+            "types": "./src/index.ts",
+            "import": "./dist/index.js"
+        },
+        "./exports": {
+            "types": "./src/exports.ts",
+            "import": "./dist/exports.js"
+        },
+        "./config": {
+            "types": "./src/config.ts",
+            "import": "./dist/config.js"
+        },
+        "./db/main": {
+            "types": "./src/db/main/index.ts",
+            "import": "./dist/db/main/index.js"
+        },
+        "./db/main/migrations": {
+            "types": "./src/db/main/migrations/migrations.ts",
+            "import": "./dist/db/main/migrations/migrations.js"
+        },
+        "./db/orchestrator": {
+            "types": "./src/db/orchestrator/index.ts",
+            "import": "./dist/db/orchestrator/index.js"
+        },
+        "./db/orchestrator/migrations": {
+            "types": "./src/db/orchestrator/migrations/migrations.ts",
+            "import": "./dist/db/orchestrator/migrations/migrations.js"
+        },
+        "./package.json": "./package.json",
+        "./ui/*": "./ui-dist/*"
     },
     "scripts": {
-        "dev": "vp dev --port 3000",
-        "generate-routes": "vp build",
-        "build": "vp build",
+        "build": "pnpm run build:ui && pnpm run build:lib",
         "typecheck": "tsrs --noEmit --fast",
         "pack": "vp pack",
-        "preview": "vp preview",
-        "deploy": "pnpm run build && cf deploy",
         "db:generate:main": "drizzle-kit generate --config=drizzle.main.config.ts && if [ -f ./src/db/main/migrations/migrations.js ]; then mv ./src/db/main/migrations/migrations.js ./src/db/main/migrations/migrations.ts; fi",
         "db:generate:orchestrator": "drizzle-kit generate --config=drizzle.orchestrator.config.ts && if [ -f ./src/db/orchestrator/migrations/migrations.js ]; then mv ./src/db/orchestrator/migrations/migrations.js ./src/db/orchestrator/migrations/migrations.ts; fi",
         "db:generate": "vp run db:generate:main && vp run db:generate:orchestrator",
-        "db:regenerate": "rm -rf ./src/db/main/migrations ./src/db/orchestrator/migrations && vp run db:generate"
+        "db:regenerate": "rm -rf ./src/db/main/migrations ./src/db/orchestrator/migrations && vp run db:generate",
+        "build:ui": "vp build --config vite.ui.config.ts",
+        "build:lib": "vp pack",
+        "dev:ui": "vp dev --config vite.ui.config.ts"
     },
     "dependencies": {
         "@badag/core": "workspace:*",
+        "@badag/dialect-airflow": "workspace:*",
         "@cffn/cffn": "^0.4.0",
-        "@tailwindcss/vite": "^4.3.5",
-        "@tanstack/react-devtools": "0.10.15",
-        "@tanstack/react-router": "1.170.46",
-        "@tanstack/react-router-devtools": "1.167.4",
-        "@tanstack/react-start": "1.170.0",
-        "@tanstack/redact": "^0.3.1",
+        "arktype": "^3.0.4",
         "drizzle-orm": "^0.45.4",
-        "react": "^19.2.0",
-        "react-dom": "^19.2.0",
-        "tailwindcss": "^4.3.5"
+        "hono": "^5.0.1"
     },
     "devDependencies": {
         "@cloudflare/vite-plugin": "^2.0.3",
-        "@tanstack/devtools-vite": "0.8.7",
+        "@cloudflare/workers-types": "^5.20261207.1",
         "@types/node": "^22.10.2",
         "@types/react": "^19.2.0",
         "@types/react-dom": "^19.2.0",
         "@vitejs/plugin-react": "^6.3.1",
         "cf": "^1.1.0",
         "drizzle-kit": "^0.31.11",
+        "react": "^19.2.0",
+        "react-dom": "^19.2.0",
         "tsrs": "^7.1.0-rc.3",
         "typescript": "^7.1.1-rc",
         "vite": "catalog:",

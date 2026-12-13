@@ -27,7 +27,11 @@
         "release": "bumpp",
         "prepublishOnly": "pnpm run build"
     },
+    "dependencies": {
+        "@badag/engine": "workspace:*"
+    },
     "devDependencies": {
+        "@types/node": "^22.10.2",
         "bumpp": "^12.3.0",
         "tsrs": "^7.1.0-beta.tsrs6",
         "vite": "catalog:"
