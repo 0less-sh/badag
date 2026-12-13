@@ -1,21 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { badagWorker } from "./config.ts";
-import {
-    ASSETS_BINDING,
-    MAIN_DB_BINDING,
-    ORCHESTRATOR_EXPORT,
-} from "./constants.ts";
+import { MAIN_DB_BINDING, ORCHESTRATOR_EXPORT } from "./constants.ts";
 
 describe(badagWorker, () => {
-    it("declares the bindings and DO export the runtime reads", () => {
+    it("declares the D1 binding and DO export the runtime reads", () => {
         const config = badagWorker({
             entrypoint: {},
             name: "test-worker",
         });
 
         expect(config.env?.[MAIN_DB_BINDING]).toMatchObject({ type: "d1" });
-        expect(config.env?.[ASSETS_BINDING]).toMatchObject({ type: "assets" });
         expect(config.exports?.[ORCHESTRATOR_EXPORT]).toMatchObject({
             storage: "sqlite",
             type: "durable-object",

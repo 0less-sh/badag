@@ -12,6 +12,24 @@ export type {
     DagOptions,
 } from "./dag";
 
+export {
+    compileDags,
+    defineDag,
+    getRegistry,
+    installRegistry,
+} from "./registry";
+
+export type {
+    DagBuilder,
+    DagExport,
+    DagMeta,
+    DagRegistration,
+    DagRegistry,
+    DagSchedule,
+    DagsInput,
+    RegisteredDag,
+} from "./registry/types";
+
 // The Airflow dialect ships in this package: builder, presets, notation, keys,
 // trigger rules, and graph checks.
 export * from "./dialect";

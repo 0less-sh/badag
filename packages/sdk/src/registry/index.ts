@@ -1,6 +1,6 @@
-import { check } from "@badag/sdk";
-import type { BuiltDAG } from "@badag/sdk";
+import type { BuiltDAG } from "@badag/core";
 
+import { check } from "../dialect/check";
 import type {
     DagBuilder,
     DagMeta,
@@ -8,9 +8,9 @@ import type {
     DagRegistry,
     DagsInput,
     RegisteredDag,
-} from "./types.ts";
+} from "./types";
 
-const REGISTRY_KEY = Symbol.for("badag.engine.registry");
+const REGISTRY_KEY = Symbol.for("badag.dag-registry");
 const REGISTRATION_KEY = "badagDagRegistration";
 
 interface RegistryStore {
@@ -165,7 +165,7 @@ export function compileDags(input: DagsInput): DagRegistry {
     collect(input, "dags", candidates);
 
     if (candidates.length === 0) {
-        throw new Error("engine({ dags }) received no DAG exports");
+        throw new Error("compileDags() received no DAG exports");
     }
 
     const list: RegisteredDag[] = [];
@@ -200,7 +200,7 @@ export function getRegistry(): DagRegistry {
 
     if (registry === undefined) {
         throw new Error(
-            "engine({ dags }) has not run in this Worker; add it to the entrypoint before using the engine"
+            "No DAG registry is installed in this Worker; call engine({ dags }) in the entrypoint first"
         );
     }
 

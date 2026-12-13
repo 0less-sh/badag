@@ -1,11 +1,10 @@
-import type { GraphSpec } from "@badag/sdk";
+import type { GraphSpec, RegisteredDag } from "@badag/sdk";
 import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
 import { schema, constants as mainConstants } from "../db/main/index.ts";
 import type { EngineEnv } from "../env.ts";
-import type { RegisteredDag } from "../registry/types.ts";
 
 export type MainDatabase = DrizzleD1Database<typeof schema>;
 

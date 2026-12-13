@@ -134,11 +134,10 @@ The SDK ships two authoring layers: the inert `dag(...)` capture and the executa
 
 | Package | Role |
 | --- | --- |
-| `@badag/sdk` | published authoring API and Airflow dialect: builder, presets, notation, checks |
+| `@badag/sdk` | published authoring API and Airflow dialect: builder, presets, notation, checks, DAG registry |
 | `@badag/core` | internal graph model, spec, builder, and checks |
-| `@badag/engine` | internal runtime: Durable Object orchestrator and Drizzle schemas |
-| `@badag/vite` | published Vite plugin (plugin set currently empty) |
+| `@badag/engine` | headless runtime: Durable Object orchestrator, D1 catalog, and oRPC contract/API |
 
 ## Status
 
-Pre-release (`0.0.0`). `@badag/sdk` and `@badag/vite` are published; the other packages are source-only. Airflow is the only dialect and ships inside the SDK. The SDK authors and builds DAGs; execution lives in the engine.
+Pre-release (`0.0.0`). `@badag/sdk` and `@badag/engine` are publishable; `@badag/core` is private and bundled. Airflow is the only dialect and ships inside the SDK. The SDK authors, builds, and registers DAGs; execution lives in the headless engine behind an oRPC contract.

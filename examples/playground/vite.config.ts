@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { badag } from "@badag/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 
@@ -32,5 +31,5 @@ const sqlAsText = {
 };
 
 export default defineConfig({
-    plugins: [badag(), sqlAsText, cloudflare()],
+    plugins: [sqlAsText, cloudflare()],
 });

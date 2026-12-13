@@ -24,6 +24,7 @@ const tsrsPath = getTsrsExePath({ fs, module: { createRequire }, path, url });
 export default defineConfig({
     pack: {
         entry: {
+            "api/contract": "./src/api/contract.ts",
             config: "./src/config.ts",
             "db/main/index": "./src/db/main/index.ts",
             "db/main/migrations/migrations":

@@ -1,16 +1,17 @@
 {
     "name": "@badag/sdk",
     "version": "0.0.0",
-    "description": "Badag DAG SDK",
-    "homepage": "https://github.com/author/library#readme",
+    "description": "Authoring SDK for Badag DAGs: Airflow dialect, presets, graph builder, and DAG registry.",
+    "homepage": "https://github.com/get-badag/badag/tree/main/packages/sdk#readme",
     "bugs": {
-        "url": "https://github.com/author/library/issues"
+        "url": "https://github.com/get-badag/badag/issues"
     },
     "license": "MIT",
     "author": "Rayhan Hamada <rayhanhamada1999@gmail.com>",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/author/library.git"
+        "url": "git+https://github.com/get-badag/badag.git",
+        "directory": "packages/sdk"
     },
     "files": [
         "dist"

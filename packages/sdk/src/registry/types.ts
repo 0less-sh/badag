@@ -1,4 +1,4 @@
-import type { BuiltDAG } from "@badag/sdk";
+import type { BuiltDAG } from "@badag/core";
 
 /** A cron-style recurring schedule attached to a DAG registration. */
 export interface DagSchedule {
@@ -24,9 +24,8 @@ export interface DagMeta {
 /**
  * A DAG builder the engine can compile.
  *
- * Structural on purpose: authoring lives outside the engine (the dialect
- * today, `@badag/sdk` for hosts), and its concrete builder is nominal. The
- * engine needs only the key and the immutable build result.
+ * Structural on purpose: dialects and hosts may expose their own builder
+ * class. The engine needs only the key and the immutable build result.
  */
 export interface DagBuilder {
     readonly key: string;
@@ -64,7 +63,7 @@ export interface DagRegistry {
 
 export type DagExport = DagRegistration | DagBuilder | BuiltDAG;
 
-/** The value exported by a starter's `src/dags` barrel. */
+/** The value exported by a host's `dags` barrel. */
 export type DagsInput =
     | DagExport
     | readonly DagExport[]

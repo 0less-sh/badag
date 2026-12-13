@@ -1,3 +1,4 @@
+import { getRegistry } from "@badag/sdk";
 import { durableObject, getDoStub } from "@cffn/cffn";
 import type { DoContext } from "@cffn/cffn";
 import { and, eq } from "drizzle-orm";
@@ -9,7 +10,6 @@ import { schema as mainSchema } from "../db/main/index.ts";
 import { schema as orchestratorSchema } from "../db/orchestrator/index.ts";
 import migrations from "../db/orchestrator/migrations/migrations.ts";
 import type { EngineEnv } from "../env.ts";
-import { getRegistry } from "../registry/index.ts";
 import {
     createRun,
     finishRunRecord,
