@@ -27,6 +27,7 @@
         "db:regenerate": "rm -rf ./src/db/main/migrations ./src/db/orchestrator/migrations && vp run db:generate"
     },
     "dependencies": {
+        "@badag/core": "workspace:*",
         "@cffn/cffn": "^0.4.0",
         "@tailwindcss/vite": "^4.3.5",
         "@tanstack/react-devtools": "0.10.15",

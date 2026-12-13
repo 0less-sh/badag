@@ -215,6 +215,12 @@ importers:
 
   examples/playground:
     dependencies:
+      '@badag/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@badag/dialect-airflow':
+        specifier: workspace:*
+        version: link:../../packages/dialect-airflow
       '@badag/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -275,6 +281,9 @@ importers:
 
   packages/engine:
     dependencies:
+      '@badag/core':
+        specifier: workspace:*
+        version: link:../core
       '@cffn/cffn':
         specifier: ^0.4.0
         version: 0.4.0

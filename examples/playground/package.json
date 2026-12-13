@@ -7,9 +7,12 @@
         "build": "cf build",
         "deploy": "cf deploy",
         "check": "vp check",
+        "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../../packages/engine/src/db/main/migrations",
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
+        "@badag/core": "workspace:*",
+        "@badag/dialect-airflow": "workspace:*",
         "@badag/engine": "workspace:*",
         "@cffn/cffn": "^0.4.0",
         "arktype": "^3.0.4",

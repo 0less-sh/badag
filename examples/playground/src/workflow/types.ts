@@ -1,0 +1,84 @@
+/** Shared row, hook, and scheduler types for the workflow runtime. */
+import type { BuiltDAG } from "@badag/core";
+import type {
+    schema,
+    constants as workflowConstants,
+} from "@badag/engine/db/orchestrator";
+import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
+
+export type WorkflowDatabase = DrizzleSqliteDODatabase<typeof schema>;
+
+export type WorkflowRunRow = typeof schema.workflowRuns.$inferSelect;
+
+export type WorkflowNodeRow = typeof schema.workflowNodes.$inferSelect;
+
+export type WorkflowEventRow = typeof schema.workflowEvents.$inferSelect;
+
+export type WorkflowRunStatus = WorkflowRunRow["status"];
+
+export type WorkflowNodeStatus = WorkflowNodeRow["status"];
+
+export type WorkflowEventType =
+    (typeof workflowConstants.LIST_EVENT_TYPE)[number];
+
+export interface ChildRunSnapshot {
+    readonly runId: number;
+    readonly status: WorkflowRunStatus;
+    readonly output: unknown;
+    readonly error: string | null;
+}
+
+/** Effects the Durable Object owns: clocks, child runs, and the main mirror. */
+export interface WorkflowHooks {
+    readonly now: () => number;
+    readonly trigger: (
+        dagKey: string,
+        parentRunId: number,
+        parentTaskKey: string
+    ) => Promise<number>;
+    readonly childStatus: (runId: number) => Promise<ChildRunSnapshot | null>;
+    readonly finishRun: (
+        runId: number,
+        status: Exclude<WorkflowRunStatus, "running">,
+        error: string | null
+    ) => Promise<void>;
+}
+
+export interface WorkflowSnapshot {
+    readonly run: WorkflowRunRow;
+    readonly nodes: readonly WorkflowNodeRow[];
+    readonly events: readonly WorkflowEventRow[];
+}
+
+export interface AdvanceResult {
+    readonly status: WorkflowRunStatus;
+    readonly nextWakeAt: number | null;
+}
+
+export interface InEdge {
+    readonly from: string;
+    readonly label: string;
+}
+
+export interface Prepared {
+    readonly incoming: ReadonlyMap<string, readonly InEdge[]>;
+    readonly outLabels: ReadonlyMap<string, ReadonlySet<string>>;
+    readonly order: readonly string[];
+}
+
+export interface RunState {
+    readonly db: WorkflowDatabase;
+    readonly hooks: WorkflowHooks;
+    readonly implementations: BuiltDAG["implementations"];
+    readonly run: WorkflowRunRow;
+    readonly nodes: Map<string, WorkflowNodeRow>;
+    readonly prepared: Prepared;
+    readonly activeLabels: Set<string>;
+}
+
+export type Decision =
+    | { readonly type: "pending" }
+    | { readonly type: "run" }
+    | { readonly type: "resume" }
+    | { readonly type: "skip"; readonly reason: string }
+    | { readonly type: "fail"; readonly error: string };

@@ -1,0 +1,264 @@
+import type { GraphSpec } from "@badag/core";
+import { schema, constants as mainConstants } from "@badag/engine/db/main";
+import { and, desc, eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+import type { DrizzleD1Database } from "drizzle-orm/d1";
+
+import type { RegisteredDag } from "../dags/index.ts";
+import type { Env } from "../env.ts";
+
+export type MainDatabase = DrizzleD1Database<typeof schema>;
+
+/** The D1-backed main database. Migrations are applied by `cf`. */
+export const mainDb = (env: Env): MainDatabase =>
+    drizzle(env.MAIN_DB, { schema });
+
+export type DagRunTrigger = (typeof mainConstants.LIST_DAG_RUN_TRIGGER)[number];
+
+export type DagRunStatus = (typeof mainConstants.LIST_DAG_RUN_STATUS)[number];
+
+export interface RegisteredRevision {
+    readonly dagId: number;
+    readonly revisionId: number;
+    readonly revision: string;
+}
+
+/**
+ * Upsert one compiled DAG and its current revision.
+ *
+ * Revisions are immutable, so the tasks and edges are reconciled only through
+ * conflict-ignoring inserts; re-registering the same revision is a no-op.
+ */
+export async function registerDag(
+    db: MainDatabase,
+    entry: RegisteredDag
+): Promise<RegisteredRevision> {
+    const { spec } = entry.built;
+
+    await db
+        .insert(schema.dags)
+        .values({ description: entry.description, name: entry.key })
+        .onConflictDoUpdate({
+            target: schema.dags.name,
+            set: { description: entry.description, updatedAt: new Date() },
+        });
+
+    const [dag] = await db
+        .select({ id: schema.dags.id })
+        .from(schema.dags)
+        .where(eq(schema.dags.name, entry.key))
+        .limit(1);
+
+    if (dag === undefined) {
+        throw new Error(`DAG "${entry.key}" disappeared after upsert`);
+    }
+
+    let [revision] = await db
+        .insert(schema.dagRevisions)
+        .values({ dagId: dag.id, revision: spec.revision, spec })
+        .onConflictDoNothing()
+        .returning({ id: schema.dagRevisions.id });
+
+    if (revision === undefined) {
+        [revision] = await db
+            .select({ id: schema.dagRevisions.id })
+            .from(schema.dagRevisions)
+            .where(
+                and(
+                    eq(schema.dagRevisions.dagId, dag.id),
+                    eq(schema.dagRevisions.revision, spec.revision)
+                )
+            )
+            .limit(1);
+    }
+
+    if (revision === undefined) {
+        throw new Error(
+            `Revision "${spec.revision}" of DAG "${entry.key}" could not be stored`
+        );
+    }
+
+    if (spec.nodes.length > 0) {
+        await db
+            .insert(schema.dagTasks)
+            .values(
+                spec.nodes.map((node) => ({
+                    config: node.config,
+                    dagId: dag.id,
+                    key: node.key,
+                    revisionId: revision.id,
+                    type: node.type,
+                }))
+            )
+            .onConflictDoNothing();
+    }
+
+    const tasks = await db
+        .select({ id: schema.dagTasks.id, key: schema.dagTasks.key })
+        .from(schema.dagTasks)
+        .where(
+            and(
+                eq(schema.dagTasks.dagId, dag.id),
+                eq(schema.dagTasks.revisionId, revision.id)
+            )
+        );
+
+    const taskIds = new Map(tasks.map((task) => [task.key, task.id] as const));
+
+    if (spec.edges.length > 0) {
+        await db
+            .insert(schema.dagEdges)
+            .values(
+                spec.edges.map((edge) => {
+                    const fromTaskId = taskIds.get(edge.from);
+                    const toTaskId = taskIds.get(edge.to);
+
+                    if (fromTaskId === undefined || toTaskId === undefined) {
+                        throw new Error(
+                            `Edge "${edge.from}" -> "${edge.to}" references a task that was not stored`
+                        );
+                    }
+
+                    return {
+                        dagId: dag.id,
+                        fromTaskId,
+                        label: edge.label ?? "",
+                        revisionId: revision.id,
+                        toTaskId,
+                    };
+                })
+            )
+            .onConflictDoNothing();
+    }
+
+    return { dagId: dag.id, revisionId: revision.id, revision: spec.revision };
+}
+
+export interface CreateRunOptions {
+    readonly dagId: number;
+    readonly revisionId: number;
+    readonly triggerType?: DagRunTrigger;
+    readonly input?: Record<string, unknown> | null;
+    readonly parentDagRunId?: number;
+    readonly parentTaskKey?: string;
+    readonly depth?: number;
+}
+
+/** Insert one run row. The returned id is also its orchestrator's name. */
+export async function createRun(
+    db: MainDatabase,
+    options: CreateRunOptions
+): Promise<typeof schema.dagRuns.$inferSelect> {
+    const [run] = await db
+        .insert(schema.dagRuns)
+        .values({
+            dagId: options.dagId,
+            depth: options.depth ?? 0,
+            input: options.input ?? null,
+            parentDagRunId: options.parentDagRunId,
+            parentTaskKey: options.parentTaskKey,
+            revisionId: options.revisionId,
+            startedAt: new Date(),
+            triggerType:
+                options.triggerType ??
+                mainConstants.ENUM_DAG_RUN_TRIGGER.Manual,
+        })
+        .returning();
+
+    if (run === undefined) {
+        throw new Error("The run row could not be created");
+    }
+
+    return run;
+}
+
+/** One run joined with the catalog data a caller needs. */
+export type DagRunRecord = typeof schema.dagRuns.$inferSelect & {
+    readonly dagKey: string;
+    readonly description: string | null;
+};
+
+const runSelection = {
+    run: schema.dagRuns,
+    dagKey: schema.dags.name,
+    description: schema.dags.description,
+};
+
+interface RunRow {
+    run: typeof schema.dagRuns.$inferSelect;
+    dagKey: string;
+    description: string | null;
+}
+
+const toDagRunRecord = (row: RunRow): DagRunRecord => ({
+    ...row.run,
+    dagKey: row.dagKey,
+    description: row.description,
+});
+
+export async function findRun(
+    db: MainDatabase,
+    runId: number
+): Promise<DagRunRecord | undefined> {
+    const [row] = await db
+        .select(runSelection)
+        .from(schema.dagRuns)
+        .innerJoin(schema.dags, eq(schema.dagRuns.dagId, schema.dags.id))
+        .where(eq(schema.dagRuns.id, runId))
+        .limit(1);
+
+    return row === undefined ? undefined : toDagRunRecord(row);
+}
+
+export async function listRuns(
+    db: MainDatabase,
+    dagKey?: string
+): Promise<readonly DagRunRecord[]> {
+    const rows = await db
+        .select(runSelection)
+        .from(schema.dagRuns)
+        .innerJoin(schema.dags, eq(schema.dagRuns.dagId, schema.dags.id))
+        .where(dagKey === undefined ? undefined : eq(schema.dags.name, dagKey))
+        .orderBy(desc(schema.dagRuns.id))
+        .limit(50);
+
+    return rows.map(toDagRunRecord);
+}
+
+/** The stored spec for a run's revision, or `undefined` when it is missing. */
+export async function findRunSpec(
+    db: MainDatabase,
+    runId: number
+): Promise<GraphSpec | undefined> {
+    const run = await findRun(db, runId);
+
+    if (run === undefined || run.revisionId === null) {
+        return;
+    }
+
+    const [revision] = await db
+        .select({ spec: schema.dagRevisions.spec })
+        .from(schema.dagRevisions)
+        .where(eq(schema.dagRevisions.id, run.revisionId))
+        .limit(1);
+
+    return revision?.spec;
+}
+
+/** Mirror the orchestrator's terminal run status into the main database. */
+export async function finishRunRecord(
+    db: MainDatabase,
+    runId: number,
+    status: Exclude<DagRunStatus, "running">,
+    error: string | null
+): Promise<void> {
+    await db
+        .update(schema.dagRuns)
+        .set({
+            error,
+            finishedAt: new Date(),
+            status,
+            updatedAt: new Date(),
+        })
+        .where(eq(schema.dagRuns.id, runId));
+}

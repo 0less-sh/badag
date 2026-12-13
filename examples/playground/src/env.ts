@@ -1,4 +1,4 @@
 /** Bindings declared in `cloudflare.config.ts`. */
 export interface Env {
-    readonly ORCHESTRATOR: DurableObjectNamespace;
+    readonly MAIN_DB: D1Database;
 }

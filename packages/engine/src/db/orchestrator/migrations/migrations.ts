@@ -1,5 +1,5 @@
 import journal from './meta/_journal.json';
-import m0000 from './0000_nasty_lady_deathstrike.sql';
+import m0000 from './0000_regular_agent_brand.sql';
 
   export default {
     journal,
