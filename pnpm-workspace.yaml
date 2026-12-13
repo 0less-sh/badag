@@ -9,7 +9,7 @@ catalog:
     vitest: 5.1.1
 
 minimumReleaseAgeExclude:
-    - "@cffn/cffn@0.2.2 || 0.3.0"
+    - "@cffn/cffn@0.2.2 || 0.3.0 || 0.4.0"
     - "@tsrs/darwin-arm64@7.1.0-rc.3"
     - "@tsrs/darwin-x64@7.1.0-rc.3"
     - "@tsrs/linux-arm64-gnu@7.1.0-rc.3"
@@ -24,3 +24,19 @@ allowBuilds:
     cbor-extract: true
     esbuild: true
     workerd: true
+
+permissions:
+    "@tanstack/devtools-vite":
+        skills: true
+    "@tanstack/react-router":
+        skills: [migrate-from-react-router, react-router, router-query]
+    "@tanstack/react-start":
+        skills: [migrate-from-nextjs, react-start]
+    arktype:
+        skills: true
+    ultracite:
+        skills: true
+
+skills:
+    dirs:
+        - .agent/skills
