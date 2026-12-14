@@ -1,4 +1,4 @@
-import { createDAG, shortCircuit, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
+import { dag, shortCircuit, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const build = task("build", {
     description: "Build the release artifact.",
@@ -27,6 +27,7 @@ const announce = task("announce", {
 });
 
 /** Short-circuit routing to the fixed `run` and `skip` targets. */
-export const featureRollout = createDAG("feature-rollout")
-    .parse`${build} >> ${gate}`.parse`${gate} >> ${[run, skip]}`
+export const featureRollout = dag("feature-rollout", {
+    description: "Build a release and ship it behind a short-circuit gate.",
+}).parse`${build} >> ${gate}`.parse`${gate} >> ${[run, skip]}`
     .parse`${[run, skip]} >> ${announce}`;

@@ -1,5 +1,5 @@
 /**
- * Airflow's trigger-rule names.
+ * The dialect's trigger-rule names.
  *
  * The dialect stores the selected name in node config and never evaluates it;
  * the runtime interprets it as the node's activation policy.

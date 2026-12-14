@@ -10,13 +10,11 @@ A TypeScript SDK for declaring task graphs through dialects, wiring dependencies
 
 **DAG**: A directed acyclic graph of nodes and execution dependencies. A DAG is data; it does not execute. _Avoid_: workflow, pipeline
 
-**DAG definition**: The user-space declaration returned by `dag`: a name, optional description, and captured wiring expressions. It is inert; registration, validation, and compilation happen downstream. _Avoid_: DAG builder, compiled DAG
-
-**DAG builder**: The mutable authoring form of a DAG, carrying node definitions and implementations until `build()` splits them into a built DAG. _Avoid_: workflow builder, graph editor
+**DAG builder**: The mutable authoring form of a DAG, returned by `dag(key, meta)`. It carries the DAG's metadata, node definitions, and implementations until `build()` splits them into a built DAG. _Avoid_: workflow builder, graph editor
 
 **Built DAG**: The immutable result of a DAG builder: a graph spec plus the implementation registry keyed by node key. Later builder changes cannot alter it. _Avoid_: compiled DAG, artifact, bundle
 
-**DAG ID**: The identifier of a DAG. The graph layer requires only a non-empty key; the Airflow convention applies in the dialect. _Avoid_: DAG name, dagName, workflow id
+**DAG ID**: The identifier of a DAG. The graph layer requires only a non-empty key; the dialect applies its key convention on top. _Avoid_: DAG name, dagName, workflow id
 
 **Graph spec**: The pure-data, versioned description of a graph: spec version, DAG id, revision, nodes, and labeled edges. It is what persists and what a runtime replays. _Avoid_: snapshot, JSON dump, config
 
@@ -48,9 +46,9 @@ A TypeScript SDK for declaring task graphs through dialects, wiring dependencies
 
 **Edge**: A directed requirement that an upstream node finish before a downstream node becomes ready. An edge may carry one route label. Cycles are invalid. _Avoid_: link, connection, dependency arrow
 
-**Route label**: The string an edge carries so a router's selection can activate it; it is edge data, not a node identifier. In the Airflow dialect a router edge's label is its target's key, so the strings always match. _Avoid_: branch name, edge condition
+**Route label**: The string an edge carries so a router's selection can activate it; it is edge data, not a node identifier. In the dialect a router edge's label is its target's key, so the strings always match. _Avoid_: branch name, edge condition
 
-**Activation policy**: The rule a node evaluates over its route-active incoming edges to decide whether it runs, is skipped, or waits. _Avoid_: trigger rule (reserved for the Airflow preset), join rule
+**Activation policy**: The rule a node evaluates over its route-active incoming edges to decide whether it runs, is skipped, or waits. _Avoid_: trigger rule (reserved for the dialect's preset), join rule
 
 **Implementation**: The code registered for a node key — the callable and its optional output schema. Implementations are build-local and never part of the spec. _Avoid_: behavior, handler, executor, function
 
@@ -70,9 +68,9 @@ A TypeScript SDK for declaring task graphs through dialects, wiring dependencies
 
 **Dialect finding**: A finding produced by a dialect's check beyond the graph layer's structural findings. _Avoid_: validation error, warning
 
-## Airflow dialect
+## Dialect
 
-The first Badag dialect.
+Badag ships one dialect.
 
 **Task definition**: The dialect's authoring form of a compute node: a key, an implementation, and optional node options declared before the node belongs to any DAG. _Avoid_: task spec, task template, unregistered task
 
@@ -80,31 +78,31 @@ The first Badag dialect.
 
 **Produced value**: The value a node yields, typed by its output schema. Without one the value is `unknown`. _Avoid_: result, return value, output
 
-**Sensor task**: An Airflow preset of a waiter node that polls a predicate until it returns true. _Avoid_: poller, watcher
+**Sensor task**: A preset of a waiter node that polls a predicate until it returns true. _Avoid_: poller, watcher
 
-**Delay task**: An Airflow preset of a waiter node that waits for a fixed duration before completing. _Avoid_: sleep task, timer task
+**Delay task**: A preset of a waiter node that waits for a fixed duration before completing. _Avoid_: sleep task, timer task
 
-**Branch task**: An Airflow preset of a router node that chooses one or more route labels. _Avoid_: branch operator, switch
+**Branch task**: A preset of a router node that chooses one or more route labels. _Avoid_: branch operator, switch
 
 **Declared branch**: A route label listed in a branch preset's declared set, which must appear on an outgoing edge from the branch with no undeclared labels; an empty declaration is unconstrained. A declared branch names a target node, because a route label is that node's key. _Avoid_: branch target, branch child
 
-**Short-circuit task**: An Airflow preset of a router node with two labels, run and skip; its targets are the nodes keyed run and skip. _Avoid_: gate, guard
+**Short-circuit task**: A preset of a router node with two labels, run and skip; its targets are the nodes keyed run and skip. _Avoid_: gate, guard
 
-**Trigger task**: An Airflow preset of a compute node that starts a different DAG and may suspend on the run it started. The target is a DAG id; a trigger that targets its own DAG is a self trigger: valid to declare, impossible to execute. _Avoid_: child DAG task, launcher
+**Trigger task**: A preset of a compute node that starts a different DAG and may suspend on the run it started. The target is a DAG id; a trigger that targets its own DAG is a self trigger: valid to declare, impossible to execute. _Avoid_: child DAG task, launcher
 
-**Trigger rule**: An Airflow name for an activation policy, expressed in terms of upstream outcomes. The dialect stores the name; the runtime evaluates it. _Avoid_: readiness rule, run condition
+**Trigger rule**: The name of an activation policy, expressed in terms of upstream outcomes. The dialect stores the name; the runtime evaluates it. _Avoid_: readiness rule, run condition
 
 **Wiring set**: A set of nodes treated as one side of dependency wiring; every node in the set is wired to every node in the adjacent set, while membership in the same set implies no edge between its nodes. Wiring requires nodes on both sides. _Avoid_: task group, group, batch, stage
 
 **Wiring expression**: One dependency statement written in bitshift notation, such as `a >> b >> c`; it names nodes and the operators between them, and produces edges when the dialect parses it. _Avoid_: edge string, chain expression, flow statement
 
-**Wiring notation**: The `>>` and `<<` syntax a wiring expression is written in, where `>>` points from the node on its left to the node on its right and `<<` points back. Operators evaluate left to right and each result is the left operand of the next. _Avoid_: bitshift syntax, Airflow syntax, arrow notation
+**Wiring notation**: The `>>` and `<<` syntax a wiring expression is written in, where `>>` points from the node on its left to the node on its right and `<<` points back. Operators evaluate left to right and each result is the left operand of the next. _Avoid_: bitshift syntax, arrow notation
 
 **Operand**: One node or one wiring set inside a wiring expression. _Avoid_: argument, parameter, term
 
 **Wiring step**: One validated edge between two wiring sets, derived from a wiring expression; `a >> b << c` yields two steps, `a -> b` and `c -> b`. _Avoid_: edge pair, link
 
-**Airflow key convention**: The `validate_key` rule the dialect applies to DAG ids and node keys: Unicode letters and numbers, underscore, dot, and dash only, at most 250 characters, with no whitespace. _Avoid_: id rule, naming rule
+**DAG key convention**: The key rule the dialect applies to DAG ids and node keys: Unicode letters and numbers, underscore, dot, and dash only, at most 250 characters, with no whitespace. _Avoid_: id rule, naming rule
 
 **Duplicate declared branch**: The dialect finding for a branch preset that lists the same route label more than once. A repeated label activates the same edges, so the second listing states nothing. _Avoid_: repeated branch, duplicate branch
 
@@ -114,9 +112,9 @@ The first Badag dialect.
 
 **Invalid declared branch**: The dialect finding for a declared branch that could never be a node key, such as an empty or whitespace-only label. _Avoid_: bad branch name, malformed branch
 
-**Invalid node key**: The dialect finding for a node key that does not follow the Airflow key convention. _Avoid_: bad task id, malformed task id
+**Invalid node key**: The dialect finding for a node key that does not follow the DAG key convention. _Avoid_: bad task id, malformed task id
 
-**Invalid DAG id**: The dialect finding for a DAG id that does not follow the Airflow key convention. _Avoid_: bad DAG id, malformed DAG id
+**Invalid DAG id**: The dialect finding for a DAG id that does not follow the DAG key convention. _Avoid_: bad DAG id, malformed DAG id
 
 **Self trigger**: The dialect finding for a trigger preset whose target is the DAG that contains it. The declaration is legal, but running it would start a second copy of the same graph, so no scheduler can execute it. _Avoid_: recursive trigger, trigger loop
 

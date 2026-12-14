@@ -230,7 +230,7 @@ const waitSensor = async (
     }
 
     const intervalMs =
-        numberConfig(node.config, "pokeIntervalMs", 1) ??
+        numberConfig(node.config, "pollIntervalMs", 1) ??
         DEFAULT_SENSOR_INTERVAL_MS;
 
     if (node.attempt === 0) {
@@ -514,7 +514,7 @@ export const executeNode = async (
     state: RunState,
     node: WorkflowNodeRow
 ): Promise<void> => {
-    // The Airflow presets give `trigger` a compute role even though it may
+    // The dialect presets give `trigger` a compute role even though it may
     // suspend on the child run, so its type selects the trigger path.
     if (
         node.type === "delay" ||

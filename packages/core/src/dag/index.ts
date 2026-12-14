@@ -1,4 +1,4 @@
-export { createDAG, DAG } from "./dag";
+export { DAG } from "./dag";
 
 export type { BuiltDAG, DAGChange } from "./dag";
 

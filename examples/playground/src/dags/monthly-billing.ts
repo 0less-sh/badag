@@ -1,8 +1,8 @@
-import { createDAG, sensor, task, trigger } from "@badag/sdk";
+import { dag, sensor, task, trigger } from "@badag/sdk";
 
 const billingWindow = sensor("billing-window", {
     description: "Wait for the monthly close window.",
-    pokeIntervalMs: 3_600_000,
+    pollIntervalMs: 3_600_000,
     predicate: () => true,
 });
 
@@ -19,5 +19,6 @@ const startReports = trigger("start-reports", {
 });
 
 /** A cross-DAG trigger into `nightly-reports`. */
-export const monthlyBilling = createDAG("monthly-billing")
-    .parse`${billingWindow} >> ${closeBooks} >> ${startReports}`;
+export const monthlyBilling = dag("monthly-billing", {
+    description: "Close the billing period, then trigger the report DAG.",
+}).parse`${billingWindow} >> ${closeBooks} >> ${startReports}`;

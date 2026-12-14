@@ -8,11 +8,11 @@ A headless Badag starter Worker. It contains DAG definitions, a Worker entrypoin
 src/
   index.ts       # export the engine DOs; default-export engine({ dags })
   dags/
-    index.ts     # barrel of defineDag() registrations
+    index.ts     # barrel of DAG builders
     daily-pricing.ts
     ...
 cloudflare.config.ts  # badagWorker(): D1 + DO export
-vite.config.ts        # SQL-as-text loader + cloudflare()
+vite.config.ts        # cloudflare()
 ```
 
 `src/index.ts` is intentionally the only runtime code in this package:
@@ -74,11 +74,11 @@ const { run, workflow } = await client.runs.create({
 
 ## DAGs
 
-`src/dags/index.ts` re-exports each DAG as a `defineDag(...)` registration from `@badag/sdk`. `engine({ dags })` compiles and validates every registration at module load: duplicate keys, graph findings, and nodes the runtime could not execute all fail startup.
+Each module in `src/dags/` exports one DAG builder from `@badag/sdk`, written as `dag(key, meta).parse` with bitshift notation. `src/dags/index.ts` is a bare re-export barrel, because the builder carries its own metadata. `engine({ dags })` compiles and validates every DAG at module load: duplicate keys, graph findings, and nodes the runtime could not execute all fail startup.
 
 Sample DAGs cover sensors, delays, branches, short-circuit gates, fan-out/fan-in, trigger rules, retries, and cross-DAG triggers. They are compiled with `@badag/sdk`.
 
-Registration is compile-time. A DAG implementation is JavaScript in this Worker's bundle, so adding or changing a DAG requires a deploy; D1 stores the spec and revision, not executable code.
+The DAG set is fixed at compile time. A DAG's implementations are JavaScript in this Worker's bundle, so adding or changing a DAG requires a deploy; D1 stores the spec and revision, not executable code.
 
 ## Worker configuration
 

@@ -1,4 +1,4 @@
-import { createDAG, delay, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
+import { dag, delay, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const plan = task("plan", {
     description: "Compute the missing order dates.",
@@ -33,6 +33,7 @@ const cleanup = task("cleanup", {
 });
 
 /** A linear backfill with a delay and an `all_done` cleanup side branch. */
-export const backfillOrders = createDAG("backfill-orders")
-    .parse`${plan} >> ${backfill} >> ${settle} >> ${verify}`
+export const backfillOrders = dag("backfill-orders", {
+    description: "Replay missing order dates and verify the result.",
+}).parse`${plan} >> ${backfill} >> ${settle} >> ${verify}`
     .parse`${verify} >> ${report}`.parse`${verify} >> ${cleanup}`;

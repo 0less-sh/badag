@@ -1,5 +1,5 @@
 /**
- * Airflow-style wiring notation.
+ * Bitshift wiring notation.
  *
  * `a >> b` makes `b` downstream of `a`; `a << b` makes `b` upstream of `a`.
  * Only the interpolated operands are typed: TypeScript cannot read the literal

@@ -1,8 +1,8 @@
-import { createDAG, sensor, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
+import { dag, sensor, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const warehouseReady = sensor("warehouse-ready", {
     description: "Wait until the warehouse has finished loading.",
-    pokeIntervalMs: 15_000,
+    pollIntervalMs: 15_000,
     predicate: () => true,
 });
 
@@ -29,6 +29,7 @@ const email = task("email", {
 });
 
 /** A sensor feeding a fan-out/fan-in report render. */
-export const nightlyReports = createDAG("nightly-reports")
-    .parse`${warehouseReady} >> ${collect}`.parse`${collect} >> ${[pdf, csv]}`
+export const nightlyReports = dag("nightly-reports", {
+    description: "Render PDF and CSV reports from warehouse metrics.",
+}).parse`${warehouseReady} >> ${collect}`.parse`${collect} >> ${[pdf, csv]}`
     .parse`${[pdf, csv]} >> ${email}`;

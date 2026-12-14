@@ -3,29 +3,27 @@ import { describe, expect, it } from "vite-plus/test";
 import * as sdk from "./index";
 
 describe("@badag/sdk", () => {
-    it("exposes the authoring surface and the Airflow dialect", () => {
+    it("exposes the authoring surface and the dialect", () => {
         expect(Object.keys(sdk).toSorted()).toStrictEqual(
             [
-                "AIRFLOW_FINDING_CODE",
-                "AIRFLOW_KEY_MAX_LENGTH",
-                "AIRFLOW_KEY_PATTERN",
-                "AirflowDAG",
+                "DAG_KEY_MAX_LENGTH",
+                "DAG_KEY_PATTERN",
                 "DEFAULT_TRIGGER_RULE",
+                "DIALECT_FINDING_CODE",
+                "DialectDAG",
                 "TRIGGER_RULE_ENUM",
-                "airflowKeyError",
-                "assertAirflowKey",
+                "assertDagKey",
                 "assertRouteLabel",
                 "branch",
                 "check",
-                "checkAirflow",
+                "checkDialect",
                 "compileDags",
-                "createDAG",
                 "dag",
-                "defineDag",
+                "dagKeyError",
                 "delay",
                 "getRegistry",
                 "installRegistry",
-                "isAirflowKey",
+                "isDagKey",
                 "parseNotation",
                 "sensor",
                 "shortCircuit",
@@ -35,39 +33,41 @@ describe("@badag/sdk", () => {
         );
     });
 
-    it("captures a DAG definition without building it", () => {
+    it("declares metadata on the builder itself", () => {
         const extract = sdk.task("extract", { run: () => 42 });
         const load = sdk.task("load", { run: () => "stored" });
 
-        const definition = sdk.dag(
-            { description: "Nightly load", name: "etl" },
-            ($) => $`${extract} >> ${load}`
-        );
+        const etl = sdk.dag("etl", {
+            description: "Nightly load",
+            schedule: { cron: "0 3 * * *" },
+        }).parse`${extract} >> ${load}`;
 
-        expect({
-            description: definition.description,
-            name: definition.name,
-        }).toStrictEqual({ description: "Nightly load", name: "etl" });
-        expect(definition.expressions).toHaveLength(1);
-
-        const [expression] = definition.expressions;
-
-        expect([...expression.segments]).toStrictEqual(["", " >> ", ""]);
-        expect(expression.operands).toStrictEqual([extract, load]);
-        expect("spec" in definition || "build" in definition).toBeFalsy();
+        expect(etl.key).toBe("etl");
+        expect(etl.description).toBe("Nightly load");
+        expect(etl.schedule).toStrictEqual({ cron: "0 3 * * *" });
+        expect(etl.spec().edges).toStrictEqual([
+            { from: "extract", to: "load" },
+        ]);
     });
 
-    it("captures multiple expressions and omits an absent description", () => {
-        const extract = sdk.task("extract", { run: () => 42 });
-        const load = sdk.task("load", { run: () => "stored" });
-        const publish = sdk.task("publish", { run: () => "published" });
+    it("omits metadata that was not declared", () => {
+        const etl = sdk.dag("etl");
 
-        const definition = sdk.dag({ name: "etl" }, ($) => [
-            $`${extract} >> ${load}`,
-            $`${load} >> ${publish}`,
-        ]);
+        expect(etl.description).toBeUndefined();
+        expect(etl.schedule).toBeUndefined();
+        expect(etl.defaultInput).toBeUndefined();
+    });
 
-        expect(definition.expressions).toHaveLength(2);
-        expect("description" in definition).toBeFalsy();
+    it("rejects an empty description and a blank cron", () => {
+        expect(
+            sdk.dag("etl", { description: "  " }).description
+        ).toBeUndefined();
+        expect(() => sdk.dag("etl", { schedule: { cron: " " } })).toThrow(
+            /non-empty cron/u
+        );
+    });
+
+    it("rejects an id outside the key convention", () => {
+        expect(() => sdk.dag("bad id")).toThrow(/DAG id/u);
     });
 });

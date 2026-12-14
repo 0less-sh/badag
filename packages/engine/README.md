@@ -18,14 +18,26 @@ export default engine({ dags });
 ```
 
 ```ts
-import { defineDag } from "@badag/sdk";
+// src/dags/daily-pricing.ts
+import { dag, sensor, task } from "@badag/sdk";
 
-import { dailyPricing } from "./daily-pricing";
-
-export const pricing = defineDag(dailyPricing, {
-    description: "Price the daily vendor drop.",
+const vendorDrop = sensor("vendor-drop", {
+    predicate: () => true,
+    pollIntervalMs: 60_000,
 });
+const publish = task("publish", { run: () => "published" });
+
+export const dailyPricing = dag("daily-pricing", {
+    description: "Price the daily vendor drop.",
+}).parse`${vendorDrop} >> ${publish}`;
 ```
+
+```ts
+// src/dags/index.ts
+export { dailyPricing } from "./daily-pricing";
+```
+
+The barrel is a plain re-export: a DAG file exports the builder itself, and its metadata travels on that builder.
 
 ```ts
 // cloudflare.config.ts
@@ -41,7 +53,7 @@ export default defineConfig(({ mode }) => ({
 
 ## Agent contract
 
-- Entry `.` exports `engine()`, `EngineHandler`, `EngineOptions`, and `EngineEnv`. The DAG API (`defineDag`, `compileDags`, presets, builders, types) lives in `@badag/sdk`.
+- Entry `.` exports `engine()`, `EngineHandler`, `EngineOptions`, and `EngineEnv`. The DAG API (`dag`, `compileDags`, presets, builder types) lives in `@badag/sdk`.
 - Entry `./contract` exports the oRPC contract and response types for typed clients.
 - Entry `./exports` is a pure barrel of Durable Object classes. The host must re-export it with `export *` and the config helper must declare each export.
 - Entry `./config` is the Node-side Worker config helper. Keep it free of Worker runtime imports. It declares `cf` as an optional peer dependency.
@@ -49,9 +61,9 @@ export default defineConfig(({ mode }) => ({
 
 Durable Object export keys are namespace identities. `WorkflowOrchestrator` is frozen; renaming it requires a Cloudflare DO rename/tombstone migration.
 
-## DAG registration
+## DAG registry
 
-`engine({ dags })` accepts a module namespace, array, single DAG builder, or a `defineDag(...)` registration from `@badag/sdk`. It compiles every DAG once, runs the SDK's `check()`, rejects duplicate keys and findings, then proves the registry can actually run, and installs it in the isolate.
+`engine({ dags })` accepts a module namespace, an array, or a single DAG builder from `@badag/sdk`. Each exported value is a builder carrying its own metadata; there is no separate registration wrapper. It compiles every DAG once, runs the SDK's `check()`, rejects duplicate keys and findings, then proves the registry can actually run, and installs it in the isolate.
 
 The runnability pass runs before the first request and throws with every problem it found:
 
@@ -64,7 +76,7 @@ A DAG that fails these is unrunnable regardless of its graph, so failing startup
 
 The registry is a `Symbol.for("badag.dag-registry")` slot on `globalThis`, owned by `@badag/sdk`. The statically exported Durable Object reads it lazily, so `engine({ dags })` must run in the Worker entrypoint before any request or alarm.
 
-DAG implementations are functions in the Worker bundle. Registration is compile-time; D1 stores specs and revisions, not code. Adding a DAG requires a deploy.
+DAG implementations are functions in the Worker bundle, so the set of DAGs is fixed at compile time; D1 stores specs and revisions, not code. Adding a DAG requires a deploy.
 
 ## Runtime
 

@@ -14,7 +14,7 @@ describe("golden specs", () => {
             {
                 key: "source-ready",
                 type: "sensor",
-                config: { pokeIntervalMs: 60_000 },
+                config: { pollIntervalMs: 60_000 },
             },
             { key: "extract", type: "task" },
             { key: "route", type: "branch" },
@@ -31,12 +31,12 @@ describe("golden specs", () => {
         expect(graph.spec()).toStrictEqual({
             specVersion: 1,
             key: "daily-pricing",
-            revision: "11ca7f00c457cebf",
+            revision: "f5f10fc4262936e7",
             nodes: [
                 {
                     key: "source-ready",
                     type: "sensor",
-                    config: { pokeIntervalMs: 60_000 },
+                    config: { pollIntervalMs: 60_000 },
                 },
                 { key: "extract", type: "task", config: {} },
                 { key: "route", type: "branch", config: {} },

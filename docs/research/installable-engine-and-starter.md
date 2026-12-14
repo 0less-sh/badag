@@ -112,7 +112,7 @@ The working runtime is in `examples/playground/src/workflow/`:
 | `types.ts`, `values.ts` | Shared types and boundary helpers |
 
 The HTTP API is `examples/playground/src/app.ts`. The DAG registry is
-`examples/playground/src/dags/index.ts`; it compiles `AirflowDAG` instances and
+`examples/playground/src/dags/index.ts`; it compiles `DialectDAG` instances and
 resolves implementations through `getDag()`.
 
 `examples/playground/src/workflow/orchestrator.ts` imports the starter registry
@@ -544,7 +544,7 @@ capped at 1 MiB. That is a separate project, not the first engine extraction.
 ```
 packages/engine/
   src/
-    index.ts                 # engine(), defineDag(), public types
+    index.ts                 # engine(), public types
     contract.ts              # pure constants: export names, binding name, routes
     exports.ts               # WorkflowOrchestrator, EngineScheduler (DO classes)
     config.ts                # badagWorker() for cloudflare.config.ts
@@ -554,7 +554,7 @@ packages/engine/
       dto.ts                 # API response types shared with UI
     registry/
       compile.ts             # normalize/validate the dags module namespace
-      types.ts               # DagRegistration, DagsInput
+      types.ts               # DagMeta, DagBuilder, DagsInput
       schedule.ts            # cron parsing, next-slot computation
     runtime/
       orchestrator.ts        # per-run DO
@@ -594,7 +594,7 @@ examples/playground/
   src/
     index.ts               # export * from engine/exports; export default engine({dags})
     dags/
-      index.ts             # barrel of DAG registrations
+      index.ts             # barrel of DAG builders
       daily-pricing.ts
       ...
 ```
@@ -618,14 +618,6 @@ Why keep the Vite plugin separate:
 ```ts
 export function engine(config: { dags: DagsInput }): EngineHandler;
 
-export function defineDag(
-    dag: AirflowDAG,
-    meta?: {
-        description?: string;
-        schedule?: string | { cron: string; timezone?: string };
-    }
-): DagRegistration;
-
 export interface EngineEnv {
     MAIN_DB: D1Database;
     ASSETS: Fetcher;
@@ -635,6 +627,9 @@ export interface EngineHandler extends ExportedHandler<EngineEnv> {
     // deliberately no DO classes here; they are named exports
 }
 ```
+
+DAGs themselves come from `@badag/sdk`: a `DagBuilder` carries its own key and
+metadata, so the engine needs no registration function of its own.
 
 `@badag/engine/exports`:
 
@@ -756,28 +751,24 @@ export { dailyPricing } from "./daily-pricing.ts";
 export { warehouseEtl } from "./warehouse-etl.ts";
 ```
 
-Each file uses `defineDag`:
+Each file exports one builder:
 
 ```ts
-import { branch, createDAG, sensor, task } from "@badag/dialect-airflow";
-import { defineDag } from "@badag/engine";
+import { branch, dag, sensor, task } from "@badag/sdk";
 
-export const dailyPricing = defineDag(
-    createDAG("daily-pricing")
-        .parse`${sourceReady} >> ${extract} >> ${route}`
-        .parse`${route} >> ${[us, eu]}`
-        .parse`${[us, eu]} >> ${publish}`,
-    {
-        description: "Price the daily vendor drop per region.",
-        schedule: "0 6 * * *",
-    }
-);
+export const dailyPricing = dag("daily-pricing", {
+    description: "Price the daily vendor drop per region.",
+    schedule: { cron: "0 6 * * *" },
+})
+    .parse`${sourceReady} >> ${extract} >> ${route}`
+    .parse`${route} >> ${[us, eu]}`
+    .parse`${[us, eu]} >> ${publish}`;
 ```
 
 `DagsInput` should accept:
 
-- an `AirflowDAG` (no schedule metadata);
-- a `DagRegistration` from `defineDag` (description + schedule);
+- a `DialectDAG` builder (key, description, and schedule on the builder);
+- a `BuiltDAG`;
 - a module namespace object whose values are either of the above;
 - optionally an array of either for explicit registration.
 
@@ -794,19 +785,18 @@ Normalization rules:
 - never use `instanceof DAG`. Core can be duplicated by bundlers or peer
   resolution; duck-type on `.build()`/`.spec` instead.
 
-`defineDag` should not build a new DSL. It attaches metadata to the existing
-`AirflowDAG`/`BuiltDAG` and returns a frozen registration object. The DAG author
-still writes the existing `createDAG(...).parse` chain.
+Nothing needs to attach metadata to a built DAG: `dag(key, meta)` already
+accepts it, so the author writes one value from declaration to `build()`.
 
-Suggested entry fields beyond `description`/`schedule`:
+The fields the registry reads from a builder:
 
 ```ts
-interface DagEntry {
-    readonly dag: AirflowDAG<string> | BuiltDAG;
+interface DagBuilder {
+    readonly key: string;
     readonly description?: string;
-    readonly defaultInput?: Readonly<Record<string, unknown>>;
     readonly schedule?: DagSchedule | readonly DagSchedule[];
-    readonly [DAG_ENTRY]?: true; // brand set by defineDag
+    readonly defaultInput?: Readonly<Record<string, unknown>>;
+    readonly build: () => BuiltDAG;
 }
 ```
 
@@ -1182,22 +1172,22 @@ consumers and tests.
 ### 8.2 Publish or bundle dependencies
 
 `@badag/engine` currently depends on workspace packages `@badag/core` and
-`@badag/dialect-airflow` that are private and source-exported. A published
-starter cannot install those. Two viable options:
+`@badag/dialect` that are private and source-exported. A published starter
+cannot install those. Two viable options:
 
-1. **Publish all runtime packages.** Give `core`, `dialect-airflow`, and
-   `engine` versions and build outputs. The starter depends only on engine (plus
-   the dialect if DAG files import it directly).
+1. **Publish all runtime packages.** Give `core`, `dialect`, and `engine`
+   versions and build outputs. The starter depends only on engine (plus the
+   dialect if DAG files import it directly).
 2. **Bundle workspace packages into engine.** Use tsdown's dependency-bundling
-   option for `@badag/core` and `@badag/dialect-airflow`, and re-export the
-   authoring API from `@badag/engine`. The starter has one runtime dependency.
+   option for `@badag/core` and `@badag/dialect`, and re-export the authoring API
+   from `@badag/engine`. The starter has one runtime dependency.
 
 Recommendation: bundle the workspace graph into `@badag/engine` for the starter
 release, while keeping the packages individually publishable later. This avoids
 version skew between core, dialect, and engine and keeps the template's
 dependency list small. Use tsdown's `deps.alwaysBundle` for `@badag/core` and
-`@badag/dialect-airflow`, and `deps.neverBundle` only for packages the consumer
-must resolve. Externalize only third-party packages that the consumer must share
+the dialect package, and `deps.neverBundle` only for packages the consumer must
+resolve. Externalize only third-party packages that the consumer must share
 (none, in the starter's case) or that cannot be bundled.
 
 Dependency hygiene is part of this. The Cloudflare Vite plugin sets
@@ -1211,22 +1201,20 @@ Hono, arktype, Drizzle, cffn, and the bundled core/dialect code. Verify the
 packed Worker bundle and the generated `worker.config.json` in Spike E.
 
 If the authoring API is bundled, `@badag/engine` should re-export the dialect
-surface the starter needs (`createDAG`, `task`, `sensor`, `branch`,
-`shortCircuit`, `delay`, `trigger`, `TRIGGER_RULE_ENUM`, and the relevant
-types). Then a starter DAG file has one runtime import:
+surface the starter needs (`dag`, `task`, `sensor`, `branch`, `shortCircuit`,
+`delay`, `trigger`, `TRIGGER_RULE_ENUM`, and the relevant types). Then a starter
+DAG file has one runtime import:
 
 ```ts
-import { createDAG, defineDag, sensor, task } from "@badag/engine";
+import { dag, sensor, task } from "@badag/engine";
 ```
 
 Keeping the dialect package as a separate import is also valid, but it makes the
 starter depend on an internal/private package and adds another version to keep
 aligned.
 
-`@badag/sdk` is authoring-only (`packages/sdk/src/dag.ts` captures expressions;
-there is no compiler yet). Do not use it for the starter until a compiler from
-`DagDefinition` to `GraphSpec` exists. The current usable authoring path is
-`@badag/dialect-airflow`.
+The authoring path is `@badag/sdk`: `dag(key, meta)` builds a `DialectDAG` whose
+`build()` returns the `GraphSpec` and implementation map the engine consumes.
 
 ### 8.3 Starter template packaging
 
@@ -1326,8 +1314,7 @@ virtual-entry workaround via `build.rolldownOptions.input`.
 
 ### Phase 2 — Public API
 
-- Implement `engine({ dags })`, `defineDag`, `contract.ts`, `exports.ts`, and
-  `config.ts`.
+- Implement `engine({ dags })`, `contract.ts`, `exports.ts`, and `config.ts`.
 - Add `Symbol.for` registry installation and validation.
 - Rewrite `examples/playground/src/index.ts` and
   `examples/playground/cloudflare.config.ts`.
@@ -1424,7 +1411,7 @@ work but should not be deferred silently.
 | Runner | Existing per-run DO runtime | Preserves routing/sensors/cancel/logs |
 | Cloudflare Workflows | Future adapter, not default | 1 MiB step results, retention and step limits |
 | UI | Static SPA at `/_badag/`, injected by `@badag/vite`, served via `env.ASSETS` | No SSR/library server composition; dev/prod parity |
-| DAG scheduling metadata | `defineDag(dag, { schedule })` | No dialect change; explicit registration |
+| DAG scheduling metadata | `dag(key, { schedule })` | On the builder; no separate registration |
 | Package build | `vp pack` multi-entry, separate `vp build` for the SPA | Installable library, not an app |
 | Config helper dependency | `cf` as a peer of `@badag/engine` | `cloudflare.config.ts` runs in Node and needs `cf/config` builders |
 | UI route base | `/_badag/` | Namespaced assets; asset-first caching; dev/prod parity |

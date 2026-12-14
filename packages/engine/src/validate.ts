@@ -70,14 +70,14 @@ function configProblems(
                 problems.push("is a sensor without a predicate implementation");
             }
 
-            const interval = numberConfig(config, "pokeIntervalMs", 0);
+            const interval = numberConfig(config, "pollIntervalMs", 0);
 
             if (
-                config.pokeIntervalMs !== undefined &&
+                config.pollIntervalMs !== undefined &&
                 (interval === undefined || interval === 0)
             ) {
                 problems.push(
-                    `has pokeIntervalMs ${show(config.pokeIntervalMs)}; expected a positive number`
+                    `has pollIntervalMs ${show(config.pollIntervalMs)}; expected a positive number`
                 );
             }
 

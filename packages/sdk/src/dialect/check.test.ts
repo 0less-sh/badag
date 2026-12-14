@@ -2,8 +2,8 @@ import { createGraph as createRawGraph } from "@badag/core";
 import type { GraphEdge, GraphNodeInput, GraphSpec } from "@badag/core";
 import { describe, expect, it } from "vite-plus/test";
 
-import { AIRFLOW_FINDING_CODE, check, checkAirflow } from "./check";
-import { createDAG } from "./dag";
+import { DIALECT_FINDING_CODE, check, checkDialect } from "./check";
+import { dag } from "./dag";
 import { branch, task, trigger } from "./presets";
 
 function rawSpec(
@@ -20,36 +20,36 @@ function rawSpec(
 
 describe("dialect findings", () => {
     it("returns nothing for a clean graph", () => {
-        const dag = createDAG("etl");
+        const etl = dag("etl");
 
         const a = task("extract", { run: () => 1 });
         const b = task("load", { run: () => 2 });
 
-        expect(dag.parse`${a} >> ${b}`).toBe(dag);
+        expect(etl.parse`${a} >> ${b}`).toBe(etl);
 
-        expect(check(dag.spec())).toStrictEqual([]);
+        expect(check(etl.spec())).toStrictEqual([]);
     });
 
     it("reports an invalid DAG id", () => {
-        const findings = checkAirflow(rawSpec([], [], "bad id"));
+        const findings = checkDialect(rawSpec([], [], "bad id"));
 
         expect(findings.map((finding) => finding.code)).toStrictEqual([
-            AIRFLOW_FINDING_CODE.InvalidDagId,
+            DIALECT_FINDING_CODE.InvalidDagId,
         ]);
     });
 
     it("reports an invalid node key", () => {
-        const findings = checkAirflow(
+        const findings = checkDialect(
             rawSpec([{ key: "bad key", type: "task" }])
         );
 
         expect(findings.map((finding) => finding.code)).toStrictEqual([
-            AIRFLOW_FINDING_CODE.InvalidNodeKey,
+            DIALECT_FINDING_CODE.InvalidNodeKey,
         ]);
     });
 
     it("reports every branch problem in one pass", () => {
-        const findings = checkAirflow(
+        const findings = checkDialect(
             rawSpec(
                 [
                     {
@@ -74,23 +74,23 @@ describe("dialect findings", () => {
             findings.map((finding) => finding.code).toSorted()
         ).toStrictEqual(
             [
-                AIRFLOW_FINDING_CODE.DuplicateDeclaredBranch,
-                AIRFLOW_FINDING_CODE.InvalidDeclaredBranch,
-                AIRFLOW_FINDING_CODE.UndeclaredBranchTarget,
-                AIRFLOW_FINDING_CODE.UnroutedBranch,
+                DIALECT_FINDING_CODE.DuplicateDeclaredBranch,
+                DIALECT_FINDING_CODE.InvalidDeclaredBranch,
+                DIALECT_FINDING_CODE.UndeclaredBranchTarget,
+                DIALECT_FINDING_CODE.UnroutedBranch,
             ].toSorted()
         );
     });
 
     it("reports a self trigger", () => {
-        const dag = createDAG("nightly");
-        dag.add(trigger("launch", { dagId: "nightly" }));
+        const nightly = dag("nightly");
+        nightly.add(trigger("launch", { dagId: "nightly" }));
 
-        const findings = checkAirflow(dag.spec());
+        const findings = checkDialect(nightly.spec());
 
         expect(findings).toStrictEqual([
             {
-                code: AIRFLOW_FINDING_CODE.SelfTrigger,
+                code: DIALECT_FINDING_CODE.SelfTrigger,
                 subjects: ["launch", "nightly"],
                 message: 'Trigger "launch" cannot target its own DAG "nightly"',
             },
@@ -115,11 +115,11 @@ describe("dialect findings", () => {
         const codes = check(spec).map((finding) => finding.code);
 
         expect(codes).toContain("cycle");
-        expect(codes).toContain(AIRFLOW_FINDING_CODE.InvalidDagId);
+        expect(codes).toContain(DIALECT_FINDING_CODE.InvalidDagId);
     });
 
     it("reports a label that is not the target node key", () => {
-        const findings = checkAirflow(
+        const findings = checkDialect(
             rawSpec(
                 [
                     {
@@ -135,7 +135,7 @@ describe("dialect findings", () => {
 
         expect(findings).toStrictEqual([
             {
-                code: AIRFLOW_FINDING_CODE.LabelKeyMismatch,
+                code: DIALECT_FINDING_CODE.LabelKeyMismatch,
                 subjects: ["route", "process-us", "us"],
                 message:
                     'Edge "route" -> "process-us" carries label "us"; a route label must equal the target node key "process-us"',
@@ -144,7 +144,7 @@ describe("dialect findings", () => {
     });
 
     it("accepts a branch that routes exactly its declared labels", () => {
-        const dag = createDAG("pricing");
+        const pricing = dag("pricing");
 
         const route = branch("route", {
             branches: ["us", "eu"] as const,
@@ -154,8 +154,8 @@ describe("dialect findings", () => {
         const us = task("us", { run: () => 1 });
         const eu = task("eu", { run: () => 2 });
 
-        expect(dag.parse`${route} >> ${[us, eu]}`).toBe(dag);
+        expect(pricing.parse`${route} >> ${[us, eu]}`).toBe(pricing);
 
-        expect(checkAirflow(dag.spec())).toStrictEqual([]);
+        expect(checkDialect(pricing.spec())).toStrictEqual([]);
     });
 });

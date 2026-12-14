@@ -11,11 +11,11 @@ A factory that captures the value it operates on produces one source text for ev
 ```ts
 const syncTable = (table: string) => () => table;
 
-const dag = createDAG("warehouse")
+const warehouse = dag("warehouse")
     .chain(task("sync", { fn: syncTable("customers") }))
     .chain(task("sync", { fn: syncTable("orders") }));
 
-dag.tasks.size; // 1
+warehouse.tasks.size; // 1
 ```
 
 The intended graph is two independent tasks. What is built is one. Both callbacks stringify to `() => table`, so `syncTable("orders")` is recognized as a duplicate definition of `sync` and discarded. No error is raised, and the registered task runs `"customers"`; `"orders"` never runs anywhere. The cost of the blind spot is a silently missing task in the graph, not a visible failure — which is why the failure mode, not the mechanism, is what makes it worth revisiting.
@@ -28,7 +28,7 @@ The same applies to bound functions (`function () { [native code] }` for every r
 - Bound functions all render as `function () { [native code] }` and therefore collide on the same name.
 - Task IDs are build-local. Minification rewrites source text and changes every callback task's ID, so a task ID must not be persisted or compared across builds.
 - Rejection is reserved for name and ID mismatches. Silent deduplication of differing closures is accepted rather than detected.
-- `dag.tasks.size` is the only signal that a task went missing.
+- `warehouse.tasks.size` is the only signal that a task went missing.
 
 ## Revisit triggers
 

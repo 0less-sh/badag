@@ -3,15 +3,12 @@ import type { BuiltDAG } from "@badag/core";
 import { check } from "../dialect/check";
 import type {
     DagBuilder,
-    DagMeta,
-    DagRegistration,
     DagRegistry,
     DagsInput,
     RegisteredDag,
 } from "./types";
 
 const REGISTRY_KEY = Symbol.for("badag.dag-registry");
-const REGISTRATION_KEY = "badagDagRegistration";
 
 interface RegistryStore {
     [REGISTRY_KEY]?: DagRegistry;
@@ -21,44 +18,6 @@ interface RegistryStore {
 // holds this module's `DagRegistry` value.
 const store = globalThis as typeof globalThis & RegistryStore;
 
-/** Attach registration metadata without changing the DAG builder. */
-export function defineDag(
-    dag: DagBuilder | BuiltDAG,
-    meta: DagMeta = {}
-): DagRegistration {
-    const description = meta.description?.trim() ?? "";
-    const { schedule } = meta;
-
-    if (schedule !== undefined) {
-        for (const entry of Array.isArray(schedule) ? schedule : [schedule]) {
-            if (entry.cron.trim().length === 0) {
-                throw new Error(
-                    "A DAG schedule must declare a non-empty cron expression"
-                );
-            }
-        }
-    }
-
-    return Object.freeze({
-        [REGISTRATION_KEY]: true as const,
-        dag,
-        defaultInput: meta.defaultInput,
-        description,
-        schedule,
-    });
-}
-
-// oxlint-disable anti-slop/no-runtime-typeof -- registry input is unparsed module data.
-const isRegistration = (value: unknown): value is DagRegistration => {
-    if (typeof value !== "object" || value === null) {
-        return false;
-    }
-
-    // SAFETY: the preceding check proves an object; reading an absent string
-    // key yields `undefined`, which is not `true`.
-    return (value as Record<string, unknown>)[REGISTRATION_KEY] === true;
-};
-
 const isBuilder = (value: unknown): value is DagBuilder =>
     typeof value === "object" &&
     value !== null &&
@@ -67,6 +26,7 @@ const isBuilder = (value: unknown): value is DagBuilder =>
     "build" in value &&
     typeof value.build === "function";
 
+// oxlint-disable anti-slop/no-runtime-typeof -- registry input is unparsed module data.
 const isBuilt = (value: unknown): value is BuiltDAG => {
     if (typeof value !== "object" || value === null) {
         return false;
@@ -88,7 +48,7 @@ const isBuilt = (value: unknown): value is BuiltDAG => {
 
 interface Candidate {
     readonly label: string;
-    readonly value: unknown;
+    readonly value: DagBuilder | BuiltDAG;
 }
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- registry input is unparsed module data.
@@ -101,16 +61,14 @@ const collect = (value: unknown, label: string, out: Candidate[]): void => {
         return;
     }
 
-    if (isRegistration(value) || isBuilder(value) || isBuilt(value)) {
+    if (isBuilder(value) || isBuilt(value)) {
         out.push({ label, value });
 
         return;
     }
 
     if (typeof value !== "object" || value === null) {
-        throw new TypeError(
-            `${label} is not a DAG registration, builder, or built DAG`
-        );
+        throw new TypeError(`${label} is not a DAG builder or built DAG`);
     }
 
     for (const [key, entry] of Object.entries(value)) {
@@ -124,20 +82,7 @@ const collect = (value: unknown, label: string, out: Candidate[]): void => {
 
 // oxlint-enable anti-slop/no-runtime-typeof
 
-const toRegistered = (candidate: Candidate): RegisteredDag => {
-    const registration = isRegistration(candidate.value)
-        ? candidate.value
-        : undefined;
-
-    const value = registration?.dag ?? candidate.value;
-
-    if (!isBuilder(value) && !isBuilt(value)) {
-        throw new TypeError(
-            `${candidate.label} is not a DAG builder or built DAG`
-        );
-    }
-
-    const built = isBuilt(value) ? value : value.build();
+const assertCheckable = (built: BuiltDAG): void => {
     const findings = check(built.spec);
 
     if (findings.length > 0) {
@@ -147,13 +92,33 @@ const toRegistered = (candidate: Candidate): RegisteredDag => {
                 .join("\n")}`
         );
     }
+};
+
+const toRegistered = (candidate: Candidate): RegisteredDag => {
+    const { value } = candidate;
+
+    if ("implementations" in value) {
+        assertCheckable(value);
+
+        return Object.freeze({
+            built: value,
+            defaultInput: undefined,
+            description: "",
+            key: value.spec.key,
+            schedule: undefined,
+        });
+    }
+
+    const built = value.build();
+
+    assertCheckable(built);
 
     return Object.freeze({
         built,
-        defaultInput: registration?.defaultInput,
-        description: registration?.description ?? "",
+        defaultInput: value.defaultInput,
+        description: value.description ?? "",
         key: built.spec.key,
-        schedule: registration?.schedule,
+        schedule: value.schedule,
     });
 };
 

@@ -1,8 +1,8 @@
-import { branch, createDAG, sensor, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
+import { branch, dag, sensor, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const sourceReady = sensor("source-ready", {
     description: "Wait for the vendor price drop.",
-    pokeIntervalMs: 60_000,
+    pollIntervalMs: 60_000,
     predicate: () => true,
 });
 
@@ -49,6 +49,7 @@ const publish = task("publish", {
 });
 
 /** Sensor, task, branch, fan-out/fan-in, and a trigger rule. */
-export const dailyPricing = createDAG("daily-pricing")
-    .parse`${sourceReady} >> ${extract} >> ${route}`
+export const dailyPricing = dag("daily-pricing", {
+    description: "Price the daily vendor drop per region.",
+}).parse`${sourceReady} >> ${extract} >> ${route}`
     .parse`${route} >> ${[us, eu]}`.parse`${[us, eu]} >> ${publish}`;

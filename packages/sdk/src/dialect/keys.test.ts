@@ -1,21 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { AIRFLOW_KEY_MAX_LENGTH, assertAirflowKey, isAirflowKey } from "./keys";
+import { assertDagKey, DAG_KEY_MAX_LENGTH, isDagKey } from "./keys";
 
-describe("airflow keys", () => {
+describe("dag keys", () => {
     it("accepts letters, numbers, underscore, dot, and dash", () => {
-        expect(isAirflowKey("extract_1.us-eu")).toBeTruthy();
-        expect(isAirflowKey("ÉTL")).toBeTruthy();
+        expect(isDagKey("extract_1.us-eu")).toBeTruthy();
+        expect(isDagKey("ÉTL")).toBeTruthy();
     });
 
     it("rejects empty, spaced, and overlong keys", () => {
-        expect(isAirflowKey("")).toBeFalsy();
-        expect(isAirflowKey("has space")).toBeFalsy();
-        expect(
-            isAirflowKey("a".repeat(AIRFLOW_KEY_MAX_LENGTH + 1))
-        ).toBeFalsy();
-        expect(() => assertAirflowKey("Node key", "bad/key")).toThrow(
-            /Node key/u
-        );
+        expect(isDagKey("")).toBeFalsy();
+        expect(isDagKey("has space")).toBeFalsy();
+        expect(isDagKey("a".repeat(DAG_KEY_MAX_LENGTH + 1))).toBeFalsy();
+        expect(() => assertDagKey("Node key", "bad/key")).toThrow(/Node key/u);
     });
 });

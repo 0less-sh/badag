@@ -1,5 +1,5 @@
 /**
- * The six Airflow node presets.
+ * The six dialect node presets.
  *
  * A preset is configuration over a role: compute, router, or waiter. The type
  * name is what the spec stores; the role tells the runtime how to treat it.
@@ -17,7 +17,7 @@ import type {
     NodeProducedOf,
 } from "@badag/core";
 
-import { assertAirflowKey, assertRouteLabel } from "./keys";
+import { assertDagKey, assertRouteLabel } from "./keys";
 import type { TriggerRule } from "./trigger-rule";
 
 const NODE_ROLE_ENUM = {
@@ -68,7 +68,7 @@ export type BranchConfig = PresetConfig<
 /** Config produced by a `sensor` preset. */
 export type SensorConfig = PresetConfig<
     WaiterNodeRole,
-    { readonly pokeIntervalMs?: number }
+    { readonly pollIntervalMs?: number }
 >;
 
 /** Config produced by a `delay` preset. */
@@ -173,7 +173,7 @@ export function branch<
     key: Key,
     options: BranchOptions<Key, Branches>
 ): NodeDefinition<Key, "branch", undefined, BranchConfig> {
-    assertAirflowKey("Node key", key);
+    assertDagKey("Node key", key);
 
     for (const name of options.branches ?? []) {
         assertRouteLabel(name);
@@ -209,7 +209,7 @@ export interface SensorOptions<
     /**
      * Polling interval in milliseconds; must be finite and greater than 0.
      */
-    readonly pokeIntervalMs?: number;
+    readonly pollIntervalMs?: number;
 }
 
 /**
@@ -219,17 +219,17 @@ export function sensor<const Key extends string>(
     key: Key,
     options: SensorOptions<Key>
 ): NodeDefinition<Key, "sensor", undefined, SensorConfig> {
-    assertAirflowKey("Node key", key);
+    assertDagKey("Node key", key);
 
-    const { pokeIntervalMs } = options;
+    const { pollIntervalMs } = options;
 
-    if (pokeIntervalMs !== undefined) {
-        if (!Number.isFinite(pokeIntervalMs)) {
-            throw new TypeError("pokeIntervalMs must be a finite number");
+    if (pollIntervalMs !== undefined) {
+        if (!Number.isFinite(pollIntervalMs)) {
+            throw new TypeError("pollIntervalMs must be a finite number");
         }
 
-        if (pokeIntervalMs <= 0) {
-            throw new Error("pokeIntervalMs must be greater than 0");
+        if (pollIntervalMs <= 0) {
+            throw new Error("pollIntervalMs must be greater than 0");
         }
     }
 
@@ -239,7 +239,7 @@ export function sensor<const Key extends string>(
         config: nodeConfig(
             NODE_ROLE_ENUM.WAITER,
             options,
-            pokeIntervalMs === undefined ? undefined : { pokeIntervalMs }
+            pollIntervalMs === undefined ? undefined : { pollIntervalMs }
         ),
         run: options.predicate,
     });
@@ -262,7 +262,7 @@ export function delay<const Key extends string>(
     key: Key,
     options: DelayOptions
 ): NodeDefinition<Key, "delay", undefined, DelayConfig> {
-    assertAirflowKey("Node key", key);
+    assertDagKey("Node key", key);
 
     if (!Number.isFinite(options.durationMs)) {
         throw new TypeError("durationMs must be a finite number");
@@ -303,7 +303,7 @@ export function shortCircuit<const Key extends string>(
     key: Key,
     options: ShortCircuitOptions<Key>
 ): NodeDefinition<Key, "short_circuit", undefined, ShortCircuitConfig> {
-    assertAirflowKey("Node key", key);
+    assertDagKey("Node key", key);
 
     return defineNode({
         key,
@@ -329,7 +329,7 @@ export interface TriggerOptions<
     Key extends string = string,
 > extends NodeOptions<undefined> {
     /**
-     * DAG id to start; must follow the Airflow key convention.
+     * DAG id to start; must follow the dialect key convention.
      */
     readonly dagId: string;
     /**
@@ -349,8 +349,8 @@ export function trigger<const Key extends string>(
     key: Key,
     options: TriggerOptions<Key>
 ): NodeDefinition<Key, "trigger", undefined, TriggerConfig> {
-    assertAirflowKey("Node key", key);
-    assertAirflowKey("Trigger DAG id", options.dagId);
+    assertDagKey("Node key", key);
+    assertDagKey("Trigger DAG id", options.dagId);
 
     return defineNode({
         key,
@@ -386,7 +386,7 @@ export function task<
     key: Key,
     options: TaskOptions<Key, Output>
 ): NodeDefinition<Key, "task", Output, TaskConfig> {
-    assertAirflowKey("Node key", key);
+    assertDagKey("Node key", key);
 
     return defineNode({
         key,

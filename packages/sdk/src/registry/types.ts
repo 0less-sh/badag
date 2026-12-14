@@ -1,6 +1,6 @@
 import type { BuiltDAG } from "@badag/core";
 
-/** A cron-style recurring schedule attached to a DAG registration. */
+/** A cron-style recurring schedule declared on a DAG. */
 export interface DagSchedule {
     readonly cron: string;
     /** IANA timezone. Defaults to UTC. */
@@ -14,7 +14,7 @@ export interface DagSchedule {
     readonly input?: Readonly<Record<string, unknown>>;
 }
 
-/** Metadata attached by `defineDag`. */
+/** Registration metadata a DAG declares alongside its id. */
 export interface DagMeta {
     readonly description?: string;
     readonly schedule?: DagSchedule | readonly DagSchedule[];
@@ -25,18 +25,13 @@ export interface DagMeta {
  * A DAG builder the engine can compile.
  *
  * Structural on purpose: dialects and hosts may expose their own builder
- * class. The engine needs only the key and the immutable build result.
+ * class. The engine needs only the key, the immutable build result, and the
+ * optional metadata the builder was declared with.
  */
 export interface DagBuilder {
     readonly key: string;
     readonly build: () => BuiltDAG;
-}
-
-/** A DAG plus the registration metadata the engine needs. */
-export interface DagRegistration {
-    readonly badagDagRegistration: true;
-    readonly dag: DagBuilder | BuiltDAG;
-    readonly description: string;
+    readonly description?: string;
     readonly schedule?: DagSchedule | readonly DagSchedule[];
     readonly defaultInput?: Readonly<Record<string, unknown>>;
 }
@@ -56,7 +51,7 @@ export interface DagRegistry {
     readonly byKey: ReadonlyMap<string, RegisteredDag>;
 }
 
-export type DagExport = DagRegistration | DagBuilder | BuiltDAG;
+export type DagExport = DagBuilder | BuiltDAG;
 
 /** The value exported by a host's `dags` barrel. */
 export type DagsInput =

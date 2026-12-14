@@ -14,7 +14,7 @@ ADR 0012 introduced an explicit edge label and a `labeled(label, node)` override
 - A `WiringOperand` is a node definition or a flat list of node definitions.
 - An edge out of a router carries the target's key as its label; every other edge is unlabeled.
 - A branch's declared labels name target node keys. Existing branch findings remain and surface a declaration that has no matching outgoing edge.
-- Core keeps `GraphEdge.label`: the graph layer is dialect-agnostic, and `DAG.link(from, to, label)` can still set an arbitrary label. `checkAirflow` reports `label-key-mismatch` when a labeled edge's label differs from its target key.
+- Core keeps `GraphEdge.label`: the graph layer is dialect-agnostic, and `DAG.link(from, to, label)` can still set an arbitrary label. `checkDialect` reports `label-key-mismatch` when a labeled edge's label differs from its target key.
 
 ## Consequences
 

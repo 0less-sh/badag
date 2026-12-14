@@ -1,20 +1,20 @@
 /**
- * Dialect findings: rules the Airflow vocabulary adds on top of the graph.
+ * Dialect findings: rules the dialect vocabulary adds on top of the graph.
  *
- * `checkAirflow` is pure and never throws. `check` composes it with the
+ * `checkDialect` is pure and never throws. `check` composes it with the
  * structural findings so a caller can ask once whether a spec is fit to run.
  */
 
 import { checkSpec } from "@badag/core";
 import type { GraphFinding, GraphSpec, JsonValue } from "@badag/core";
 
-import { airflowKeyError } from "./keys";
+import { dagKeyError } from "./keys";
 
 /** Machine-readable categories for dialect findings. */
-export const AIRFLOW_FINDING_CODE = {
-    /** The DAG id does not follow Airflow's `validate_key` convention. */
+export const DIALECT_FINDING_CODE = {
+    /** The DAG id does not follow the dialect's key convention. */
     InvalidDagId: "invalid-dag-id",
-    /** A node key does not follow Airflow's `validate_key` convention. */
+    /** A node key does not follow the dialect's key convention. */
     InvalidNodeKey: "invalid-node-key",
     /** A branch declares the same route label more than once. */
     DuplicateDeclaredBranch: "duplicate-declared-branch",
@@ -30,13 +30,13 @@ export const AIRFLOW_FINDING_CODE = {
     SelfTrigger: "self-trigger",
 } as const;
 
-/** A category reported by `checkAirflow`. */
-export type AirflowFindingCode =
-    (typeof AIRFLOW_FINDING_CODE)[keyof typeof AIRFLOW_FINDING_CODE];
+/** A category reported by `checkDialect`. */
+export type DialectFindingCode =
+    (typeof DIALECT_FINDING_CODE)[keyof typeof DIALECT_FINDING_CODE];
 
 /** One dialect problem. */
-export interface AirflowFinding {
-    readonly code: AirflowFindingCode;
+export interface DialectFinding {
+    readonly code: DialectFindingCode;
     readonly subjects: readonly string[];
     readonly message: string;
 }
@@ -51,10 +51,15 @@ function outgoingLabels(
             continue;
         }
 
-        const set = labels.get(edge.from) ?? new Set<string>();
+        const set = labels.get(edge.from);
+
+        if (set === undefined) {
+            labels.set(edge.from, new Set([edge.label]));
+
+            continue;
+        }
 
         set.add(edge.label);
-        labels.set(edge.from, set);
     }
 
     return labels;
@@ -66,66 +71,44 @@ function branchFindings(
     key: string,
     branches: JsonValue,
     labels: ReadonlySet<string>,
-    push: (finding: AirflowFinding) => void
+    push: (finding: DialectFinding) => void
 ): void {
     if (!Array.isArray(branches)) {
-        push({
-            code: AIRFLOW_FINDING_CODE.InvalidDeclaredBranch,
-            subjects: [key],
-            message: `Branch "${key}" must declare its branches as a list of strings`,
-        });
-
         return;
     }
 
     const declared = new Set<string>();
-    let valid = 0;
 
-    for (const entry of branches) {
-        if (typeof entry !== "string") {
+    for (const value of branches) {
+        if (typeof value !== "string" || value.trim().length === 0) {
             push({
-                code: AIRFLOW_FINDING_CODE.InvalidDeclaredBranch,
+                code: DIALECT_FINDING_CODE.InvalidDeclaredBranch,
                 subjects: [key],
-                message: `Branch "${key}" declares a branch name that is not a string`,
+                message: `Branch "${key}" declares a route label that is not a non-empty string`,
             });
 
             continue;
         }
 
-        if (entry.trim() === "") {
+        if (declared.has(value)) {
             push({
-                code: AIRFLOW_FINDING_CODE.InvalidDeclaredBranch,
-                subjects: [key, entry],
-                message: `Branch "${key}" declares an empty branch name`,
+                code: DIALECT_FINDING_CODE.DuplicateDeclaredBranch,
+                subjects: [key, value],
+                message: `Branch "${key}" declares route label "${value}" more than once`,
             });
 
             continue;
         }
 
-        if (declared.has(entry)) {
-            push({
-                code: AIRFLOW_FINDING_CODE.DuplicateDeclaredBranch,
-                subjects: [key, entry],
-                message: `Branch "${key}" declares branch "${entry}" more than once`,
-            });
-
-            continue;
-        }
-
-        declared.add(entry);
-        valid += 1;
+        declared.add(value);
     }
 
-    if (valid === 0) {
-        return;
-    }
-
-    for (const name of declared) {
-        if (!labels.has(name)) {
+    for (const label of declared) {
+        if (!labels.has(label)) {
             push({
-                code: AIRFLOW_FINDING_CODE.UnroutedBranch,
-                subjects: [key, name],
-                message: `Branch "${key}" must route to declared branch "${name}"`,
+                code: DIALECT_FINDING_CODE.UnroutedBranch,
+                subjects: [key, label],
+                message: `Branch "${key}" declares route label "${label}" with no outgoing edge carrying it`,
             });
         }
     }
@@ -133,9 +116,9 @@ function branchFindings(
     for (const label of labels) {
         if (!declared.has(label)) {
             push({
-                code: AIRFLOW_FINDING_CODE.UndeclaredBranchTarget,
+                code: DIALECT_FINDING_CODE.UndeclaredBranchTarget,
                 subjects: [key, label],
-                message: `Branch "${key}" routes to undeclared branch "${label}"; declared branches are ${[...declared].map((name) => `"${name}"`).join(", ")}`,
+                message: `Branch "${key}" has an outgoing edge labeled "${label}" it never declared`,
             });
         }
     }
@@ -145,11 +128,11 @@ function branchFindings(
 /**
  * Return every dialect problem in a spec, without throwing.
  */
-export function checkAirflow(spec: GraphSpec): readonly AirflowFinding[] {
-    const findings: AirflowFinding[] = [];
+export function checkDialect(spec: GraphSpec): readonly DialectFinding[] {
+    const findings: DialectFinding[] = [];
     const seen = new Set<string>();
 
-    const push = (finding: AirflowFinding): void => {
+    const push = (finding: DialectFinding): void => {
         const id = `${finding.code}\u0000${finding.subjects.join("\u0000")}\u0000${finding.message}`;
 
         if (seen.has(id)) {
@@ -160,11 +143,11 @@ export function checkAirflow(spec: GraphSpec): readonly AirflowFinding[] {
         findings.push(finding);
     };
 
-    const dagProblem = airflowKeyError("DAG id", spec.key);
+    const dagProblem = dagKeyError("DAG id", spec.key);
 
     if (dagProblem !== undefined) {
         push({
-            code: AIRFLOW_FINDING_CODE.InvalidDagId,
+            code: DIALECT_FINDING_CODE.InvalidDagId,
             subjects: [spec.key],
             message: dagProblem,
         });
@@ -178,18 +161,18 @@ export function checkAirflow(spec: GraphSpec): readonly AirflowFinding[] {
         }
 
         push({
-            code: AIRFLOW_FINDING_CODE.LabelKeyMismatch,
+            code: DIALECT_FINDING_CODE.LabelKeyMismatch,
             subjects: [edge.from, edge.to, edge.label],
             message: `Edge "${edge.from}" -> "${edge.to}" carries label "${edge.label}"; a route label must equal the target node key "${edge.to}"`,
         });
     }
 
     for (const node of spec.nodes) {
-        const keyProblem = airflowKeyError("Node key", node.key);
+        const keyProblem = dagKeyError("Node key", node.key);
 
         if (keyProblem !== undefined) {
             push({
-                code: AIRFLOW_FINDING_CODE.InvalidNodeKey,
+                code: DIALECT_FINDING_CODE.InvalidNodeKey,
                 subjects: [node.key],
                 message: keyProblem,
             });
@@ -208,7 +191,7 @@ export function checkAirflow(spec: GraphSpec): readonly AirflowFinding[] {
 
         if (node.type === "trigger" && node.config.dagId === spec.key) {
             push({
-                code: AIRFLOW_FINDING_CODE.SelfTrigger,
+                code: DIALECT_FINDING_CODE.SelfTrigger,
                 subjects: [node.key, spec.key],
                 message: `Trigger "${node.key}" cannot target its own DAG "${spec.key}"`,
             });
@@ -223,6 +206,6 @@ export function checkAirflow(spec: GraphSpec): readonly AirflowFinding[] {
  */
 export function check(
     spec: GraphSpec
-): readonly (GraphFinding | AirflowFinding)[] {
-    return [...checkSpec(spec), ...checkAirflow(spec)];
+): readonly (GraphFinding | DialectFinding)[] {
+    return [...checkSpec(spec), ...checkDialect(spec)];
 }

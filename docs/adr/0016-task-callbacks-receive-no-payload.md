@@ -14,7 +14,7 @@ ADR 0004 introduced optional input schemas to type `ctx.payload`; ADR 0015 then 
 - `Implementation` carries only the optional `output` schema.
 - `defineNode` and every preset drop `input` and `inputs`; `output` remains.
 - `NodePayloadOf`, `NodeInputsOf`, `AnyInputSchemas`, `unknown-input-source`, and `invalid-declared-input` are removed.
-- `checkAirflow` and the persisted dialect config drop declared input names.
+- `checkDialect` and the persisted dialect config drop declared input names.
 
 ## Consequences
 

@@ -1,7 +1,7 @@
 {
     "name": "@badag/sdk",
     "version": "0.0.0",
-    "description": "Authoring SDK for Badag DAGs: Airflow dialect, presets, graph builder, and DAG registry.",
+    "description": "Authoring SDK for Badag DAGs: dialect builder, presets, notation, and DAG registry.",
     "homepage": "https://github.com/get-badag/badag/tree/main/packages/sdk#readme",
     "bugs": {
         "url": "https://github.com/get-badag/badag/issues"

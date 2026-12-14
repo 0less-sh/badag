@@ -5,7 +5,7 @@ import type {
     AnyImplementation,
     BuiltDAG,
 } from "@badag/core";
-import { compileDags, defineDag } from "@badag/sdk";
+import { compileDags, dag, task } from "@badag/sdk";
 import { describe, expect, it } from "vite-plus/test";
 
 import { validateRegistry } from "./validate.ts";
@@ -129,21 +129,17 @@ describe(validateRegistry, () => {
         );
     });
 
-    it("accepts a defineDag registration and its schedule", () => {
-        const source = built(
-            "etl",
-            [{ config: {}, key: "run", type: "task" }],
-            ["run"]
-        );
+    it("accepts a builder declaration and its metadata", () => {
+        const source = dag("etl", {
+            description: "One node",
+            schedule: { cron: "0 * * * *" },
+        }).parse`${task("run", { run: () => 1 })}`;
 
-        const registry = compileDags({
-            etl: defineDag(source, {
-                description: "One node",
-                schedule: { cron: "0 * * * *" },
-            }),
-        });
+        const registry = compileDags({ etl: source });
 
-        expect(registry.list[0]?.built.spec).toStrictEqual(source.spec);
+        expect(registry.list[0]?.built.spec).toStrictEqual(source.spec());
+        expect(registry.list[0]?.description).toBe("One node");
+        expect(registry.list[0]?.schedule).toStrictEqual({ cron: "0 * * * *" });
         expect(() => {
             validateRegistry(registry);
         }).not.toThrow();

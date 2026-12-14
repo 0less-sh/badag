@@ -192,7 +192,3 @@ export class DAG<Key extends string = string> {
         });
     }
 }
-
-/** Create a DAG without `new`, keeping the literal key in the type. */
-export const createDAG = <const Key extends string>(key: Key): DAG<Key> =>
-    new DAG(key);

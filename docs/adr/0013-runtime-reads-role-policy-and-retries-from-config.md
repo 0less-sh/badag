@@ -13,7 +13,7 @@ ADR 0011 established three node roles, and ADR 0012 made routing a runtime conce
 - `config.role` selects the execution path. A missing role means compute; an unknown role fails that node.
 - `config.triggerRule` selects the activation policy. A missing policy means `all_success`; an unknown policy fails that node.
 - `config.retries` bounds sequential retries. Invalid values fail that node.
-- Policy names are the Airflow trigger-rule strings because that is the dialect's vocabulary. The graph layer stores the string and never switches on it.
+- Policy names are the dialect's trigger-rule strings; the graph layer stores the string and never switches on it.
 - A router returns labels or explicit node keys; that selection algebra is ADR 0012's, not a config key.
 - A node-level config problem fails the node and lets the rest of the run continue. Only a structurally invalid spec aborts the run.
 
@@ -28,6 +28,6 @@ ADR 0011 established three node roles, and ADR 0012 made routing a runtime conce
 ## Considered options
 
 - **Add `role` to `GraphNode`.** Rejected: it changes `GraphSpec` v1 and every golden fixture, couples the graph layer to execution semantics, and forces every producer to supply a field the graph never reads.
-- **Derive the role from `type`.** Rejected: the runtime would need to know Airflow's six preset names, and a custom type could not become a router without a runtime change.
+- **Derive the role from `type`.** Rejected: the runtime would need to know the dialect's six preset names, and a custom type could not become a router without a runtime change.
 - **Pass a separate `roles` map to `run`.** Rejected: a spec loaded from storage would stop being self-describing, and the map would duplicate data the config already carries.
 - **Put retries in a runtime option rather than config.** Rejected: retries are per node, not per run.

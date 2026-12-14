@@ -2,7 +2,7 @@ import type { Implementation, MaybePromise, NodeContext } from "@badag/core";
 import type { StandardSchemaV1 } from "@standard-schema/spec";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
-import { createDAG } from "./dag";
+import { dag } from "./dag";
 import { branch, delay, sensor, shortCircuit, task, trigger } from "./presets";
 import type {
     BranchConfig,
@@ -88,12 +88,12 @@ describe("presets", () => {
     it("builds a sensor waiter", async () => {
         const node = sensor("wait", {
             predicate: () => true,
-            pokeIntervalMs: 1000,
+            pollIntervalMs: 1000,
         });
 
         expect(node.config).toMatchObject({
             role: "waiter",
-            pokeIntervalMs: 1000,
+            pollIntervalMs: 1000,
         });
         await expect(
             Promise.resolve(implementationOf(node).run(contextOf("wait")))
@@ -213,7 +213,7 @@ describe("presets", () => {
         expect(() => task("bad key", { run: () => 1 })).toThrow(/Node key/u);
         expect(() => delay("d", { durationMs: -1 })).toThrow(/greater than/u);
         expect(() =>
-            sensor("s", { predicate: () => true, pokeIntervalMs: 0 })
+            sensor("s", { predicate: () => true, pollIntervalMs: 0 })
         ).toThrow(/greater than 0/u);
         expect(() => trigger("t", { dagId: "bad id" })).toThrow(/DAG id/u);
     });
@@ -241,7 +241,7 @@ describe("presets", () => {
 
         const sensorNode = sensor("wait", { predicate: () => true });
         expectTypeOf(sensorNode.config).toEqualTypeOf<SensorConfig>();
-        expectTypeOf(sensorNode.config.pokeIntervalMs).toEqualTypeOf<
+        expectTypeOf(sensorNode.config.pollIntervalMs).toEqualTypeOf<
             number | undefined
         >();
 
@@ -270,9 +270,9 @@ describe("presets", () => {
 
     it("registers a typed preset in a DAG", () => {
         const extract = task("extract", { run: () => 1 });
-        const dag = createDAG("etl").parse`${extract}`;
+        const etl = dag("etl").parse`${extract}`;
 
-        expect(dag.has("extract")).toBeTruthy();
+        expect(etl.has("extract")).toBeTruthy();
     });
 
     it("types the task result from its output schema", async () => {
