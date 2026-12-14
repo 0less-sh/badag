@@ -51,7 +51,7 @@ export default defineConfig({
                 path: tsrsPath,
             },
         },
-        exports: false,
+        exports: true,
         loader: { ".sql": "text" },
         platform: "neutral",
     },

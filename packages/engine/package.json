@@ -29,41 +29,16 @@
         "dist"
     ],
     "type": "module",
-    "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
     "exports": {
-        ".": {
-            "types": "./dist/index.d.ts",
-            "import": "./dist/index.js"
-        },
-        "./exports": {
-            "types": "./dist/exports.d.ts",
-            "import": "./dist/exports.js"
-        },
-        "./config": {
-            "types": "./dist/config.d.ts",
-            "import": "./dist/config.js"
-        },
-        "./contract": {
-            "types": "./dist/api/contract.d.ts",
-            "import": "./dist/api/contract.js"
-        },
-        "./db/main": {
-            "types": "./dist/db/main/index.d.ts",
-            "import": "./dist/db/main/index.js"
-        },
-        "./db/main/migrations": {
-            "types": "./dist/db/main/migrations/migrations.d.ts",
-            "import": "./dist/db/main/migrations/migrations.js"
-        },
-        "./db/orchestrator": {
-            "types": "./dist/db/orchestrator/index.d.ts",
-            "import": "./dist/db/orchestrator/index.js"
-        },
-        "./db/orchestrator/migrations": {
-            "types": "./dist/db/orchestrator/migrations/migrations.d.ts",
-            "import": "./dist/db/orchestrator/migrations/migrations.js"
-        },
+        ".": "./dist/index.js",
+        "./api/contract": "./dist/api/contract.js",
+        "./config": "./dist/config.js",
+        "./db/main": "./dist/db/main/index.js",
+        "./db/main/migrations/migrations": "./dist/db/main/migrations/migrations.js",
+        "./db/orchestrator": "./dist/db/orchestrator/index.js",
+        "./db/orchestrator/migrations/migrations": "./dist/db/orchestrator/migrations/migrations.js",
+        "./exports": "./dist/exports.js",
         "./package.json": "./package.json"
     },
     "publishConfig": {
@@ -107,8 +82,5 @@
         "cf": {
             "optional": true
         }
-    },
-    "inlinedDependencies": {
-        "@standard-schema/spec": "1.1.0"
     }
 }
