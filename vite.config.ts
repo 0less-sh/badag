@@ -16,7 +16,6 @@ const ignorePatterns = [
     "**/hooks/use-mobile.ts",
     "**/lib/highlighter.tsx",
     "**/routeTree.gen.ts",
-    "**/skills-lock.json",
     "**/docs/**",
     "AGENTS.md",
     ...(core.ignorePatterns ?? []),

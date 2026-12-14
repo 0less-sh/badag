@@ -25,18 +25,5 @@ allowBuilds:
     esbuild: true
     workerd: true
 
-permissions:
-    "@tanstack/devtools-vite":
-        skills: true
-    "@tanstack/react-router":
-        skills: [migrate-from-react-router, react-router, router-query]
-    "@tanstack/react-start":
-        skills: [migrate-from-nextjs, react-start]
-    arktype:
-        skills: true
-    ultracite:
-        skills: true
-
 skills:
-    dirs:
-        - .agent/skills
+    dirs: []
