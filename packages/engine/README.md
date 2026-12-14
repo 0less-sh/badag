@@ -90,7 +90,7 @@ DAG implementations are functions in the Worker bundle, so the set of DAGs is fi
 
 ## API
 
-The contract lives in `@badag/engine/contract` and is served two ways under `/api`: RPC for typed clients and REST/OpenAPI for everything else. Both share the same procedures, input schemas, output schemas, and typed errors.
+The contract lives in `@badag/engine/contract` and is served two ways under `/api`: RPC for typed clients and REST/OpenAPI for everything else. Both share the same procedures, input schemas, output schemas, and typed errors. This is oRPC v2 (`2.0.0-beta.55`), whose RPC and error wire formats differ from v1: upgrade server and clients together.
 
 ### RPC
 
@@ -107,7 +107,7 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
 const client: EngineClient = createORPCClient(
-    new RPCLink({ url: "https://example.com/api" })
+    new RPCLink({ origin: "https://example.com", url: "/api" })
 );
 
 const dags = await client.dags.list();
@@ -127,7 +127,7 @@ RPC calls use the oRPC protocol (POST). Dates and other native values return as 
 | `POST` | `/api/runs/{id}/cancel` | `runs.cancel` |
 
 - Scalar reference: `/api/docs`
-- OpenAPI 3.1 document: `/api/openapi.json`
+- OpenAPI 3.2 document: `/api/openapi.json`
 
 REST responses use JSON with ISO date strings. Path parameters are coerced to the contract's types, so `runs.get` still receives a number. The OpenAPI document is generated from the ArkType schemas; the Scalar UI loads from jsDelivr.
 

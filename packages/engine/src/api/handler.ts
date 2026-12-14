@@ -1,25 +1,31 @@
-import { experimental_ArkTypeToJsonSchemaConverter } from "@orpc/arktype";
-import { SmartCoercionPlugin } from "@orpc/json-schema";
+import { ArkTypeToJsonSchemaConverter } from "@orpc/arktype";
+import { SmartCoercionHandlerPlugin } from "@orpc/json-schema";
+import { OpenAPIGenerator } from "@orpc/openapi";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
-import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
+import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
 import { RPCHandler } from "@orpc/server/fetch";
 
+import { contract } from "./contract.ts";
 import { apiRouter } from "./router.ts";
 
-const schemaConverters = [new experimental_ArkTypeToJsonSchemaConverter()];
+const converters = [new ArkTypeToJsonSchemaConverter()];
 
-const openApiReference = new OpenAPIReferencePlugin({
-    schemaConverters,
+const generator = new OpenAPIGenerator({ converters });
+
+const openApiReference = new OpenAPIReferenceHandlerPlugin({
     docsPath: "/docs",
     docsTitle: "Badag Engine API",
-    specGenerateOptions: {
-        info: {
-            description:
-                "Headless DAG engine: DAG catalog, run orchestration, and workflow snapshots.",
-            title: "Badag Engine API",
-            version: "0.0.0",
-        },
-    },
+    spec: () =>
+        generator.generate(contract, {
+            base: {
+                info: {
+                    description:
+                        "Headless DAG engine: DAG catalog, run orchestration, and workflow snapshots.",
+                    title: "Badag Engine API",
+                    version: "0.0.0",
+                },
+            },
+        }),
     specPath: "/openapi.json",
 });
 
@@ -28,5 +34,5 @@ export const apiHandler = new RPCHandler(apiRouter);
 
 /** REST handler and Scalar docs for the same contract. */
 export const openApiHandler = new OpenAPIHandler(apiRouter, {
-    plugins: [openApiReference, new SmartCoercionPlugin({ schemaConverters })],
+    plugins: [openApiReference, new SmartCoercionHandlerPlugin({ converters })],
 });

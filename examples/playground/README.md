@@ -61,7 +61,7 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
 const client: EngineClient = createORPCClient(
-    new RPCLink({ url: "http://localhost:5173/api" })
+    new RPCLink({ origin: "http://localhost:5173", url: "/api" })
 );
 
 const dags = await client.dags.list();

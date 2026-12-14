@@ -58,11 +58,11 @@
     "dependencies": {
         "@badag/sdk": "workspace:*",
         "@cffn/cffn": "^0.4.0",
-        "@orpc/arktype": "^1.17.3",
-        "@orpc/contract": "^1.17.3",
-        "@orpc/json-schema": "^1.17.3",
-        "@orpc/openapi": "^1.17.3",
-        "@orpc/server": "^1.17.3",
+        "@orpc/arktype": "2.0.0-beta.55",
+        "@orpc/contract": "2.0.0-beta.55",
+        "@orpc/json-schema": "2.0.0-beta.55",
+        "@orpc/openapi": "2.0.0-beta.55",
+        "@orpc/server": "2.0.0-beta.55",
         "arktype": "^3.0.4",
         "drizzle-orm": "^0.45.4"
     },
