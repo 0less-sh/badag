@@ -60,6 +60,10 @@ export function badagWorker(options: BadagWorkerOptions) {
         entrypoint: options.entrypoint,
         env: {
             [MAIN_DB_BINDING]: databaseBinding(options),
+            ORCHESTRATOR_DO: bindings.durableObject({
+                worker: options.name,
+                exportName: ORCHESTRATOR_EXPORT,
+            }),
         },
         exports: {
             [ORCHESTRATOR_EXPORT]: exports.durableObject({
