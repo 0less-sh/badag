@@ -11,7 +11,7 @@ A factory that captures the value it operates on produces one source text for ev
 ```ts
 const syncTable = (table: string) => () => table;
 
-const warehouse = dag("warehouse")
+const warehouse = new DAG("warehouse")
     .chain(task("sync", { fn: syncTable("customers") }))
     .chain(task("sync", { fn: syncTable("orders") }));
 
