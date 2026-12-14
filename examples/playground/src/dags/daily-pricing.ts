@@ -9,10 +9,17 @@ const sourceReady = sensor("source-ready", {
 const extract = task("extract", {
     description: "Pull the vendor prices.",
     config: { retries: 2 },
-    run: () => [
-        { region: "us", price: 120 },
-        { region: "eu", price: 110 },
-    ],
+    run: (ctx) => {
+        const rows = [
+            { region: "us", price: 120 },
+            { region: "eu", price: 110 },
+        ];
+
+        // Logs land in the run's event stream as `node-log` events.
+        ctx.log("pulled vendor prices", { rows: rows.length });
+
+        return rows;
+    },
 });
 
 const route = branch("route", {
@@ -23,7 +30,11 @@ const route = branch("route", {
 
 const us = task("us", {
     description: "Price the US rows.",
-    run: () => "priced-us",
+    run: (ctx) => {
+        ctx.log("pricing US rows");
+
+        return "priced-us";
+    },
 });
 
 const eu = task("eu", {

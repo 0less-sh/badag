@@ -16,5 +16,6 @@ export type {
     Implementation,
     MaybePromise,
     NodeContext,
+    NodeLog,
     NodeProducedOf,
 } from "./types";

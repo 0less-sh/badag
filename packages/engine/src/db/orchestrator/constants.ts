@@ -147,6 +147,7 @@ export const ENUM_EVENT_TYPE = {
     NodeSucceeded: "node-succeeded",
     NodeFailed: "node-failed",
     NodeSkipped: "node-skipped",
+    NodeLog: "node-log",
     NodeWaiting: "node-waiting",
     RouteSelected: "route-selected",
 } as const;
@@ -163,6 +164,7 @@ export const LIST_EVENT_TYPE = [
     ENUM_EVENT_TYPE.NodeFailed,
     ENUM_EVENT_TYPE.NodeSkipped,
     ENUM_EVENT_TYPE.NodeWaiting,
+    ENUM_EVENT_TYPE.NodeLog,
     ENUM_EVENT_TYPE.RouteSelected,
 ] as const;
 

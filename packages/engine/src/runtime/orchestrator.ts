@@ -1,9 +1,7 @@
 import { getRegistry } from "@badag/sdk";
 import { durableObject, getDoStub } from "@cffn/cffn";
-import type { DoContext } from "@cffn/cffn";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
-import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 
 import {
@@ -16,6 +14,11 @@ import {
 } from "../db/orchestrator/index.ts";
 import migrations from "../db/orchestrator/migrations/migrations.ts";
 import type { EngineEnv } from "../env.ts";
+import {
+    acceptRunEvents,
+    handleSocketMessage,
+    publishEvent,
+} from "../stream/hub.ts";
 import {
     createRun,
     finishRunRecord,
@@ -32,21 +35,13 @@ import {
     startWorkflow,
 } from "./engine.ts";
 import { workflowNamespace } from "./namespace.ts";
+import type { OrchestratorContext, OrchestratorVars } from "./namespace.ts";
 import type { WorkflowHooks } from "./types.ts";
 
 const MAX_TRIGGER_DEPTH = 8;
 
 /** A workflow run's Durable Object name is derived from its main-db id. */
 export const runName = (runId: number) => `run-${runId}`;
-
-interface OrchestratorVars {
-    readonly db: DrizzleSqliteDODatabase<typeof orchestratorSchema>;
-    readonly exclusive: <Result>(
-        work: () => Promise<Result>
-    ) => Promise<Result>;
-}
-
-type OrchestratorContext = DoContext<EngineEnv, OrchestratorVars>;
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- caught values are unknown.
 const messageOf = (error: unknown): string =>
@@ -79,6 +74,10 @@ const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
     },
 
     now: () => Date.now(),
+
+    publish: (event) => {
+        publishEvent(ctx, event);
+    },
 
     trigger: async (dagKey, parentRunId, parentTaskKey) => {
         const entry = getRegistry().byKey.get(dagKey);
@@ -263,6 +262,17 @@ export const WorkflowOrchestrator = durableObject({
         };
     },
 
+    fetch: async (ctx, request) => {
+        if (request.headers.get("Upgrade") !== "websocket") {
+            return Response.json(
+                { error: "Expected a WebSocket" },
+                { status: 426 }
+            );
+        }
+
+        return await acceptRunEvents(ctx, request);
+    },
+
     // Runs inside `blockConcurrencyWhile` before any RPC or alarm.
     init: async (ctx) => {
         await migrate(ctx.vars.db, migrations);
@@ -292,6 +302,12 @@ export const WorkflowOrchestrator = durableObject({
 
                 return snapshot;
             });
+        },
+    },
+
+    websocket: {
+        message: (_ctx, socket) => {
+            handleSocketMessage(socket);
         },
     },
 

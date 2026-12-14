@@ -119,6 +119,24 @@ RPC calls use the oRPC protocol (POST). Dates and other native values return as 
 
 REST responses use JSON with ISO date strings. Path parameters are coerced to the contract's types, so `runs.get` still receives a number. The OpenAPI document is generated from the ArkType schemas; the Scalar UI loads from jsDelivr.
 
+### Event stream
+
+`GET /api/runs/{id}/events` upgrades to a WebSocket served by that run's orchestrator object. The protocol is in `@badag/engine/stream/protocol`:
+
+| Frame | Payload | When |
+| --- | --- | --- |
+| `snapshot` | `{ nodes, run }`, no event history | First frame on every connection |
+| `event` | one `workflow_events` row | Replay, then live as each row is written |
+| `pong` | none | In reply to any client message |
+
+- Reconnect is safe. Accepting the socket and replaying the durable log happen under the object's single-writer lock, the same lock every publish takes, so each event is delivered exactly once: in the replay or live, never both and never neither. A reconnecting client ends up with exactly the events `runs.get` returns.
+- Events are the same rows `runs.get` exposes: `run-started`, `node-started`, `node-log`, `node-succeeded`, `node-failed`, `node-skipped`, `node-waiting`, `route-selected`, and the `run-*` terminals.
+- Dates travel as ISO strings, like the REST responses.
+- Sockets are hibernatable and tagged, so an idle run costs no memory while subscribers stay connected. A failed send closes that socket; the client reconnects.
+- A `delay`, `sensor` wait, or child-trigger wait emits nothing between `node-waiting` and its wake-up, so a quiet socket is not a stalled run.
+
+`ctx.log(message, data?)` is available to every node implementation and writes one `node-log` event. Lines are buffered while the node runs and flushed before its terminal event, so the stream shows a task's output last. A `message` key in `data` cannot override the first argument.
+
 ## Build
 
 ```sh

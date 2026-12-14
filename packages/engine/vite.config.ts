@@ -34,6 +34,7 @@ export default defineConfig({
                 "./src/db/orchestrator/migrations/migrations.ts",
             exports: "./src/exports.ts",
             index: "./src/index.ts",
+            "stream/protocol": "./src/stream/protocol.ts",
         },
         // `@badag/sdk` is the published authoring API and a runtime
         // dependency. `@badag/core` is private, so it is bundled for runtime

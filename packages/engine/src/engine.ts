@@ -1,10 +1,13 @@
 import { compileDags, installRegistry } from "@badag/sdk";
 import type { DagsInput } from "@badag/sdk";
-import { handlers } from "@cffn/cffn";
+import { getDoStub, handlers } from "@cffn/cffn";
 
 import { apiHandler, openApiHandler } from "./api/handler.ts";
 import { API_PREFIX } from "./constants.ts";
 import type { EngineEnv } from "./env.ts";
+import { workflowNamespace } from "./runtime/namespace.ts";
+import { runName, WorkflowOrchestrator } from "./runtime/orchestrator.ts";
+import { runIdFromEventsPath } from "./stream/protocol.ts";
 import { validateRegistry } from "./validate.ts";
 
 /** The interface the starter Worker exports as its default handler. */
@@ -27,6 +30,25 @@ export function engine({ dags }: EngineOptions): EngineHandler {
     return handlers<EngineEnv>({
         fetch: async (request, env, executionCtx) => {
             const { pathname } = new URL(request.url);
+
+            if (request.headers.get("Upgrade") === "websocket") {
+                const runId = runIdFromEventsPath(pathname);
+
+                if (runId === undefined) {
+                    return Response.json(
+                        { error: "Not found" },
+                        { status: 404 }
+                    );
+                }
+
+                const stub = getDoStub(
+                    WorkflowOrchestrator,
+                    workflowNamespace(executionCtx),
+                    runName(runId)
+                );
+
+                return await stub.fetch(request);
+            }
 
             if (
                 pathname === API_PREFIX ||

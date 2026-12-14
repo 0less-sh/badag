@@ -27,13 +27,27 @@ export type NodeProducedOf<Schema> = [
     : StandardSchemaV1.InferOutput<Extract<Schema, StandardSchemaV1>>;
 
 /**
+ * Write one line to the run's event stream.
+ *
+ * Synchronous: a node logs while it computes, and the runtime flushes queued
+ * lines before the node's terminal event. `data` is merged into the event
+ * payload, and its `message` key cannot override the first argument.
+ */
+export type NodeLog = (
+    message: string,
+    data?: { readonly [key: string]: unknown }
+) => void;
+
+/**
  * Context passed to a node implementation.
  *
- * `key` is the node's declared key. Nothing else is known: the SDK defines no
- * payload, so a runtime that supplies one owns its contract.
+ * `key` is the node's declared key and `log` reaches the run's event stream.
+ * Nothing else is known: the SDK defines no payload, so a runtime that supplies
+ * one owns its contract.
  */
 export interface NodeContext<Key extends string = string> {
     readonly key: Key;
+    readonly log: NodeLog;
 }
 
 /**

@@ -33,6 +33,14 @@ export interface ChildRunSnapshot {
 /** Effects the Durable Object owns: clocks, child runs, and the main mirror. */
 export interface WorkflowHooks {
     readonly now: () => number;
+    /**
+     * Publishes one persisted event to the run's live subscribers.
+     *
+     * Called after the row is written, so a client that receives it can always
+     * read the same event back. Never awaited: streaming must not delay or fail
+     * a run.
+     */
+    readonly publish: (event: WorkflowEventRow) => void;
     readonly trigger: (
         dagKey: string,
         parentRunId: number,
@@ -76,6 +84,20 @@ export interface RunState {
     readonly nodes: Map<string, WorkflowNodeRow>;
     readonly prepared: Prepared;
     readonly activeLabels: Set<string>;
+    /**
+     * Log lines written by the node currently executing.
+     *
+     * `NodeContext.log` is synchronous, so it appends here; the executor flushes
+     * the queue into `workflow_events` around the node's terminal event.
+     */
+    readonly pendingLogs: PendingLog[];
+}
+
+export interface PendingLog {
+    readonly attempt: number;
+    readonly data?: Record<string, unknown>;
+    readonly message: string;
+    readonly nodeKey: string;
 }
 
 export type Decision =

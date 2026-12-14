@@ -35,5 +35,6 @@ export type {
     NodeContext,
     NodeDefinition,
     NodeDefinitionInput,
+    NodeLog,
     NodeProducedOf,
 } from "./dag";

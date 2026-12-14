@@ -39,6 +39,7 @@
         "./db/orchestrator": "./dist/db/orchestrator/index.js",
         "./db/orchestrator/migrations/migrations": "./dist/db/orchestrator/migrations/migrations.js",
         "./exports": "./dist/exports.js",
+        "./stream/protocol": "./dist/stream/protocol.js",
         "./package.json": "./package.json"
     },
     "publishConfig": {

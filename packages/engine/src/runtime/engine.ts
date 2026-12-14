@@ -204,6 +204,7 @@ const loadState = async (
         hooks,
         implementations,
         nodes,
+        pendingLogs: [],
         prepared: prepareGraph(spec),
         run,
     };

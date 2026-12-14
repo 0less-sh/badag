@@ -1,3 +1,4 @@
+import type { NodeContext } from "@badag/sdk";
 import { and, eq } from "drizzle-orm";
 
 /** Node execution: implementations, routers, and waiters. */
@@ -10,6 +11,7 @@ import {
     addEvent,
     applySelection,
     failNode,
+    flushLogs,
     patchNode,
     recordAttempt,
     succeedNode,
@@ -30,6 +32,29 @@ const TRIGGER_POLL_INTERVAL_MS = 1000;
 type ExecutionRole =
     | typeof workflowConstants.ENUM_NODE_ROLE.Compute
     | typeof workflowConstants.ENUM_NODE_ROLE.Router;
+
+/**
+ * Build the context one implementation call receives.
+ *
+ * `log` is synchronous for the caller: it buffers the line, and the executor
+ * flushes buffered lines to `workflow_events` once the node settles. Writing
+ * inline would turn every log line into a storage round trip inside user code.
+ */
+const nodeContext = (
+    state: RunState,
+    key: string,
+    attempt: number
+): NodeContext<string> => ({
+    key,
+    log: (message, data) => {
+        state.pendingLogs.push({
+            attempt,
+            data,
+            message,
+            nodeKey: key,
+        });
+    },
+});
 
 // oxlint-disable eslint/no-await-in-loop -- retries are sequential by design.
 const executeImplementation = async (
@@ -79,7 +104,14 @@ const executeImplementation = async (
         try {
             // Retries are sequential: each one starts after the previous ends.
             // oxlint-disable-next-line eslint/no-await-in-loop
-            const value = await implementation.run({ key: node.key });
+            const value = await implementation.run(
+                nodeContext(state, node.key, attempt)
+            );
+
+            // Logs are written before the terminal event, so a subscriber sees
+            // a task's output last, as it happened.
+            // oxlint-disable-next-line eslint/no-await-in-loop
+            await flushLogs(state);
 
             if (mode === workflowConstants.ENUM_NODE_ROLE.Router) {
                 // oxlint-disable-next-line eslint/no-await-in-loop
@@ -92,6 +124,9 @@ const executeImplementation = async (
             return;
         } catch (error) {
             const message = errorMessage(error);
+
+            // oxlint-disable-next-line eslint/no-await-in-loop
+            await flushLogs(state);
 
             // oxlint-disable-next-line eslint/no-await-in-loop
             await state.db
@@ -108,6 +143,14 @@ const executeImplementation = async (
                     )
                 );
 
+            // The terminal attempt is reported by `failNode`; emitting it here
+            // too would publish the same failure twice.
+            if (attempt >= totalAttempts) {
+                await failNode(state, { ...node, attempt }, message);
+
+                return;
+            }
+
             // oxlint-disable-next-line eslint/no-await-in-loop
             await addEvent(
                 state,
@@ -115,12 +158,6 @@ const executeImplementation = async (
                 attemptNode,
                 { error: message }
             );
-
-            if (attempt >= totalAttempts) {
-                await failNode(state, node, message);
-
-                return;
-            }
 
             await patchNode(state, node.key, { error: message });
         }
@@ -215,7 +252,11 @@ const waitSensor = async (
     const active = { ...node, attempt: Math.max(1, node.attempt) };
 
     try {
-        const observed = await implementation.run({ key: node.key });
+        const observed = await implementation.run(
+            nodeContext(state, node.key, active.attempt)
+        );
+
+        await flushLogs(state);
 
         if (observed === true) {
             await succeedNode(state, active, observed);
@@ -246,6 +287,8 @@ const waitSensor = async (
         const message = errorMessage(error);
         const failedAttempt = active.attempt;
         const exhausted = node.retries < 0 || failedAttempt >= node.retries + 1;
+
+        await flushLogs(state);
 
         await state.db
             .update(schema.workflowAttempts)

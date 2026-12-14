@@ -32,19 +32,33 @@ export const patchNode = async (
     }
 };
 
+/**
+ * Persist one event, then publish it to live subscribers.
+ *
+ * The row is read back so the published frame carries the assigned id: a
+ * client can resume from it with `runs.get`, and a replayed frame is
+ * indistinguishable from a live one.
+ */
 export const addEvent = async (
     state: RunState,
     type: WorkflowEventType,
     node?: { readonly key: string; readonly attempt: number },
     data?: Record<string, unknown>
 ): Promise<void> => {
-    await state.db.insert(schema.workflowEvents).values({
-        attempt: node?.attempt,
-        createdAt: new Date(state.hooks.now()),
-        data,
-        nodeKey: node?.key,
-        type,
-    });
+    const [row] = await state.db
+        .insert(schema.workflowEvents)
+        .values({
+            attempt: node?.attempt,
+            createdAt: new Date(state.hooks.now()),
+            data,
+            nodeKey: node?.key,
+            type,
+        })
+        .returning();
+
+    if (row !== undefined) {
+        state.hooks.publish(row);
+    }
 };
 
 export const recordAttempt = async (
@@ -85,6 +99,28 @@ export const recordAttempt = async (
                 status,
             },
         });
+};
+
+/**
+ * Write the node's queued log lines, oldest first.
+ *
+ * Called with the attempt the lines belong to, so a retry's logs never mix with
+ * the previous attempt's.
+ */
+export const flushLogs = async (state: RunState): Promise<void> => {
+    const pending = state.pendingLogs.splice(0);
+
+    for (const entry of pending) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- ordered writes.
+        await addEvent(
+            state,
+            workflowConstants.ENUM_EVENT_TYPE.NodeLog,
+            { attempt: entry.attempt, key: entry.nodeKey },
+            entry.data === undefined
+                ? { message: entry.message }
+                : { ...entry.data, message: entry.message }
+        );
+    }
 };
 
 export const failNode = async (

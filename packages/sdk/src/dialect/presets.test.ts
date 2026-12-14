@@ -14,6 +14,14 @@ import type {
 } from "./presets";
 import { TRIGGER_RULE_ENUM } from "./trigger-rule";
 
+/** The runtime supplies `log`; a preset test only needs the key. */
+const contextOf = <Key extends string>(key: Key): NodeContext<Key> => ({
+    key,
+    log: () => {
+        // Logging is the runtime's concern, not the preset's.
+    },
+});
+
 function schema<Value>(): StandardSchemaV1<Value, Value> {
     return {
         "~standard": {
@@ -73,11 +81,7 @@ describe("presets", () => {
             branches: ["us", "eu"],
         });
         await expect(
-            Promise.resolve(
-                implementationOf(node).run({
-                    key: "route",
-                })
-            )
+            Promise.resolve(implementationOf(node).run(contextOf("route")))
         ).resolves.toBe("us");
     });
 
@@ -92,11 +96,7 @@ describe("presets", () => {
             pokeIntervalMs: 1000,
         });
         await expect(
-            Promise.resolve(
-                implementationOf(node).run({
-                    key: "wait",
-                })
-            )
+            Promise.resolve(implementationOf(node).run(contextOf("wait")))
         ).resolves.toBeTruthy();
     });
 
@@ -119,11 +119,7 @@ describe("presets", () => {
             branches: ["run", "skip"],
         });
         await expect(
-            Promise.resolve(
-                implementationOf(node).run({
-                    key: "gate",
-                })
-            )
+            Promise.resolve(implementationOf(node).run(contextOf("gate")))
         ).resolves.toBe("skip");
     });
 
@@ -296,7 +292,7 @@ describe("presets", () => {
             MaybePromise<number>
         >();
         await expect(
-            Promise.resolve(implementationOf(node).run({ key: "extract" }))
+            Promise.resolve(implementationOf(node).run(contextOf("extract")))
         ).resolves.toBe(1);
     });
 
