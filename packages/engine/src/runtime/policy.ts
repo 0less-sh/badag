@@ -134,16 +134,19 @@ export const decide = (
               (edge) => edge.label === "" || state.activeLabels.has(edge.label)
           );
 
-    if (edges.length > 0 && enabled.length === 0) {
-        return { type: "skip", reason: "no active route" };
-    }
-
-    for (const edge of enabled) {
+    // An upstream router may still select a label that activates one of these
+    // edges, so wait until every predecessor settles before treating the
+    // currently inactive edge set as final.
+    for (const edge of edges) {
         const upstream = state.nodes.get(edge.from);
 
         if (upstream === undefined || !isTerminalNode(upstream.status)) {
             return { type: "pending" };
         }
+    }
+
+    if (edges.length > 0 && enabled.length === 0) {
+        return { type: "skip", reason: "no active route" };
     }
 
     if (enabled.length > 0) {

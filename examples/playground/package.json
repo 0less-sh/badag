@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "cf dev",
+        "dev": "pnpm --filter @badag/dashboard build && cf dev",
         "build": "cf build",
         "deploy": "cf deploy",
         "check": "vp check",
@@ -11,8 +11,10 @@
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
+        "@badag/dashboard": "workspace:*",
         "@badag/engine": "workspace:*",
-        "@badag/sdk": "workspace:*"
+        "@badag/sdk": "workspace:*",
+        "@standard-schema/spec": "^1.1.0"
     },
     "devDependencies": {
         "@cloudflare/vite-plugin": "^2.0.3",

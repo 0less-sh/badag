@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    :root.dark {
+        color-scheme: dark;
+    }
+
+    body {
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    code,
+    pre {
+        font-variant-ligatures: none;
+    }
+
+    ::selection {
+        background: rgb(37 99 235 / 0.16);
+    }
+}
+
+@layer components {
+    .badag-flow.react-flow {
+        color-scheme: light;
+        --xy-edge-stroke-default: #94a3b8;
+        --xy-edge-stroke-width-default: 1.25;
+        --xy-edge-stroke-selected-default: #475569;
+        --xy-background-color-default: transparent;
+        --xy-background-pattern-dots-color-default: #cbd5e1;
+        --xy-edge-label-background-color-default: #ffffff;
+        --xy-edge-label-color-default: #475569;
+        --xy-controls-box-shadow-default: 0 1px 2px rgb(15 23 42 / 0.08);
+        --xy-controls-button-background-color-default: #ffffff;
+        --xy-controls-button-background-color-hover-default: #f8fafc;
+        --xy-controls-button-color-default: #475569;
+        --xy-controls-button-color-hover-default: #0f172a;
+        --xy-controls-button-border-color-default: #e2e8f0;
+        --xy-handle-background-color-default: #94a3b8;
+        --xy-handle-border-color-default: #ffffff;
+    }
+
+    .dark .badag-flow.react-flow {
+        color-scheme: dark;
+        --xy-edge-stroke-default: #475569;
+        --xy-edge-stroke-selected-default: #cbd5e1;
+        --xy-background-pattern-dots-color-default: #334155;
+        --xy-edge-label-background-color-default: #0f172a;
+        --xy-edge-label-color-default: #cbd5e1;
+        --xy-controls-box-shadow-default: 0 1px 2px rgb(0 0 0 / 0.4);
+        --xy-controls-button-background-color-default: #0f172a;
+        --xy-controls-button-background-color-hover-default: #1e293b;
+        --xy-controls-button-color-default: #94a3b8;
+        --xy-controls-button-color-hover-default: #f1f5f9;
+        --xy-controls-button-border-color-default: #1e293b;
+        --xy-handle-background-color-default: #64748b;
+        --xy-handle-border-color-default: #0f172a;
+    }
+
+    .badag-flow .react-flow__controls {
+        border: 1px solid var(--xy-controls-button-border-color-default);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .badag-flow .react-flow__edge-text {
+        font-family:
+            ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .badag-flow .react-flow__attribution {
+        display: none;
+    }
+}

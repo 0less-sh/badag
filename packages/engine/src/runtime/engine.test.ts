@@ -430,4 +430,80 @@ describe("workflow runtime", () => {
         expect(tail?.events).toStrictEqual(events.slice(1));
         expect(tail?.events[0]?.id).toBeGreaterThan(firstId ?? 0);
     });
+
+    it("waits for an upstream router before skipping labeled nodes", async () => {
+        const db = createDatabase();
+        const { hooks } = createHooks();
+
+        const spec: GraphSpec = {
+            edges: [
+                { from: "wait", to: "route" },
+                { from: "route", label: "a", to: "a" },
+                { from: "route", label: "b", to: "b" },
+            ],
+            key: "routes",
+            nodes: [
+                {
+                    config: { durationMs: 1000, role: "waiter" },
+                    key: "wait",
+                    type: "delay",
+                },
+                { config: { role: "router" }, key: "route", type: "branch" },
+                { config: {}, key: "a", type: "task" },
+                { config: {}, key: "b", type: "task" },
+            ],
+            revision: "rev-1",
+            specVersion: 1,
+        };
+
+        await startWorkflow({
+            dagKey: spec.key,
+            db,
+            hooks,
+            input: null,
+            revision: spec.revision,
+            runId: 1,
+            spec,
+        });
+
+        const implementations = new Map([
+            ["route", { run: () => ["a"] }],
+            ["a", { run: () => "a-ok" }],
+            ["b", { run: () => "b-ok" }],
+        ]);
+
+        // SAFETY: the erased implementation map only needs `run`.
+        await advanceWorkflow(db, implementations as never, hooks);
+
+        const before = await getSnapshot(db);
+
+        const beforeStatus = new Map(
+            before?.nodes.map((node) => [node.key, node.status] as const)
+        );
+
+        expect(beforeStatus.get("a")).not.toBe("skipped");
+        expect(beforeStatus.get("b")).not.toBe("skipped");
+
+        const laterHooks: WorkflowHooks = {
+            ...hooks,
+            now: () => 1_700_000_002_000,
+        };
+
+        // SAFETY: the erased implementation map only needs `run`.
+        const result = await advanceWorkflow(
+            db,
+            implementations as never,
+            laterHooks
+        );
+
+        const after = await getSnapshot(db);
+
+        const afterStatus = new Map(
+            after?.nodes.map((node) => [node.key, node.status] as const)
+        );
+
+        expect(result.status).toBe("succeeded");
+        expect(afterStatus.get("a")).toBe("succeeded");
+        expect(afterStatus.get("b")).toBe("skipped");
+    });
 });

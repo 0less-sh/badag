@@ -22,6 +22,11 @@ export interface RegisteredRevision {
     readonly revision: string;
 }
 
+// D1 accepts at most 100 bound parameters per statement. The catalog inserts
+// five columns per task and per edge, so 16 rows (80 parameters) stays safely
+// under the limit while still amortizing round trips.
+const INSERT_BATCH_ROWS = 16;
+
 /**
  * Upsert one compiled DAG and its current revision.
  *
@@ -77,18 +82,25 @@ export async function registerDag(
         );
     }
 
-    if (spec.nodes.length > 0) {
+    const taskRows = spec.nodes.map((node) => ({
+        config: node.config,
+        dagId: dag.id,
+        key: node.key,
+        revisionId: revision.id,
+        type: node.type,
+    }));
+
+    // Writes are ordered so the task rows exist before edges reference them.
+    // oxlint-disable-next-line eslint/no-await-in-loop
+    for (
+        let offset = 0;
+        offset < taskRows.length;
+        offset += INSERT_BATCH_ROWS
+    ) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- statements execute in order.
         await db
             .insert(schema.dagTasks)
-            .values(
-                spec.nodes.map((node) => ({
-                    config: node.config,
-                    dagId: dag.id,
-                    key: node.key,
-                    revisionId: revision.id,
-                    type: node.type,
-                }))
-            )
+            .values(taskRows.slice(offset, offset + INSERT_BATCH_ROWS))
             .onConflictDoNothing();
     }
 
@@ -104,29 +116,35 @@ export async function registerDag(
 
     const taskIds = new Map(tasks.map((task) => [task.key, task.id] as const));
 
-    if (spec.edges.length > 0) {
+    const edgeRows = spec.edges.map((edge) => {
+        const fromTaskId = taskIds.get(edge.from);
+        const toTaskId = taskIds.get(edge.to);
+
+        if (fromTaskId === undefined || toTaskId === undefined) {
+            throw new Error(
+                `Edge "${edge.from}" -> "${edge.to}" references a task that was not stored`
+            );
+        }
+
+        return {
+            dagId: dag.id,
+            fromTaskId,
+            label: edge.label ?? "",
+            revisionId: revision.id,
+            toTaskId,
+        };
+    });
+
+    // oxlint-disable-next-line eslint/no-await-in-loop
+    for (
+        let offset = 0;
+        offset < edgeRows.length;
+        offset += INSERT_BATCH_ROWS
+    ) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- statements execute in order.
         await db
             .insert(schema.dagEdges)
-            .values(
-                spec.edges.map((edge) => {
-                    const fromTaskId = taskIds.get(edge.from);
-                    const toTaskId = taskIds.get(edge.to);
-
-                    if (fromTaskId === undefined || toTaskId === undefined) {
-                        throw new Error(
-                            `Edge "${edge.from}" -> "${edge.to}" references a task that was not stored`
-                        );
-                    }
-
-                    return {
-                        dagId: dag.id,
-                        fromTaskId,
-                        label: edge.label ?? "",
-                        revisionId: revision.id,
-                        toTaskId,
-                    };
-                })
-            )
+            .values(edgeRows.slice(offset, offset + INSERT_BATCH_ROWS))
             .onConflictDoNothing();
     }
 
