@@ -97,8 +97,8 @@ The contract lives in `@badag/engine/contract` and is served two ways under `/ap
 - `dags.list`
 - `dags.get({ key })`
 - `runs.create({ key, input? })`
-- `runs.list({ dagKey? })`
-- `runs.get({ id })`
+- `runs.list({ dagKey?, limit?, offset? })`
+- `runs.get({ id, after? })`
 - `runs.cancel({ id })`
 
 ```ts
@@ -129,7 +129,9 @@ RPC calls use the oRPC protocol (POST). Dates and other native values return as 
 - Scalar reference: `/api/docs`
 - OpenAPI 3.2 document: `/api/openapi.json`
 
-REST responses use JSON with ISO date strings. Path parameters are coerced to the contract's types, so `runs.get` still receives a number. The OpenAPI document is generated from the ArkType schemas; the Scalar UI loads from jsDelivr.
+REST responses use JSON with ISO date strings. Path parameters are coerced to the contract's types, so `runs.get` still receives a number. The OpenAPI document is generated from the ArkType schemas; the Scalar UI loads from jsDelivr. It declares one server, `/api`, so generated clients and Scalar "Try it" target the mounted prefix.
+
+`runs.list` accepts `limit` (1–200, default 50) and `offset`; `runs.get` accepts `after` to return only events with a larger id. A finished run's `output` is an object of node outputs keyed by node key; a child trigger reads it from the child run.
 
 ### Event stream
 
@@ -155,7 +157,7 @@ REST responses use JSON with ISO date strings. Path parameters are coerced to th
 pnpm run build  # vp pack -> dist/
 ```
 
-`vp pack` uses `loader: { ".sql": "text" }` so the packed library contains its migration SQL and consumers need no SQL plugin. The UI and its Vite build are gone.
+`vp pack` uses `loader: { ".sql": "text" }` so the packed library contains its migration SQL and consumers need no SQL plugin.
 
 `vp pack` emits one `.d.ts` per entry. The declaration build runs `tsrs`, the repo's compiler, through tsdown's native generator because TypeScript 7 no longer ships the compiler API the default generator needs. Engine's public types reference `@badag/sdk`, a runtime dependency, so its declarations stay external; `@badag/core` is bundled for runtime and excluded from the declaration graph.
 
@@ -163,4 +165,4 @@ pnpm run build  # vp pack -> dist/
 
 ## Not yet implemented
 
-Scheduler Durable Object, recurring cron schedules, one-off `runAt`, attempt history in the snapshot, runtime D1 migration ownership, and auth. The current API supports immediate runs, cancel, DAG listing, run listing, and node/event inspection.
+Scheduler Durable Object, recurring cron schedules, one-off `runAt`, attempt history in the snapshot, runtime D1 migration ownership, and auth. Run `input` is stored and exposed on the run record, but node callbacks do not receive it (ADR 0016). The current API supports immediate runs, cancel, DAG listing, run listing, and node/event inspection.

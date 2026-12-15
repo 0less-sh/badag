@@ -15,7 +15,7 @@
 
 import { checkSpec, orderSpec } from "@badag/core";
 import type { BuiltDAG, GraphSpec } from "@badag/sdk";
-import { eq } from "drizzle-orm";
+import { eq, gt } from "drizzle-orm";
 
 import type { TerminalRunStatus } from "../db/orchestrator/constants.ts";
 import {
@@ -29,6 +29,7 @@ import type {
     AdvanceResult,
     InEdge,
     Prepared,
+    RunOutput,
     RunState,
     WorkflowDatabase,
     WorkflowEventType,
@@ -62,16 +63,23 @@ const prepareGraph = (spec: GraphSpec): Prepared => {
 const finishRun = async (
     state: RunState,
     status: TerminalRunStatus,
-    error: string | null
+    error: string | null,
+    output: RunOutput | null = null
 ): Promise<void> => {
     const finishedAt = new Date(state.hooks.now());
 
     await state.db
         .update(schema.workflowRuns)
-        .set({ error, finishedAt, status, updatedAt: finishedAt })
+        .set({
+            error,
+            finishedAt,
+            output,
+            status,
+            updatedAt: finishedAt,
+        })
         .where(eq(schema.workflowRuns.id, state.run.id));
 
-    Object.assign(state.run, { error, finishedAt, status });
+    Object.assign(state.run, { error, finishedAt, output, status });
 
     let eventType: WorkflowEventType =
         workflowConstants.ENUM_EVENT_TYPE.RunCancelled;
@@ -83,11 +91,26 @@ const finishRun = async (
     }
 
     await addEvent(state, eventType, undefined, { error });
-    await state.hooks.finishRun(state.run.id, status, error);
+    await state.hooks.finishRun(state.run.id, status, error, output);
 };
 
 const settle = async (state: RunState): Promise<AdvanceResult> => {
     const nodes = [...state.nodes.values()];
+
+    if (nodes.length === 0) {
+        const message = "Workflow has no nodes";
+
+        await finishRun(
+            state,
+            workflowConstants.ENUM_RUN_STATUS.Failed,
+            message
+        );
+
+        return {
+            nextWakeAt: null,
+            status: workflowConstants.ENUM_RUN_STATUS.Failed,
+        };
+    }
 
     if (nodes.every((node) => isTerminalNode(node.status))) {
         const failed = nodes.find(
@@ -110,7 +133,14 @@ const settle = async (state: RunState): Promise<AdvanceResult> => {
 
         const error = failed?.error ?? null;
 
-        await finishRun(state, status, error);
+        const output: RunOutput | null =
+            status === workflowConstants.ENUM_RUN_STATUS.Succeeded
+                ? Object.fromEntries(
+                      nodes.map((node) => [node.key, node.output] as const)
+                  )
+                : null;
+
+        await finishRun(state, status, error, output);
 
         return { nextWakeAt: null, status };
     }
@@ -210,9 +240,15 @@ const loadState = async (
     };
 };
 
-/** Read the run, its node states, and its event log. */
+/**
+ * Read the run, its node states, and its event log.
+ *
+ * `after` limits the event log to rows with a larger id, so a polling or
+ * reconnecting subscriber reads only events it has not seen.
+ */
 export async function getSnapshot(
-    db: WorkflowDatabase
+    db: WorkflowDatabase,
+    after?: number
 ): Promise<WorkflowSnapshot | null> {
     const [run] = await db.select().from(schema.workflowRuns).limit(1);
 
@@ -228,6 +264,11 @@ export async function getSnapshot(
     const events = await db
         .select()
         .from(schema.workflowEvents)
+        .where(
+            after === undefined
+                ? undefined
+                : gt(schema.workflowEvents.id, after)
+        )
         .orderBy(schema.workflowEvents.id);
 
     return { events, nodes, run };
@@ -275,51 +316,62 @@ export async function startWorkflow(options: {
         );
     }
 
-    await options.db.insert(schema.workflowRuns).values({
-        dagKey: options.dagKey,
-        id: options.runId,
-        input: options.input ?? undefined,
-        revision: options.revision,
-        startedAt: new Date(options.hooks.now()),
+    const startedAt = new Date(options.hooks.now());
+
+    // Materialization is a single transaction: a crash between the run, node,
+    // edge, and event inserts must never leave a partial snapshot to settle.
+    options.db.transaction((tx) => {
+        tx.insert(schema.workflowRuns)
+            .values({
+                dagKey: options.dagKey,
+                id: options.runId,
+                input: options.input ?? undefined,
+                revision: options.revision,
+                startedAt,
+            })
+            .run();
+
+        if (options.spec.nodes.length > 0) {
+            tx.insert(schema.workflowNodes)
+                .values(
+                    options.spec.nodes.map((node, position) => ({
+                        config: node.config,
+                        position,
+                        retries: retriesOf(node.config),
+                        role:
+                            node.config.role === undefined
+                                ? workflowConstants.ENUM_NODE_ROLE.Compute
+                                : String(node.config.role),
+                        triggerRule:
+                            node.config.triggerRule === undefined
+                                ? workflowConstants.ENUM_TRIGGER_RULE.AllSuccess
+                                : String(node.config.triggerRule),
+                        type: node.type,
+                        key: node.key,
+                    }))
+                )
+                .run();
+        }
+
+        if (options.spec.edges.length > 0) {
+            tx.insert(schema.workflowEdges)
+                .values(
+                    options.spec.edges.map((edge) => ({
+                        fromKey: edge.from,
+                        label: edge.label ?? "",
+                        toKey: edge.to,
+                    }))
+                )
+                .run();
+        }
+
+        tx.insert(schema.workflowEvents)
+            .values({
+                createdAt: startedAt,
+                type: workflowConstants.ENUM_EVENT_TYPE.RunStarted,
+            })
+            .run();
     });
-
-    if (options.spec.nodes.length > 0) {
-        await options.db.insert(schema.workflowNodes).values(
-            options.spec.nodes.map((node, position) => ({
-                config: node.config,
-                position,
-                retries: retriesOf(node.config),
-                role:
-                    node.config.role === undefined
-                        ? workflowConstants.ENUM_NODE_ROLE.Compute
-                        : String(node.config.role),
-                triggerRule:
-                    node.config.triggerRule === undefined
-                        ? workflowConstants.ENUM_TRIGGER_RULE.AllSuccess
-                        : String(node.config.triggerRule),
-                type: node.type,
-                key: node.key,
-            }))
-        );
-    }
-
-    if (options.spec.edges.length > 0) {
-        await options.db.insert(schema.workflowEdges).values(
-            options.spec.edges.map((edge) => ({
-                fromKey: edge.from,
-                label: edge.label ?? "",
-                toKey: edge.to,
-            }))
-        );
-    }
-
-    const state = await loadState(options.db, new Map(), options.hooks);
-
-    if (state === undefined) {
-        throw new Error("The workflow run could not be materialized");
-    }
-
-    await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.RunStarted);
 
     const snapshot = await getSnapshot(options.db);
 

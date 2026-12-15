@@ -11,6 +11,7 @@ describe(badagWorker, () => {
         });
 
         expect(config.env?.[MAIN_DB_BINDING]).toMatchObject({ type: "d1" });
+        expect(Object.keys(config.env ?? {})).toStrictEqual([MAIN_DB_BINDING]);
         expect(config.exports?.[ORCHESTRATOR_EXPORT]).toMatchObject({
             storage: "sqlite",
             type: "durable-object",

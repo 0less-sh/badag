@@ -14,11 +14,8 @@ import {
     LIST_NODE_ROLE,
     LIST_TRIGGER_RULE,
 } from "./db/orchestrator/constants.ts";
+import { NODE_ROLES, TRIGGER_RULES } from "./runtime/policy.ts";
 import { numberConfig, retriesOf, show } from "./runtime/values.ts";
-
-const NODE_ROLES: ReadonlySet<string> = new Set(LIST_NODE_ROLE);
-
-const TRIGGER_RULES: ReadonlySet<string> = new Set(LIST_TRIGGER_RULE);
 
 // Node config is open JSON; these checks establish the domain value.
 // oxlint-disable anti-slop/no-runtime-typeof

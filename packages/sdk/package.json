@@ -21,6 +21,9 @@
         ".": "./dist/index.mjs",
         "./package.json": "./package.json"
     },
+    "publishConfig": {
+        "access": "public"
+    },
     "scripts": {
         "build": "vp pack",
         "dev": "vp pack --watch",
@@ -33,7 +36,7 @@
         "@badag/core": "workspace:*",
         "@standard-schema/spec": "^1.1.0",
         "bumpp": "^12.3.0",
-        "tsrs": "^7.1.0-beta.tsrs6"
+        "tsrs": "^7.1.0-rc.3"
     },
     "inlinedDependencies": {
         "@standard-schema/spec": "1.1.0"

@@ -41,14 +41,14 @@ The Worker serves the API under `/api`: oRPC for typed clients and REST/OpenAPI 
 
 ## API
 
-| RPC procedure | REST endpoint                | Input         |
-| ------------- | ---------------------------- | ------------- |
-| `dags.list`   | `GET /api/dags`              | none          |
-| `dags.get`    | `GET /api/dags/{key}`        | `{ key }`     |
-| `runs.create` | `POST /api/dags/{key}/runs`  | `{ input? }`  |
-| `runs.list`   | `GET /api/runs`              | `{ dagKey? }` |
-| `runs.get`    | `GET /api/runs/{id}`         | `{ id }`      |
-| `runs.cancel` | `POST /api/runs/{id}/cancel` | `{ id }`      |
+| RPC procedure | REST endpoint | Input |
+| --- | --- | --- |
+| `dags.list` | `GET /api/dags` | none |
+| `dags.get` | `GET /api/dags/{key}` | `{ key }` |
+| `runs.create` | `POST /api/dags/{key}/runs` | `{ input? }` |
+| `runs.list` | `GET /api/runs` | `{ dagKey?, limit?, offset? }` |
+| `runs.get` | `GET /api/runs/{id}` | `{ id, after? }` |
+| `runs.cancel` | `POST /api/runs/{id}/cancel` | `{ id }` |
 
 - Scalar reference: <http://localhost:5173/api/docs>
 - OpenAPI document: <http://localhost:5173/api/openapi.json>

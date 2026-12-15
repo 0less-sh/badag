@@ -32,8 +32,8 @@
     "types": "./dist/index.d.ts",
     "exports": {
         ".": "./dist/index.js",
-        "./api/contract": "./dist/api/contract.js",
         "./config": "./dist/config.js",
+        "./contract": "./dist/contract.js",
         "./db/main": "./dist/db/main/index.js",
         "./db/main/migrations/migrations": "./dist/db/main/migrations/migrations.js",
         "./db/orchestrator": "./dist/db/orchestrator/index.js",

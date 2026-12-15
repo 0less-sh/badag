@@ -8,6 +8,7 @@ import {
     schema as mainSchema,
     constants as mainConstants,
 } from "../db/main/index.ts";
+import { applyMigrations } from "../db/orchestrator/apply-migrations.ts";
 import {
     schema as orchestratorSchema,
     constants as workflowConstants,
@@ -37,17 +38,16 @@ import {
 import { workflowNamespace } from "./namespace.ts";
 import type { OrchestratorContext, OrchestratorVars } from "./namespace.ts";
 import type { WorkflowHooks } from "./types.ts";
+import { errorMessage } from "./values.ts";
 
 const MAX_TRIGGER_DEPTH = 8;
+
+const latestMigrationTag = migrations.journal.entries.at(-1)?.tag;
 
 /** A workflow run's Durable Object name is derived from its main-db id. */
 export const runName = (runId: number) => `run-${runId}`;
 
-// oxlint-disable-next-line anti-slop/no-unknown-parameters -- caught values are unknown.
-const messageOf = (error: unknown): string =>
-    error instanceof Error ? error.message : String(error);
-
-const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
+const contextHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
     childStatus: async (childRunId) => {
         const stub = getDoStub(
             WorkflowOrchestrator,
@@ -69,8 +69,8 @@ const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
         };
     },
 
-    finishRun: async (runId, status, error) => {
-        await finishRunRecord(mainDb(ctx.env), runId, status, error);
+    finishRun: async (runId, status, error, output) => {
+        await finishRunRecord(mainDb(ctx.env), runId, status, error, output);
     },
 
     now: () => Date.now(),
@@ -148,13 +148,19 @@ const triggerHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
     },
 });
 
-const contextHooks = (ctx: OrchestratorContext): WorkflowHooks =>
-    triggerHooks(ctx);
-
 const start = async (ctx: OrchestratorContext, runId: number) => {
     const existing = await getSnapshot(ctx.vars.db);
 
     if (existing !== null) {
+        // A crash after materialization and before arming the alarm would
+        // otherwise leave the run suspended with no wake-up.
+        if (
+            existing.run.status === workflowConstants.ENUM_RUN_STATUS.Running &&
+            (await ctx.storage.getAlarm()) === null
+        ) {
+            await ctx.storage.setAlarm(Date.now());
+        }
+
         return existing;
     }
 
@@ -275,7 +281,9 @@ export const WorkflowOrchestrator = durableObject({
 
     // Runs inside `blockConcurrencyWhile` before any RPC or alarm.
     init: async (ctx) => {
-        await migrate(ctx.vars.db, migrations);
+        await applyMigrations(ctx.storage, latestMigrationTag, async () => {
+            await migrate(ctx.vars.db, migrations);
+        });
     },
 
     methods: {
@@ -285,9 +293,9 @@ export const WorkflowOrchestrator = durableObject({
             );
         },
 
-        async status(ctx) {
+        async status(ctx, after?: number) {
             return await ctx.vars.exclusive(
-                async () => await getSnapshot(ctx.vars.db)
+                async () => await getSnapshot(ctx.vars.db, after)
             );
         },
 
@@ -319,7 +327,7 @@ export const WorkflowOrchestrator = durableObject({
                 await failWorkflow(
                     ctx.vars.db,
                     contextHooks(ctx),
-                    messageOf(error)
+                    errorMessage(error)
                 );
             }
         });

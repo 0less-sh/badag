@@ -14,12 +14,21 @@ const dagKeyInput = type({ key: "string" });
 
 const runIdInput = type({ id: "number.integer" });
 
+const runSnapshotInput = type({
+    "after?": "number.integer >= 0",
+    id: "number.integer",
+});
+
 const createRunInput = type({
     "input?": "Record<string, unknown>",
     key: "string",
 });
 
-const listRunsInput = type({ "dagKey?": "string" });
+const listRunsInput = type({
+    "dagKey?": "string",
+    "limit?": "1 <= number.integer <= 200",
+    "offset?": "number.integer >= 0",
+});
 
 const notFound = { NOT_FOUND: {} } as const;
 
@@ -99,7 +108,7 @@ export const contract = oc.router({
                     tags: ["runs"],
                 })
             )
-            .input(runIdInput)
+            .input(runSnapshotInput)
             .output(runViewSchema)
             .errors(notFound),
         list: oc

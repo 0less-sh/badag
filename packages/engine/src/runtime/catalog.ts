@@ -209,17 +209,26 @@ export async function findRun(
     return row === undefined ? undefined : toDagRunRecord(row);
 }
 
+export interface ListRunsOptions {
+    readonly dagKey?: string;
+    readonly limit?: number;
+    readonly offset?: number;
+}
+
 export async function listRuns(
     db: MainDatabase,
-    dagKey?: string
+    options: ListRunsOptions = {}
 ): Promise<readonly DagRunRecord[]> {
+    const { dagKey, limit = 50, offset = 0 } = options;
+
     const rows = await db
         .select(runSelection)
         .from(schema.dagRuns)
         .innerJoin(schema.dags, eq(schema.dagRuns.dagId, schema.dags.id))
         .where(dagKey === undefined ? undefined : eq(schema.dags.name, dagKey))
         .orderBy(desc(schema.dagRuns.id))
-        .limit(50);
+        .limit(limit)
+        .offset(offset);
 
     return rows.map(toDagRunRecord);
 }
@@ -249,13 +258,19 @@ export async function finishRunRecord(
     db: MainDatabase,
     runId: number,
     status: TerminalDagRunStatus,
-    error: string | null
+    error: string | null,
+    output: Readonly<Record<string, unknown>> | null = null
 ): Promise<void> {
+    // SAFETY: run output is a plain JSON object of node values, so it matches
+    // the catalog column's `Record<string, unknown>` type.
+    const stored = output as Record<string, unknown> | null;
+
     await db
         .update(schema.dagRuns)
         .set({
             error,
             finishedAt: new Date(),
+            output: stored,
             status,
             updatedAt: new Date(),
         })

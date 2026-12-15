@@ -16,7 +16,7 @@ const TERMINAL_RUN_STATUS: ReadonlySet<string> = new Set(
     workflowConstants.TERMINAL_RUN_STATUS
 );
 
-const TRIGGER_RULES: ReadonlySet<string> = new Set(
+export const TRIGGER_RULES: ReadonlySet<string> = new Set(
     workflowConstants.LIST_TRIGGER_RULE
 );
 

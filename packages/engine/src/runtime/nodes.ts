@@ -303,18 +303,21 @@ const waitSensor = async (
                     eq(schema.workflowAttempts.attempt, failedAttempt)
                 )
             );
+
+        if (exhausted) {
+            // `failNode` reports the terminal failure; emitting it here too
+            // would publish the same failure twice.
+            await failNode(state, node, message);
+
+            return;
+        }
+
         await addEvent(
             state,
             workflowConstants.ENUM_EVENT_TYPE.NodeFailed,
             active,
             { error: message }
         );
-
-        if (exhausted) {
-            await failNode(state, node, message);
-
-            return;
-        }
 
         const nextAttempt = failedAttempt + 1;
         const wakeAt = new Date(state.hooks.now() + intervalMs);

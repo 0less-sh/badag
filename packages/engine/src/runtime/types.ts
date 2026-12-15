@@ -50,9 +50,13 @@ export interface WorkflowHooks {
     readonly finishRun: (
         runId: number,
         status: TerminalRunStatus,
-        error: string | null
+        error: string | null,
+        output: RunOutput | null
     ) => Promise<void>;
 }
+
+/** A finished run's output: one value per node, keyed by node key. */
+export type RunOutput = Readonly<Record<string, unknown>>;
 
 export interface WorkflowSnapshot {
     readonly run: WorkflowRunRow;

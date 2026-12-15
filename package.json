@@ -23,8 +23,7 @@
         "prepare": "vp config"
     },
     "devDependencies": {
-        "@shadcn/lint": "^0.2.5",
-        "tsrs": "^7.1.0-rc.2",
+        "tsrs": "^7.1.0-rc.3",
         "typescript": "rc",
         "ultracite": "8.3.1",
         "vite": "catalog:",

@@ -144,15 +144,15 @@ export const apiRouter = os.router({
                 });
             }
 
-            if (run.status !== mainConstants.ENUM_DAG_RUN_STATUS.Running) {
-                return toRunView(run, null);
-            }
-
             const stub = getDoStub(
                 WorkflowOrchestrator,
                 workflowNamespace(context.executionCtx),
                 runName(run.id)
             );
+
+            if (run.status !== mainConstants.ENUM_DAG_RUN_STATUS.Running) {
+                return toRunView(run, await stub.status());
+            }
 
             const workflow = await stub.cancel();
 
@@ -239,11 +239,15 @@ export const apiRouter = os.router({
                 runName(run.id)
             );
 
-            return toRunView(run, await stub.status());
+            return toRunView(run, await stub.status(input.after));
         }),
 
         list: os.runs.list.handler(async ({ context, input }) => {
-            const runs = await listRuns(mainDb(context.env), input.dagKey);
+            const runs = await listRuns(mainDb(context.env), {
+                dagKey: input.dagKey,
+                limit: input.limit,
+                offset: input.offset,
+            });
 
             return runs.map((run) => ({ ...run }));
         }),
