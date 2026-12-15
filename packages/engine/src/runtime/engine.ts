@@ -38,6 +38,11 @@ import type {
 } from "./types.ts";
 import { retriesOf } from "./values.ts";
 
+// SQLite caps bound variables at 100 per statement. A workflow node row binds
+// eleven columns (seven explicit plus four defaults), so eight rows stay under
+// the limit with headroom.
+const WORKFLOW_INSERT_BATCH_ROWS = 8;
+
 const prepareGraph = (spec: GraphSpec): Prepared => {
     const incoming = new Map<string, InEdge[]>();
     const outLabels = new Map<string, Set<string>>();
@@ -330,36 +335,48 @@ export async function startWorkflow(options: {
             })
             .run();
 
-        if (options.spec.nodes.length > 0) {
+        const nodeRows = options.spec.nodes.map((node, position) => ({
+            config: node.config,
+            position,
+            retries: retriesOf(node.config),
+            role:
+                node.config.role === undefined
+                    ? workflowConstants.ENUM_NODE_ROLE.Compute
+                    : String(node.config.role),
+            triggerRule:
+                node.config.triggerRule === undefined
+                    ? workflowConstants.ENUM_TRIGGER_RULE.AllSuccess
+                    : String(node.config.triggerRule),
+            type: node.type,
+            key: node.key,
+        }));
+
+        for (
+            let offset = 0;
+            offset < nodeRows.length;
+            offset += WORKFLOW_INSERT_BATCH_ROWS
+        ) {
             tx.insert(schema.workflowNodes)
                 .values(
-                    options.spec.nodes.map((node, position) => ({
-                        config: node.config,
-                        position,
-                        retries: retriesOf(node.config),
-                        role:
-                            node.config.role === undefined
-                                ? workflowConstants.ENUM_NODE_ROLE.Compute
-                                : String(node.config.role),
-                        triggerRule:
-                            node.config.triggerRule === undefined
-                                ? workflowConstants.ENUM_TRIGGER_RULE.AllSuccess
-                                : String(node.config.triggerRule),
-                        type: node.type,
-                        key: node.key,
-                    }))
+                    nodeRows.slice(offset, offset + WORKFLOW_INSERT_BATCH_ROWS)
                 )
                 .run();
         }
 
-        if (options.spec.edges.length > 0) {
+        const edgeRows = options.spec.edges.map((edge) => ({
+            fromKey: edge.from,
+            label: edge.label ?? "",
+            toKey: edge.to,
+        }));
+
+        for (
+            let offset = 0;
+            offset < edgeRows.length;
+            offset += WORKFLOW_INSERT_BATCH_ROWS
+        ) {
             tx.insert(schema.workflowEdges)
                 .values(
-                    options.spec.edges.map((edge) => ({
-                        fromKey: edge.from,
-                        label: edge.label ?? "",
-                        toKey: edge.to,
-                    }))
+                    edgeRows.slice(offset, offset + WORKFLOW_INSERT_BATCH_ROWS)
                 )
                 .run();
         }
