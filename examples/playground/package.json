@@ -14,7 +14,7 @@
         "@badag/dashboard": "workspace:*",
         "@badag/engine": "workspace:*",
         "@badag/sdk": "workspace:*",
-        "@standard-schema/spec": "^1.1.0"
+        "arktype": "^3.0.4"
     },
     "devDependencies": {
         "@cloudflare/vite-plugin": "^2.0.3",

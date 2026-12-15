@@ -227,9 +227,9 @@ importers:
       '@badag/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@standard-schema/spec':
-        specifier: ^1.1.0
-        version: 1.1.0
+      arktype:
+        specifier: ^3.0.4
+        version: 3.0.6
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: ^2.0.3

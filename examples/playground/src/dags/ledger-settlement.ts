@@ -8,31 +8,11 @@ import {
     task,
     trigger,
 } from "@badag/sdk";
-import type { StandardSchemaV1 } from "@standard-schema/spec";
+import { type } from "arktype";
 
-// The schema declares the produced value's type; the SDK type-checks the task's
-// return against it. The runtime stores the produced value as declared (ADR 0004).
-// oxlint-disable anti-slop/no-unknown-parameters, anti-slop/no-runtime-typeof -- the Standard Schema validator validates an unknown boundary value.
-const positiveAmountSchema: StandardSchemaV1<number, number> = {
-    "~standard": {
-        validate: (value) => {
-            if (
-                typeof value === "number" &&
-                Number.isFinite(value) &&
-                value > 0
-            ) {
-                return { value };
-            }
-
-            return {
-                issues: [{ message: "Expected a positive amount" }],
-            };
-        },
-        vendor: "badag-playground",
-        version: 1,
-    },
-};
-// oxlint-enable anti-slop/no-unknown-parameters, anti-slop/no-runtime-typeof
+// ArkType implements Standard Schema; the SDK infers the task's number output
+// from it and verifies run's return type at compile time.
+const positiveAmountSchema = type("number > 0");
 
 const ledgerReady = sensor("ledger-ready", {
     description: "Wait until the ledger feed reports ready.",
