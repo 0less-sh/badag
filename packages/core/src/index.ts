@@ -22,7 +22,7 @@ export type {
     JsonValue,
 } from "./graph";
 
-export { createDAG, DAG, defineNode } from "./dag";
+export { DAG, defineNode } from "./dag";
 
 export type {
     AnyImplementation,
@@ -35,5 +35,6 @@ export type {
     NodeContext,
     NodeDefinition,
     NodeDefinitionInput,
+    NodeLog,
     NodeProducedOf,
 } from "./dag";

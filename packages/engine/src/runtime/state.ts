@@ -32,19 +32,33 @@ export const patchNode = async (
     }
 };
 
+/**
+ * Persist one event, then publish it to live subscribers.
+ *
+ * The row is read back so the published frame carries the assigned id: a
+ * client can resume from it with `runs.get`, and a replayed frame is
+ * indistinguishable from a live one.
+ */
 export const addEvent = async (
     state: RunState,
     type: WorkflowEventType,
     node?: { readonly key: string; readonly attempt: number },
     data?: Record<string, unknown>
 ): Promise<void> => {
-    await state.db.insert(schema.workflowEvents).values({
-        attempt: node?.attempt,
-        createdAt: new Date(state.hooks.now()),
-        data,
-        nodeKey: node?.key,
-        type,
-    });
+    const [row] = await state.db
+        .insert(schema.workflowEvents)
+        .values({
+            attempt: node?.attempt,
+            createdAt: new Date(state.hooks.now()),
+            data,
+            nodeKey: node?.key,
+            type,
+        })
+        .returning();
+
+    if (row !== undefined) {
+        state.hooks.publish(row);
+    }
 };
 
 export const recordAttempt = async (
@@ -87,6 +101,37 @@ export const recordAttempt = async (
         });
 };
 
+/**
+ * Persist one event and publish it synchronously.
+ *
+ * `NodeContext.log` is synchronous, so a node's log line is written and
+ * broadcast at the moment it is logged rather than at node settlement. The
+ * durable-sqlite driver is a sync API underneath, so `.get()` returns the row
+ * immediately.
+ */
+export const addEventSync = (
+    state: RunState,
+    type: WorkflowEventType,
+    node?: { readonly key: string; readonly attempt: number },
+    data?: Record<string, unknown>
+): void => {
+    const row = state.db
+        .insert(schema.workflowEvents)
+        .values({
+            attempt: node?.attempt,
+            createdAt: new Date(state.hooks.now()),
+            data,
+            nodeKey: node?.key,
+            type,
+        })
+        .returning()
+        .get();
+
+    if (row !== undefined) {
+        state.hooks.publish(row);
+    }
+};
+
 export const failNode = async (
     state: RunState,
     node: WorkflowNodeRow,
@@ -96,7 +141,7 @@ export const failNode = async (
         error,
         finishedAt: new Date(state.hooks.now()),
         reason: null,
-        status: "failed",
+        status: workflowConstants.ENUM_NODE_STATUS.Failed,
         wakeAt: null,
     });
     await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeFailed, node, {
@@ -113,7 +158,7 @@ export const skipNode = async (
         error: null,
         finishedAt: new Date(state.hooks.now()),
         reason,
-        status: "skipped",
+        status: workflowConstants.ENUM_NODE_STATUS.Skipped,
         wakeAt: null,
     });
     await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeSkipped, node, {
@@ -135,12 +180,16 @@ export const succeedNode = async (
         finishedAt,
         output: stored,
         reason: null,
-        status: "succeeded",
+        status: workflowConstants.ENUM_NODE_STATUS.Succeeded,
         wakeAt: null,
     });
     await state.db
         .update(schema.workflowAttempts)
-        .set({ finishedAt, output: stored, status: "succeeded" })
+        .set({
+            finishedAt,
+            output: stored,
+            status: workflowConstants.ENUM_NODE_STATUS.Succeeded,
+        })
         .where(
             and(
                 eq(schema.workflowAttempts.nodeKey, node.key),

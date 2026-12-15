@@ -1,4 +1,4 @@
-import type { GraphSpec, JsonObject } from "@badag/core";
+import type { GraphSpec, JsonObject } from "@badag/sdk";
 import { relations, sql } from "drizzle-orm";
 import {
     sqliteTable,

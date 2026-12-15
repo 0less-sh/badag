@@ -16,7 +16,7 @@ const TERMINAL_RUN_STATUS: ReadonlySet<string> = new Set(
     workflowConstants.TERMINAL_RUN_STATUS
 );
 
-const TRIGGER_RULES: ReadonlySet<string> = new Set(
+export const TRIGGER_RULES: ReadonlySet<string> = new Set(
     workflowConstants.LIST_TRIGGER_RULE
 );
 
@@ -40,7 +40,10 @@ function activates(
 ): boolean {
     switch (policy) {
         case workflowConstants.ENUM_TRIGGER_RULE.AllSuccess: {
-            return outcomes.every((outcome) => outcome === "succeeded");
+            return outcomes.every(
+                (outcome) =>
+                    outcome === workflowConstants.ENUM_NODE_STATUS.Succeeded
+            );
         }
 
         case workflowConstants.ENUM_TRIGGER_RULE.AllDone: {
@@ -48,31 +51,48 @@ function activates(
         }
 
         case workflowConstants.ENUM_TRIGGER_RULE.OneSuccess: {
-            return outcomes.some((outcome) => outcome === "succeeded");
+            return outcomes.some(
+                (outcome) =>
+                    outcome === workflowConstants.ENUM_NODE_STATUS.Succeeded
+            );
         }
 
         case workflowConstants.ENUM_TRIGGER_RULE.OneFailed: {
-            return outcomes.some((outcome) => outcome === "failed");
+            return outcomes.some(
+                (outcome) =>
+                    outcome === workflowConstants.ENUM_NODE_STATUS.Failed
+            );
         }
 
         case workflowConstants.ENUM_TRIGGER_RULE.NoneFailed: {
             return outcomes.every(
-                (outcome) => outcome !== "failed" && outcome !== "cancelled"
+                (outcome) =>
+                    outcome !== workflowConstants.ENUM_NODE_STATUS.Failed &&
+                    outcome !== workflowConstants.ENUM_NODE_STATUS.Cancelled
             );
         }
 
         case workflowConstants.ENUM_TRIGGER_RULE.NoneFailedMinOneSuccess: {
             return (
                 outcomes.every(
-                    (outcome) => outcome !== "failed" && outcome !== "cancelled"
-                ) && outcomes.some((outcome) => outcome === "succeeded")
+                    (outcome) =>
+                        outcome !== workflowConstants.ENUM_NODE_STATUS.Failed &&
+                        outcome !== workflowConstants.ENUM_NODE_STATUS.Cancelled
+                ) &&
+                outcomes.some(
+                    (outcome) =>
+                        outcome === workflowConstants.ENUM_NODE_STATUS.Succeeded
+                )
             );
         }
 
         case workflowConstants.ENUM_TRIGGER_RULE.AllSkipped: {
             return (
                 outcomes.length > 0 &&
-                outcomes.every((outcome) => outcome === "skipped")
+                outcomes.every(
+                    (outcome) =>
+                        outcome === workflowConstants.ENUM_NODE_STATUS.Skipped
+                )
             );
         }
 
@@ -91,7 +111,7 @@ export const decide = (
         return { type: "pending" };
     }
 
-    if (node.status === "running") {
+    if (node.status === workflowConstants.ENUM_NODE_STATUS.Running) {
         if (node.wakeAt === null) {
             return {
                 type: "fail",
@@ -137,7 +157,9 @@ export const decide = (
         const outcomes = enabled.map((edge) => {
             const upstream = state.nodes.get(edge.from);
 
-            return upstream?.status ?? "failed";
+            return (
+                upstream?.status ?? workflowConstants.ENUM_NODE_STATUS.Failed
+            );
         });
 
         if (!activates(node.triggerRule, outcomes)) {

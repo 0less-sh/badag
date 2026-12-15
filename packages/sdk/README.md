@@ -1,6 +1,6 @@
 # @badag/sdk
 
-Thin Airflow authoring API for Badag. `dag` returns a logical DAG definition; it does not register tasks, validate, check, or compile.
+Authoring API for Badag. It ships the dialect: the executable `dag(key, meta)` builder, presets, `>>` / `<<` notation, trigger rules, and graph checks.
 
 ## Install
 
@@ -18,50 +18,85 @@ import { dag, task } from "@badag/sdk";
 const extract = task("extract", { run: () => 42 });
 const load = task("load", { run: () => "stored" });
 
-const etl = dag(
-    { name: "etl", description: "Extract and load the warehouse" },
-    ($) => $`${extract} >> ${load}`
-);
+export const etl = dag("etl", { description: "Extract and load the warehouse" })
+    .parse`${extract} >> ${load}`;
 ```
 
-`etl` is a frozen `DagDefinition`:
+`etl` is a `DialectDAG`:
 
 ```ts
-interface DagDefinition {
-    readonly name: string;
-    readonly description?: string;
-    readonly expressions: readonly AirflowExpression[];
+interface DialectDAG<Key extends string = string> {
+    readonly key: Key;
+    readonly description: string | undefined;
+    readonly schedule: DagSchedule | readonly DagSchedule[] | undefined;
+    readonly defaultInput: Readonly<Record<string, unknown>> | undefined;
+    parse(strings: TemplateStringsArray, ...operands: WiringOperand[]): this;
+    add(definition: AnyNodeDefinition): this;
+    addAll(definitions: readonly AnyNodeDefinition[]): this;
+    link(from: string, to: string, label?: string): this;
+    build(): BuiltDAG;
+    spec(): GraphSpec;
 }
 ```
 
-The definition is inert. A later compiler consumes its expressions to register tasks, validate, and compile.
+The builder is executable: `parse` registers the nodes an expression names and the edges between them, so the graph is wired as it is written. `build()` separates the two channels — a frozen `GraphSpec` and the implementation map keyed by node key.
 
 ## API
 
 ```ts
-dag(options: DagOptions, expression: DagExpression): DagDefinition
+dag(key: string, meta?: DagMeta): DialectDAG
 ```
-
-- `options.name` is required; `options.description` is optional.
-- `expression` receives a tagged-template function.
-- Return one expression or an array of expressions.
 
 ```ts
-dag({ name: "etl" }, ($) => $`${extract} >> ${load}`);
-
-dag({ name: "etl" }, ($) => [
-    $`${source} >> ${extract}`,
-    $`${extract} >> ${load}`,
-]);
+interface DagMeta {
+    readonly description?: string;
+    readonly schedule?: DagSchedule | readonly DagSchedule[];
+    readonly defaultInput?: Readonly<Record<string, unknown>>;
+}
 ```
 
-Each `$` call captures one expression's template segments and interpolated task definitions verbatim. It does not parse the operators or touch a builder. Malformed wiring is captured too and left for the compiler to reject.
+- `key` is the DAG id; it must follow the dialect's key convention.
+- `meta.description` is optional; a blank one is dropped.
+- `meta.schedule` is one cron schedule or an array of them; each must declare a non-empty `cron`.
+- `meta.defaultInput` is the input the catalog falls back to when a run declares none.
 
-Airflow notation:
+`parse` is a tagged template and returns the same builder, so calls chain:
+
+```ts
+dag("etl").parse`${extract} >> ${load}`;
+
+dag("etl", { description: "Nightly load" }).parse`${source} >> ${extract}`
+    .parse`${extract} >> ${load}`;
+```
+
+A call is transactional: a rejected operand, label, edge, or duplicate leaves the DAG unchanged. A node already registered is reused only when its type, config, and implementation match, so an expression may be repeated.
+
+## Building
+
+Presets register nodes; notation registers edges; `build()` returns the `GraphSpec` and implementation map the engine consumes.
+
+```ts
+import { dag, task } from "@badag/sdk";
+
+const extract = task("extract", { run: () => 42 });
+const load = task("load", { run: () => "stored" });
+
+const etl = dag("etl").parse`${extract} >> ${load}`;
+const built = etl.build();
+
+built.spec; // frozen GraphSpec
+built.implementations; // node key -> implementation
+```
+
+`check(spec)` returns the structural and dialect findings together; `checkDialect(spec)` returns only the dialect rules. The engine rejects a DAG that reports any.
+
+Bitshift notation:
 
 - `a >> b` — `b` is downstream of `a`.
 - `a << b` — `b` is upstream of `a`.
-- `[a, b]` — a group; the compiler expands every endpoint.
+- `[a, b]` — a group; every endpoint on one side is wired to every endpoint on the other.
+
+An edge out of a router carries the target's key as its route label; every other edge is unlabeled.
 
 ## Presets
 
@@ -69,7 +104,7 @@ Airflow notation:
 | --- | --- | --- | --- |
 | `task` | compute | — | the work |
 | `branch` | router | `branches` | selects route labels |
-| `sensor` | waiter | `pokeIntervalMs` | predicate and interval |
+| `sensor` | waiter | `pollIntervalMs` | predicate and interval |
 | `delay` | waiter | `durationMs` | fixed wait |
 | `shortCircuit` | router | `branches: ["run","skip"]` | two fixed labels |
 | `trigger` | compute | `dagId`, `waitForCompletion` | targets another DAG |
@@ -80,15 +115,21 @@ Every preset accepts `description`, `config`, and `triggerRule`; `task` also acc
 
 | Export | Summary |
 | --- | --- |
-| `dag` | Capture DAG metadata and Airflow wiring expressions |
-| `task`, `branch`, `sensor`, `delay`, `shortCircuit`, `trigger` | Airflow authoring presets |
-| `TRIGGER_RULE_ENUM`, `DEFAULT_TRIGGER_RULE` | Activation-policy names accepted by presets |
+| `dag`, `DialectDAG` | The executable builder and its metadata fields |
+| `task`, `branch`, `sensor`, `delay`, `shortCircuit`, `trigger` | The dialect's presets |
+| `check`, `checkDialect`, `DIALECT_FINDING_CODE` | Graph findings, dialect findings, and their codes |
+| `DialectFinding`, `DialectFindingCode` | Finding types |
+| `parseNotation` | Parse one bitshift wiring expression |
+| `isDagKey`, `assertDagKey`, `dagKeyError`, `DAG_KEY_MAX_LENGTH`, `DAG_KEY_PATTERN` | The dialect's key convention |
+| `TRIGGER_RULE_ENUM`, `DEFAULT_TRIGGER_RULE`, `TriggerRule` | Activation-policy names accepted by presets |
+| `compileDags`, `installRegistry`, `getRegistry` | Registry compilation and installation |
+| `DagMeta`, `DagSchedule`, `DagBuilder`, `DagsInput`, `RegisteredDag` | Registration metadata and registry types |
 
-Type exports cover `DagDefinition`, `DagOptions`, `DagExpression`, `AirflowExpression`, and the preset option/config types.
+Type exports also cover the preset option and config types.
 
 ## Scope
 
-The SDK does not register tasks, parse expressions, validate, check findings, compile a spec, execute, or persist. Those stages live in the internal graph stack and are not exposed here yet.
+The SDK authors and builds DAGs. It does not execute them or persist state; Durable Object orchestration and storage live in `@badag/engine`.
 
 ## Development
 

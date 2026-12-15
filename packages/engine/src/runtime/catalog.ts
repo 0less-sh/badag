@@ -1,21 +1,20 @@
-import type { GraphSpec } from "@badag/core";
+import type { GraphSpec, RegisteredDag } from "@badag/sdk";
 import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
+import type {
+    DagRunTrigger,
+    TerminalDagRunStatus,
+} from "../db/main/constants.ts";
 import { schema, constants as mainConstants } from "../db/main/index.ts";
 import type { EngineEnv } from "../env.ts";
-import type { RegisteredDag } from "../registry/types.ts";
 
 export type MainDatabase = DrizzleD1Database<typeof schema>;
 
 /** The D1-backed main database. Migrations are applied by `cf`. */
 export const mainDb = (env: EngineEnv): MainDatabase =>
     drizzle(env.MAIN_DB, { schema });
-
-export type DagRunTrigger = (typeof mainConstants.LIST_DAG_RUN_TRIGGER)[number];
-
-export type DagRunStatus = (typeof mainConstants.LIST_DAG_RUN_STATUS)[number];
 
 export interface RegisteredRevision {
     readonly dagId: number;
@@ -210,17 +209,26 @@ export async function findRun(
     return row === undefined ? undefined : toDagRunRecord(row);
 }
 
+export interface ListRunsOptions {
+    readonly dagKey?: string;
+    readonly limit?: number;
+    readonly offset?: number;
+}
+
 export async function listRuns(
     db: MainDatabase,
-    dagKey?: string
+    options: ListRunsOptions = {}
 ): Promise<readonly DagRunRecord[]> {
+    const { dagKey, limit = 50, offset = 0 } = options;
+
     const rows = await db
         .select(runSelection)
         .from(schema.dagRuns)
         .innerJoin(schema.dags, eq(schema.dagRuns.dagId, schema.dags.id))
         .where(dagKey === undefined ? undefined : eq(schema.dags.name, dagKey))
         .orderBy(desc(schema.dagRuns.id))
-        .limit(50);
+        .limit(limit)
+        .offset(offset);
 
     return rows.map(toDagRunRecord);
 }
@@ -249,14 +257,20 @@ export async function findRunSpec(
 export async function finishRunRecord(
     db: MainDatabase,
     runId: number,
-    status: Exclude<DagRunStatus, "running">,
-    error: string | null
+    status: TerminalDagRunStatus,
+    error: string | null,
+    output: Readonly<Record<string, unknown>> | null = null
 ): Promise<void> {
+    // SAFETY: run output is a plain JSON object of node values, so it matches
+    // the catalog column's `Record<string, unknown>` type.
+    const stored = output as Record<string, unknown> | null;
+
     await db
         .update(schema.dagRuns)
         .set({
             error,
             finishedAt: new Date(),
+            output: stored,
             status,
             updatedAt: new Date(),
         })

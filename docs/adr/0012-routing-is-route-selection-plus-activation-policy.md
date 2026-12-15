@@ -10,7 +10,7 @@ An edge may carry a label. A router node selects the labels it activates and may
 
 Today a branch is an executable task that also owns scheduling state, and its routing output is dropped by serialization. Routing is then enforced structurally: `dag/branch-routing.ts` requires the branch's direct downstream task ids to equal its declared branch names. That welds a route name to a node identity, so `route -> us` only works if the downstream task happens to be called `us`.
 
-Airflow's branching is broader than immediate children, and its skip propagation plus trigger rules are what carry a decision to deeper targets. Reproducing that behavior by adding an edge to every possible target would change the graph itself. Reproducing it by pruning the definition at compile time would destroy reproducibility, because the executed graph could no longer be reconstructed from stored data.
+The dialect's branching is broader than immediate children, and skip propagation plus trigger rules are what carry a decision to deeper targets. Reproducing that behavior by adding an edge to every possible target would change the graph itself. Reproducing it by pruning the definition at compile time would destroy reproducibility, because the executed graph could no longer be reconstructed from stored data.
 
 ## Decision
 
@@ -30,11 +30,11 @@ Airflow's branching is broader than immediate children, and its skip propagation
 - Reproducibility holds: a run is replayable from the spec revision, the router's selected labels, and the outcomes.
 - `dag_edges` gains a `label` column and its primary key becomes `(dag_id, revision_id, from, to, label)`.
 - Historical runs require immutable revisions, so `dag_runs` references a `dag_revision_id`.
-- Airflow behavioral parity is explicitly not promised. The dialect documents a compatibility subset and Badag's own routing semantics; matching Airflow's exact skip propagation is a research task, not a copied specification.
+- Behavioral parity is explicitly not promised. The dialect documents a compatibility subset and Badag's own routing semantics; exact skip-propagation parity is a research task, not a copied specification.
 - `shortCircuit` collapses into a router with two labels, and `branch` stops being a scheduler-owned task.
 
 ## Considered options
 
 - **Conditional edges that prune the definition at compile time.** Rejected: the executed graph would no longer be derivable from stored data, violating reproducibility, and conditions remain adjacency-only.
 - **Keep routing as a special task kind only.** Rejected: it mixes computation with orchestration and keeps the routing result unpersisted, which is the current defect.
-- **Adopt Airflow's trigger rules verbatim as the activation algebra.** Rejected as a compatibility promise. The names are reused where their behavior matches, but skip propagation and branch interaction are defined by Badag and documented per policy.
+- **Adopt the dialect's trigger rules verbatim as the activation algebra.** Rejected as a compatibility promise. The names are reused where their behavior matches, but skip propagation and branch interaction are defined by Badag and documented per policy.

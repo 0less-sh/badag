@@ -1,9 +1,6 @@
 import ultracite from "ultracite/oxfmt";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
-import react from "ultracite/oxlint/react";
-import shadcn from "ultracite/oxlint/shadcn";
-import tanstack from "ultracite/oxlint/tanstack";
 import vitest from "ultracite/oxlint/vitest";
 import { defineProject } from "vite-plus";
 
@@ -11,12 +8,6 @@ const ignorePatterns = [
     "**/.agents/**",
     "**/.cloudflare/**",
     "**/migrations/**",
-    "**/components/ui/**",
-    "**/hooks/use-highlighted-code.ts",
-    "**/hooks/use-mobile.ts",
-    "**/lib/highlighter.tsx",
-    "**/routeTree.gen.ts",
-    "**/skills-lock.json",
     "**/docs/**",
     "AGENTS.md",
     ...(core.ignorePatterns ?? []),
@@ -32,8 +23,7 @@ export default defineProject({
     lint: {
         ignorePatterns,
         env: core.env,
-        extends: [core, react, tanstack, vitest, shadcn, antiSlop],
-        jsPlugins: shadcn.jsPlugins,
+        extends: [core, vitest, antiSlop],
         rules: {
             "require-await": "off",
             "func-style": "off",

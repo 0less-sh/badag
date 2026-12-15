@@ -4,8 +4,7 @@ import { bindings, defineWorker, exports } from "cf/config";
 // plugin adds every module imported by `cloudflare.config.ts` to `server.fs.deny`;
 // sharing a module with the Worker runtime would make the runtime import it
 // from a denied file in dev. `config.test.ts` asserts these values match
-// `contract.ts`.
-const ASSETS_BINDING = "ASSETS";
+// `constants.ts`.
 const MAIN_DB_BINDING = "MAIN_DB";
 const ORCHESTRATOR_EXPORT = "WorkflowOrchestrator";
 
@@ -43,8 +42,8 @@ const databaseBinding = (options: BadagWorkerOptions) => {
 /**
  * Build the Worker config the engine needs.
  *
- * The host owns its routes, domains, and extra bindings; this helper only
- * fills the engine contract: D1, static assets, and the DO export.
+ * The host owns its routes, domains, assets, and extra bindings; this helper
+ * only fills the engine contract: D1 and the DO export.
  */
 export function badagWorker(options: BadagWorkerOptions) {
     const compatibilityDate =
@@ -56,15 +55,10 @@ export function badagWorker(options: BadagWorkerOptions) {
     ].filter((flag, index, all) => all.indexOf(flag) === index);
 
     return defineWorker({
-        assets: {
-            notFoundHandling: "none",
-            runWorkerFirst: ["/api/*"],
-        },
         compatibilityDate,
         compatibilityFlags: flags,
         entrypoint: options.entrypoint,
         env: {
-            [ASSETS_BINDING]: bindings.assets(),
             [MAIN_DB_BINDING]: databaseBinding(options),
         },
         exports: {

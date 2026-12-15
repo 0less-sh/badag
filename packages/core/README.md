@@ -1,6 +1,6 @@
 # @badag/core
 
-The task-agnostic core: a graph primitive plus a DAG builder over it. Nodes carry a key, an open type, and open JSON config. Edges are directed and may carry a route label. Core owns adjacency, topological order, transactionality, structural findings, the versioned spec, node definitions, and the implementation registry. It has no Airflow vocabulary.
+The task-agnostic core: a graph primitive plus a DAG builder over it. Nodes carry a key, an open type, and open JSON config. Edges are directed and may carry a route label. Core owns adjacency, topological order, transactionality, structural findings, the versioned spec, node definitions, and the implementation registry. It has no dialect vocabulary.
 
 The package keeps two internal layers with one dependency direction:
 
@@ -10,7 +10,7 @@ The package keeps two internal layers with one dependency direction:
 ## Import
 
 ```ts
-import { checkSpec, createDAG, createGraph, defineNode } from "@badag/core";
+import { checkSpec, createGraph, DAG, defineNode } from "@badag/core";
 ```
 
 ## Graph primitive
@@ -49,8 +49,8 @@ const load = defineNode({
     run: async () => "stored",
 });
 
-const dag = createDAG("etl").add(extract).add(load).link("extract", "load");
-const { spec, implementations, hash } = dag.build();
+const etl = new DAG("etl").add(extract).add(load).link("extract", "load");
+const { spec, implementations, hash } = etl.build();
 
 checkSpec(spec); // []
 implementations.get("extract"); // extract.implementation
@@ -76,7 +76,7 @@ await extract.hash(); // 64 lowercase hex digits
 
 The digest is SHA-256 over the canonical JSON form, using Web Crypto, so it works in Node, Bun, browsers, and Workers. The promise is computed on first call and cached on the definition.
 
-`dag.hash()` and `built.hash()` hash the sorted task hashes. Registration order, task keys, and edges do not affect the result: those belong to `spec.revision`, which remains the synchronous, data-only content identifier.
+`etl.hash()` and `built.hash()` hash the sorted task hashes. Registration order, task keys, and edges do not affect the result: those belong to `spec.revision`, which remains the synchronous, data-only content identifier.
 
 ## Mutations are transactions
 
@@ -134,4 +134,4 @@ Without an output schema the result is `unknown`.
 
 ## Boundaries
 
-Core does not know what a `type` means, what a label selects, or whether a node executes. Presets and notation belong to `@badag/dialect-airflow`; execution is not part of this stack yet.
+Core does not know what a `type` means, what a label selects, or whether a node executes. Presets and notation belong to `@badag/sdk`; execution is not part of this stack yet.

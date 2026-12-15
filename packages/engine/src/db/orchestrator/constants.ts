@@ -33,6 +33,12 @@ export const ENUM_RUN_STATUS = {
 
 export type RunStatus = (typeof ENUM_RUN_STATUS)[keyof typeof ENUM_RUN_STATUS];
 
+/** Statuses a run can hold only after it stops running. */
+export type TerminalRunStatus = Exclude<
+    RunStatus,
+    typeof ENUM_RUN_STATUS.Running
+>;
+
 export const LIST_RUN_STATUS = [
     ENUM_RUN_STATUS.Running,
     ENUM_RUN_STATUS.Succeeded,
@@ -141,6 +147,7 @@ export const ENUM_EVENT_TYPE = {
     NodeSucceeded: "node-succeeded",
     NodeFailed: "node-failed",
     NodeSkipped: "node-skipped",
+    NodeLog: "node-log",
     NodeWaiting: "node-waiting",
     RouteSelected: "route-selected",
 } as const;
@@ -157,6 +164,7 @@ export const LIST_EVENT_TYPE = [
     ENUM_EVENT_TYPE.NodeFailed,
     ENUM_EVENT_TYPE.NodeSkipped,
     ENUM_EVENT_TYPE.NodeWaiting,
+    ENUM_EVENT_TYPE.NodeLog,
     ENUM_EVENT_TYPE.RouteSelected,
 ] as const;
 

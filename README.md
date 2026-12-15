@@ -17,7 +17,7 @@
   <img alt="MIT license" src="https://img.shields.io/badge/MIT-license-blue" />
 </p>
 
-Badag is a TypeScript SDK for authoring task graphs. The first dialect is Airflow-inspired. The SDK captures a logical DAG definition — a name, an optional description, and wiring expressions — and stops there.
+Badag is a TypeScript SDK for authoring task graphs. It ships one dialect. The SDK builds a logical DAG — a key, optional metadata, and bitshift wiring — and stops there.
 
 > **The graph is data. Code is keyed by node.**
 
@@ -27,7 +27,7 @@ Badag is a TypeScript SDK for authoring task graphs. The first dialect is Airflo
 pnpm add @badag/sdk
 ```
 
-ESM-only and ships declaration files. The public surface is authoring-only: `dag`, the Airflow presets, and trigger-rule constants.
+ESM-only and ships declaration files. The public surface is authoring-only: `dag`, the dialect's presets, and trigger-rule constants.
 
 ## Quick start
 
@@ -48,7 +48,7 @@ import { branch, dag, sensor, task } from "@badag/sdk";
 
 const sourceReady = sensor("source-ready", {
     predicate: () => true,
-    pokeIntervalMs: 60_000,
+    pollIntervalMs: 60_000,
 });
 const extract = task("extract", {
     run: async () => [
@@ -67,49 +67,39 @@ const publish = task("publish", {
     run: () => "published",
 });
 
-const pricing = dag(
-    {
-        name: "daily-pricing",
-        description: "Price the daily vendor drop per region.",
-    },
-    ($) => [
-        $`${sourceReady} >> ${extract} >> ${route}`,
-        $`${route} >> ${[us, eu]}`,
-        $`${[us, eu]} >> ${publish}`,
-    ]
-);
+const pricing = dag("daily-pricing", {
+    description: "Price the daily vendor drop per region.",
+}).parse`${sourceReady} >> ${extract} >> ${route}`
+    .parse`${route} >> ${[us, eu]}`.parse`${[us, eu]} >> ${publish}`;
 ```
 
-`pricing` is a `DagDefinition`:
+`pricing` is a `DialectDAG`: a builder that carries its metadata, registers the nodes each expression names, and checks every wiring step.
 
 ```ts
-pricing.name; // "daily-pricing"
+pricing.key; // "daily-pricing"
 pricing.description; // "Price the daily vendor drop per region."
-pricing.expressions.length; // 3
+pricing.spec().edges.length; // 6
+pricing.build(); // { spec, implementations, hash }
 ```
 
-`dag` captures each expression verbatim. It does not parse the operators, register tasks, validate the graph, or compile a spec.
+## Wiring
 
-## Expressions
-
-The second argument receives a tagged-template function. Return one expression or an array:
+`parse` is a tagged template. Call it once per expression; it returns the same builder, so calls chain:
 
 ```ts
-dag({ name: "etl" }, ($) => $`${extract} >> ${load}`);
+dag("etl").parse`${extract} >> ${load}`;
 
-dag({ name: "etl" }, ($) => [
-    $`${source} >> ${extract}`,
-    $`${extract} >> ${load}`,
-]);
+dag("etl", { description: "Nightly load" }).parse`${source} >> ${extract}`
+    .parse`${extract} >> ${load}`;
 ```
 
-Airflow notation is preserved for the compiler:
+Bitshift notation:
 
 - `a >> b` makes `b` downstream of `a`.
 - `a << b` makes `b` upstream of `a`.
-- `[a, b]` is a group; the compiler expands every endpoint.
+- `[a, b]` is a group; every endpoint on one side is wired to every endpoint on the other.
 
-An edge out of a router will carry the target node's key as its route label. The compiler owns that interpretation; `dag` only records the expression.
+An edge out of a router carries the target node's key as its route label. Parsing is transactional: a rejected expression leaves the DAG unchanged, and a reused node keeps its registered definition.
 
 ## Presets
 
@@ -119,7 +109,7 @@ Every preset accepts `description`, `config`, and `triggerRule`; `task` also acc
 | --- | --- | --- | --- |
 | `task` | compute | — | the work |
 | `branch` | router | `branches` | selects route labels |
-| `sensor` | waiter | `pokeIntervalMs` | predicate and interval |
+| `sensor` | waiter | `pollIntervalMs` | predicate and interval |
 | `delay` | waiter | `durationMs` | fixed wait |
 | `shortCircuit` | router | `branches: ["run","skip"]` | two fixed labels |
 | `trigger` | compute | `dagId`, `waitForCompletion` | targets another DAG |
@@ -128,20 +118,16 @@ Every preset accepts `description`, `config`, and `triggerRule`; `task` also acc
 
 ## Scope
 
-The SDK is authoring-only today. It does not register tasks, parse or validate expressions, check graph findings, compile a spec, execute a DAG, or persist anything.
-
-The internal graph stack already models the next stages: a frozen `GraphSpec`, implementations keyed by node, structural and dialect findings, and content revisions. Those stages are not exposed through `@badag/sdk` yet.
+The SDK has one authoring layer: the `dag(key, meta)` builder, with presets and `>>` / `<<` notation. `build()` returns the spec and implementations, and `check()` reports graph and dialect findings. It does not execute DAGs or persist state; execution, Durable Object orchestration, and persistence live in `@badag/engine`.
 
 ## Packages
 
 | Package | Role |
 | --- | --- |
-| `@badag/sdk` | published authoring API |
+| `@badag/sdk` | published authoring API and the dialect: builder, presets, notation, checks, DAG registry |
 | `@badag/core` | internal graph model, spec, builder, and checks |
-| `@badag/dialect-airflow` | internal Airflow presets and notation |
-| `@badag/engine` | internal runtime: Durable Object orchestrator and Drizzle schemas |
-| `@badag/vite` | published Vite plugin (plugin set currently empty) |
+| `@badag/engine` | headless runtime: Durable Object orchestrator, D1 catalog, oRPC contract, REST/OpenAPI, and Scalar docs |
 
 ## Status
 
-Pre-release (`0.0.0`). `@badag/sdk` and `@badag/vite` are published; the other packages are source-only. Airflow is the only dialect. The SDK describes DAGs only; compilation and execution remain later stages.
+Pre-release (`0.0.0`). `@badag/sdk` and `@badag/engine` are publishable; `@badag/core` is private and bundled. Badag ships one dialect, inside the SDK. The SDK authors, builds, and registers DAGs; execution lives in the headless engine behind an oRPC contract.

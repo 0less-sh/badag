@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { createDAG } from "./dag";
+import { DAG } from "./dag";
 import { defineNode } from "./definition";
 import type { AnyNodeDefinition } from "./definition";
 
@@ -10,9 +10,9 @@ function node(key: string, type = "task"): AnyNodeDefinition {
 
 const SHA256_HEX = /^[0-9a-f]{64}$/u;
 
-describe("DAG", () => {
+describe(DAG, () => {
     it("builds a spec and an implementation map", () => {
-        const graph = createDAG("etl");
+        const graph = new DAG("etl");
 
         const extract = defineNode({
             key: "extract",
@@ -44,7 +44,7 @@ describe("DAG", () => {
     });
 
     it("keeps a declaration whose implementation is missing", () => {
-        const graph = createDAG("alerts");
+        const graph = new DAG("alerts");
 
         graph.add(defineNode({ key: "notify", type: "trigger" }));
 
@@ -54,7 +54,7 @@ describe("DAG", () => {
     });
 
     it("rejects a duplicate even when the first declaration has no code", () => {
-        const graph = createDAG("alerts");
+        const graph = new DAG("alerts");
 
         graph.add(defineNode({ key: "notify", type: "trigger" }));
 
@@ -73,7 +73,7 @@ describe("DAG", () => {
     });
 
     it("throws on a duplicate key and keeps the first registration", () => {
-        const graph = createDAG("etl");
+        const graph = new DAG("etl");
 
         const first = defineNode({
             key: "extract",
@@ -93,7 +93,7 @@ describe("DAG", () => {
     });
 
     it("throws on a duplicate key inside one batch", () => {
-        const graph = createDAG("etl");
+        const graph = new DAG("etl");
 
         expect(() => graph.addAll([node("extract"), node("extract")])).toThrow(
             /already declared/u
@@ -103,7 +103,7 @@ describe("DAG", () => {
     });
 
     it("rolls back nodes and implementations when an edge is rejected", () => {
-        const graph = createDAG("etl");
+        const graph = new DAG("etl");
 
         expect(() =>
             graph._apply({
@@ -121,11 +121,11 @@ describe("DAG", () => {
     });
 
     it("returns undefined for a key with no implementation", () => {
-        expect(createDAG("etl").resolve("ghost")).toBeUndefined();
+        expect(new DAG("etl").resolve("ghost")).toBeUndefined();
     });
 
     it("keeps an open node type and config untouched", () => {
-        const graph = createDAG("alerts");
+        const graph = new DAG("alerts");
 
         graph.add(
             defineNode({
@@ -146,7 +146,7 @@ describe("DAG", () => {
     });
 
     it("serializes the spec without callbacks", () => {
-        const graph = createDAG("etl");
+        const graph = new DAG("etl");
 
         graph.addAll([node("extract"), node("load")]);
         graph.link("extract", "load");
@@ -160,7 +160,7 @@ describe("DAG", () => {
     });
 
     it("copies the implementation map at build time", () => {
-        const graph = createDAG("etl");
+        const graph = new DAG("etl");
 
         graph.add(node("extract"));
 
@@ -173,7 +173,7 @@ describe("DAG", () => {
     });
 
     it("hashes the registered tasks", async () => {
-        const graph = createDAG("etl");
+        const graph = new DAG("etl");
 
         graph.addAll([node("extract"), node("load")]);
 
@@ -210,10 +210,10 @@ describe("DAG", () => {
             run: () => 2,
         });
 
-        const forward = createDAG("etl").addAll([extract, load]);
-        const reverse = createDAG("etl").addAll([load, extract]);
+        const forward = new DAG("etl").addAll([extract, load]);
+        const reverse = new DAG("etl").addAll([load, extract]);
 
-        const renamed = createDAG("etl").addAll([renamedExtract, renamedLoad]);
+        const renamed = new DAG("etl").addAll([renamedExtract, renamedLoad]);
 
         const [first, second, third] = await Promise.all([
             forward.hash(),
@@ -228,9 +228,9 @@ describe("DAG", () => {
     it("keeps the DAG hash independent of wiring", async () => {
         const extract = node("extract");
         const load = node("load");
-        const unwired = createDAG("etl").addAll([extract, load]);
+        const unwired = new DAG("etl").addAll([extract, load]);
 
-        const wired = createDAG("etl")
+        const wired = new DAG("etl")
             .addAll([extract, load])
             .link("extract", "load");
 
@@ -239,7 +239,7 @@ describe("DAG", () => {
     });
 
     it("changes the DAG hash when a task's behavior changes", async () => {
-        const graph = createDAG("etl").add(
+        const graph = new DAG("etl").add(
             defineNode({ key: "extract", type: "task", run: () => 1 })
         );
 
@@ -251,7 +251,7 @@ describe("DAG", () => {
     });
 
     it("ignores description-only changes in the DAG hash", async () => {
-        const first = createDAG("etl").add(
+        const first = new DAG("etl").add(
             defineNode({
                 key: "extract",
                 type: "task",
@@ -260,7 +260,7 @@ describe("DAG", () => {
             })
         );
 
-        const second = createDAG("etl").add(
+        const second = new DAG("etl").add(
             defineNode({
                 key: "extract",
                 type: "task",
@@ -273,7 +273,7 @@ describe("DAG", () => {
     });
 
     it("captures the DAG hash at build time", async () => {
-        const graph = createDAG("etl").add(node("extract"));
+        const graph = new DAG("etl").add(node("extract"));
         const built = graph.build();
         const builtBefore = await built.hash();
 
@@ -284,7 +284,7 @@ describe("DAG", () => {
     });
 
     it("is fluent and rejects an unknown endpoint", () => {
-        const graph = createDAG("etl");
+        const graph = new DAG("etl");
 
         graph.addAll([node("a"), node("b")]);
 

@@ -1,3 +1,4 @@
+import type { NodeContext } from "@badag/sdk";
 import { and, eq } from "drizzle-orm";
 
 /** Node execution: implementations, routers, and waiters. */
@@ -8,6 +9,7 @@ import {
 import { NODE_ROLES } from "./policy.ts";
 import {
     addEvent,
+    addEventSync,
     applySelection,
     failNode,
     patchNode,
@@ -27,11 +29,39 @@ import {
 const DEFAULT_SENSOR_INTERVAL_MS = 1000;
 const TRIGGER_POLL_INTERVAL_MS = 1000;
 
+type ExecutionRole =
+    | typeof workflowConstants.ENUM_NODE_ROLE.Compute
+    | typeof workflowConstants.ENUM_NODE_ROLE.Router;
+
+/**
+ * Build the context one implementation call receives.
+ *
+ * `log` writes and broadcasts the `node-log` event synchronously, so a
+ * subscriber sees each line while the node is still running. The durable-sqlite
+ * write is synchronous beneath the Drizzle call, so no await is needed and the
+ * `NodeLog` signature stays synchronous.
+ */
+const nodeContext = (
+    state: RunState,
+    key: string,
+    attempt: number
+): NodeContext<string> => ({
+    key,
+    log: (message, data) => {
+        addEventSync(
+            state,
+            workflowConstants.ENUM_EVENT_TYPE.NodeLog,
+            { attempt, key },
+            data === undefined ? { message } : { ...data, message }
+        );
+    },
+});
+
 // oxlint-disable eslint/no-await-in-loop -- retries are sequential by design.
 const executeImplementation = async (
     state: RunState,
     node: WorkflowNodeRow,
-    mode: "compute" | "router"
+    mode: ExecutionRole
 ): Promise<void> => {
     const implementation = state.implementations.get(node.key);
 
@@ -54,13 +84,18 @@ const executeImplementation = async (
             attempt,
             error: null,
             startedAt: node.startedAt ?? startedAt,
-            status: "running",
+            status: workflowConstants.ENUM_NODE_STATUS.Running,
             wakeAt: null,
         });
 
         const attemptNode = { ...node, attempt };
 
-        await recordAttempt(state, attemptNode, "running", { startedAt });
+        await recordAttempt(
+            state,
+            attemptNode,
+            workflowConstants.ENUM_NODE_STATUS.Running,
+            { startedAt }
+        );
         await addEvent(
             state,
             workflowConstants.ENUM_EVENT_TYPE.NodeStarted,
@@ -70,9 +105,11 @@ const executeImplementation = async (
         try {
             // Retries are sequential: each one starts after the previous ends.
             // oxlint-disable-next-line eslint/no-await-in-loop
-            const value = await implementation.run({ key: node.key });
+            const value = await implementation.run(
+                nodeContext(state, node.key, attempt)
+            );
 
-            if (mode === "router") {
+            if (mode === workflowConstants.ENUM_NODE_ROLE.Router) {
                 // oxlint-disable-next-line eslint/no-await-in-loop
                 await applySelection(state, node, selectionOf(node.key, value));
             }
@@ -90,7 +127,7 @@ const executeImplementation = async (
                 .set({
                     error: message,
                     finishedAt: new Date(state.hooks.now()),
-                    status: "failed",
+                    status: workflowConstants.ENUM_NODE_STATUS.Failed,
                 })
                 .where(
                     and(
@@ -99,6 +136,14 @@ const executeImplementation = async (
                     )
                 );
 
+            // The terminal attempt is reported by `failNode`; emitting it here
+            // too would publish the same failure twice.
+            if (attempt >= totalAttempts) {
+                await failNode(state, { ...node, attempt }, message);
+
+                return;
+            }
+
             // oxlint-disable-next-line eslint/no-await-in-loop
             await addEvent(
                 state,
@@ -106,12 +151,6 @@ const executeImplementation = async (
                 attemptNode,
                 { error: message }
             );
-
-            if (attempt >= totalAttempts) {
-                await failNode(state, node, message);
-
-                return;
-            }
 
             await patchNode(state, node.key, { error: message });
         }
@@ -147,15 +186,23 @@ const waitDelay = async (
     await patchNode(state, node.key, {
         attempt: 1,
         startedAt: new Date(now),
-        status: "running",
+        status: workflowConstants.ENUM_NODE_STATUS.Running,
         wakeAt,
     });
 
     const attemptNode = { ...node, attempt: 1 };
 
-    await recordAttempt(state, attemptNode, "running", {
-        startedAt: new Date(now),
-    });
+    await recordAttempt(
+        state,
+        attemptNode,
+        workflowConstants.ENUM_NODE_STATUS.Running,
+        { startedAt: new Date(now) }
+    );
+    await addEvent(
+        state,
+        workflowConstants.ENUM_EVENT_TYPE.NodeStarted,
+        attemptNode
+    );
     await addEvent(
         state,
         workflowConstants.ENUM_EVENT_TYPE.NodeWaiting,
@@ -181,7 +228,7 @@ const waitSensor = async (
     }
 
     const intervalMs =
-        numberConfig(node.config, "pokeIntervalMs", 1) ??
+        numberConfig(node.config, "pollIntervalMs", 1) ??
         DEFAULT_SENSOR_INTERVAL_MS;
 
     if (node.attempt === 0) {
@@ -190,17 +237,26 @@ const waitSensor = async (
         await patchNode(state, node.key, {
             attempt: 1,
             startedAt,
-            status: "running",
+            status: workflowConstants.ENUM_NODE_STATUS.Running,
         });
-        await recordAttempt(state, { ...node, attempt: 1 }, "running", {
-            startedAt,
+        await recordAttempt(
+            state,
+            { ...node, attempt: 1 },
+            workflowConstants.ENUM_NODE_STATUS.Running,
+            { startedAt }
+        );
+        await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeStarted, {
+            ...node,
+            attempt: 1,
         });
     }
 
     const active = { ...node, attempt: Math.max(1, node.attempt) };
 
     try {
-        const observed = await implementation.run({ key: node.key });
+        const observed = await implementation.run(
+            nodeContext(state, node.key, active.attempt)
+        );
 
         if (observed === true) {
             await succeedNode(state, active, observed);
@@ -218,7 +274,7 @@ const waitSensor = async (
 
         await patchNode(state, node.key, {
             error: null,
-            status: "running",
+            status: workflowConstants.ENUM_NODE_STATUS.Running,
             wakeAt,
         });
         await addEvent(
@@ -237,7 +293,7 @@ const waitSensor = async (
             .set({
                 error: message,
                 finishedAt: new Date(state.hooks.now()),
-                status: "failed",
+                status: workflowConstants.ENUM_NODE_STATUS.Failed,
             })
             .where(
                 and(
@@ -245,6 +301,15 @@ const waitSensor = async (
                     eq(schema.workflowAttempts.attempt, failedAttempt)
                 )
             );
+
+        if (exhausted) {
+            // `failNode` reports the terminal failure; emitting it here too
+            // would publish the same failure twice.
+            await failNode(state, node, message);
+
+            return;
+        }
+
         await addEvent(
             state,
             workflowConstants.ENUM_EVENT_TYPE.NodeFailed,
@@ -252,27 +317,25 @@ const waitSensor = async (
             { error: message }
         );
 
-        if (exhausted) {
-            await failNode(state, node, message);
-
-            return;
-        }
-
         const nextAttempt = failedAttempt + 1;
         const wakeAt = new Date(state.hooks.now() + intervalMs);
 
         await patchNode(state, node.key, {
             attempt: nextAttempt,
             error: message,
-            status: "running",
+            status: workflowConstants.ENUM_NODE_STATUS.Running,
             wakeAt,
         });
         await recordAttempt(
             state,
             { ...node, attempt: nextAttempt },
-            "running",
+            workflowConstants.ENUM_NODE_STATUS.Running,
             { startedAt: new Date(state.hooks.now()) }
         );
+        await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeStarted, {
+            ...node,
+            attempt: nextAttempt,
+        });
     }
 };
 
@@ -333,11 +396,18 @@ const waitTrigger = async (
             attempt: 1,
             output: { childRunId },
             startedAt,
-            status: "running",
+            status: workflowConstants.ENUM_NODE_STATUS.Running,
             wakeAt: new Date(now + TRIGGER_POLL_INTERVAL_MS),
         });
-        await recordAttempt(state, { ...node, attempt: 1 }, "running", {
-            startedAt,
+        await recordAttempt(
+            state,
+            { ...node, attempt: 1 },
+            workflowConstants.ENUM_NODE_STATUS.Running,
+            { startedAt }
+        );
+        await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeStarted, {
+            ...node,
+            attempt: 1,
         });
         await addEvent(
             state,
@@ -371,16 +441,19 @@ const waitTrigger = async (
 
     const child = await state.hooks.childStatus(childRunId);
 
-    if (child === null || child.status === "running") {
+    if (
+        child === null ||
+        child.status === workflowConstants.ENUM_RUN_STATUS.Running
+    ) {
         await patchNode(state, node.key, {
-            status: "running",
+            status: workflowConstants.ENUM_NODE_STATUS.Running,
             wakeAt: new Date(state.hooks.now() + TRIGGER_POLL_INTERVAL_MS),
         });
 
         return;
     }
 
-    if (child.status === "succeeded") {
+    if (child.status === workflowConstants.ENUM_RUN_STATUS.Succeeded) {
         await succeedNode(state, node, {
             childRunId,
             output: jsonValue(child.output),
@@ -389,11 +462,11 @@ const waitTrigger = async (
         return;
     }
 
-    if (child.status === "cancelled") {
+    if (child.status === workflowConstants.ENUM_RUN_STATUS.Cancelled) {
         await patchNode(state, node.key, {
             finishedAt: new Date(state.hooks.now()),
             reason: `child run ${childRunId} was cancelled`,
-            status: "cancelled",
+            status: workflowConstants.ENUM_NODE_STATUS.Cancelled,
             wakeAt: null,
         });
         await addEvent(
@@ -437,7 +510,11 @@ export const executeWaiter = async (
         }
 
         default: {
-            await executeImplementation(state, node, "compute");
+            await executeImplementation(
+                state,
+                node,
+                workflowConstants.ENUM_NODE_ROLE.Compute
+            );
         }
     }
 };
@@ -446,7 +523,7 @@ export const executeNode = async (
     state: RunState,
     node: WorkflowNodeRow
 ): Promise<void> => {
-    // The Airflow presets give `trigger` a compute role even though it may
+    // The dialect presets give `trigger` a compute role even though it may
     // suspend on the child run, so its type selects the trigger path.
     if (
         node.type === "delay" ||
@@ -476,13 +553,21 @@ export const executeNode = async (
 
     switch (node.role) {
         case workflowConstants.ENUM_NODE_ROLE.Compute: {
-            await executeImplementation(state, node, "compute");
+            await executeImplementation(
+                state,
+                node,
+                workflowConstants.ENUM_NODE_ROLE.Compute
+            );
 
             return;
         }
 
         case workflowConstants.ENUM_NODE_ROLE.Router: {
-            await executeImplementation(state, node, "router");
+            await executeImplementation(
+                state,
+                node,
+                workflowConstants.ENUM_NODE_ROLE.Router
+            );
 
             return;
         }

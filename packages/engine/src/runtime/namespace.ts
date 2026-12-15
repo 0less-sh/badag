@@ -37,12 +37,14 @@ export const workflowNamespace = (host: {
     return namespace;
 };
 
-export type OrchestratorContext = DoContext<
-    EngineEnv,
-    {
-        readonly db: DrizzleSqliteDODatabase<typeof schema>;
-        readonly exclusive: <Result>(
-            work: () => Promise<Result>
-        ) => Promise<Result>;
-    }
->;
+/** Serializes work inside the object: storage has one writer at a time. */
+export type Exclusive = <Result>(
+    work: () => Promise<Result>
+) => Promise<Result>;
+
+export interface OrchestratorVars {
+    readonly db: DrizzleSqliteDODatabase<typeof schema>;
+    readonly exclusive: Exclusive;
+}
+
+export type OrchestratorContext = DoContext<EngineEnv, OrchestratorVars>;

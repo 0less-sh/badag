@@ -1,24 +1,25 @@
-import {
-    branch,
-    createDAG,
-    sensor,
-    task,
-    TRIGGER_RULE_ENUM,
-} from "@badag/dialect-airflow";
+import { branch, dag, sensor, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const sourceReady = sensor("source-ready", {
     description: "Wait for the vendor price drop.",
-    pokeIntervalMs: 60_000,
+    pollIntervalMs: 60_000,
     predicate: () => true,
 });
 
 const extract = task("extract", {
     description: "Pull the vendor prices.",
     config: { retries: 2 },
-    run: () => [
-        { region: "us", price: 120 },
-        { region: "eu", price: 110 },
-    ],
+    run: (ctx) => {
+        const rows = [
+            { region: "us", price: 120 },
+            { region: "eu", price: 110 },
+        ];
+
+        // Logs land in the run's event stream as `node-log` events.
+        ctx.log("pulled vendor prices", { rows: rows.length });
+
+        return rows;
+    },
 });
 
 const route = branch("route", {
@@ -29,7 +30,11 @@ const route = branch("route", {
 
 const us = task("us", {
     description: "Price the US rows.",
-    run: () => "priced-us",
+    run: (ctx) => {
+        ctx.log("pricing US rows");
+
+        return "priced-us";
+    },
 });
 
 const eu = task("eu", {
@@ -44,6 +49,7 @@ const publish = task("publish", {
 });
 
 /** Sensor, task, branch, fan-out/fan-in, and a trigger rule. */
-export const dailyPricing = createDAG("daily-pricing")
-    .parse`${sourceReady} >> ${extract} >> ${route}`
+export const dailyPricing = dag("daily-pricing", {
+    description: "Price the daily vendor drop per region.",
+}).parse`${sourceReady} >> ${extract} >> ${route}`
     .parse`${route} >> ${[us, eu]}`.parse`${[us, eu]} >> ${publish}`;

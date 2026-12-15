@@ -1,43 +1,25 @@
-export { dag } from "./dag";
+// Graph types the engine's public contract references. They stay exported
+// here so published consumers never need the private `@badag/core` package.
+export type {
+    BuiltDAG,
+    GraphSpec,
+    JsonObject,
+    NodeContext,
+    NodeLog,
+} from "@badag/core";
+
+export { compileDags, getRegistry, installRegistry } from "./registry";
 
 export type {
-    AirflowExpression,
-    AirflowExpressionTag,
-    DagDefinition,
-    DagExpression,
-    DagOptions,
-} from "./dag";
+    DagBuilder,
+    DagExport,
+    DagMeta,
+    DagRegistry,
+    DagSchedule,
+    DagsInput,
+    RegisteredDag,
+} from "./registry/types";
 
-export {
-    branch,
-    DEFAULT_TRIGGER_RULE,
-    delay,
-    sensor,
-    shortCircuit,
-    task,
-    trigger,
-    TRIGGER_RULE_ENUM,
-} from "@badag/dialect-airflow";
-
-export type {
-    BranchChoice,
-    BranchChooser,
-    BranchConfig,
-    BranchOptions,
-    DelayConfig,
-    DelayOptions,
-    NodeOptions,
-    NodeRole,
-    PresetConfig,
-    SensorConfig,
-    SensorOptions,
-    SensorPredicate,
-    ShortCircuitCondition,
-    ShortCircuitConfig,
-    ShortCircuitOptions,
-    TaskConfig,
-    TaskOptions,
-    TriggerConfig,
-    TriggerOptions,
-    TriggerRule,
-} from "@badag/dialect-airflow";
+// The dialect ships in this package: builder, presets, notation, keys, trigger
+// rules, and graph checks.
+export * from "./dialect";

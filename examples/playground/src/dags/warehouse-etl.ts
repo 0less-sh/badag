@@ -1,9 +1,4 @@
-import {
-    createDAG,
-    delay,
-    task,
-    TRIGGER_RULE_ENUM,
-} from "@badag/dialect-airflow";
+import { dag, delay, task, TRIGGER_RULE_ENUM } from "@badag/sdk";
 
 const cooldown = delay("cooldown", {
     description: "Let the upstream export settle.",
@@ -38,8 +33,8 @@ const load = task("load", {
 });
 
 /** Delay, fan-out, fan-in, retries, and an `all_done` join. */
-export const warehouseEtl = createDAG("warehouse-etl")
-    .parse`${cooldown} >> ${extract}`
-    .parse`${extract} >> ${[orders, customers]}`
+export const warehouseEtl = dag("warehouse-etl", {
+    description: "Normalize and load the landed warehouse export.",
+}).parse`${cooldown} >> ${extract}`.parse`${extract} >> ${[orders, customers]}`
     .parse`${[orders, customers]} >> ${reconcile}`
     .parse`${reconcile} >> ${load}`;
