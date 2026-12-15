@@ -88,20 +88,6 @@ export interface RunState {
     readonly nodes: Map<string, WorkflowNodeRow>;
     readonly prepared: Prepared;
     readonly activeLabels: Set<string>;
-    /**
-     * Log lines written by the node currently executing.
-     *
-     * `NodeContext.log` is synchronous, so it appends here; the executor flushes
-     * the queue into `workflow_events` around the node's terminal event.
-     */
-    readonly pendingLogs: PendingLog[];
-}
-
-export interface PendingLog {
-    readonly attempt: number;
-    readonly data?: Record<string, unknown>;
-    readonly message: string;
-    readonly nodeKey: string;
 }
 
 export type Decision =

@@ -102,24 +102,33 @@ export const recordAttempt = async (
 };
 
 /**
- * Write the node's queued log lines, oldest first.
+ * Persist one event and publish it synchronously.
  *
- * Called with the attempt the lines belong to, so a retry's logs never mix with
- * the previous attempt's.
+ * `NodeContext.log` is synchronous, so a node's log line is written and
+ * broadcast at the moment it is logged rather than at node settlement. The
+ * durable-sqlite driver is a sync API underneath, so `.get()` returns the row
+ * immediately.
  */
-export const flushLogs = async (state: RunState): Promise<void> => {
-    const pending = state.pendingLogs.splice(0);
+export const addEventSync = (
+    state: RunState,
+    type: WorkflowEventType,
+    node?: { readonly key: string; readonly attempt: number },
+    data?: Record<string, unknown>
+): void => {
+    const row = state.db
+        .insert(schema.workflowEvents)
+        .values({
+            attempt: node?.attempt,
+            createdAt: new Date(state.hooks.now()),
+            data,
+            nodeKey: node?.key,
+            type,
+        })
+        .returning()
+        .get();
 
-    for (const entry of pending) {
-        // oxlint-disable-next-line eslint/no-await-in-loop -- ordered writes.
-        await addEvent(
-            state,
-            workflowConstants.ENUM_EVENT_TYPE.NodeLog,
-            { attempt: entry.attempt, key: entry.nodeKey },
-            entry.data === undefined
-                ? { message: entry.message }
-                : { ...entry.data, message: entry.message }
-        );
+    if (row !== undefined) {
+        state.hooks.publish(row);
     }
 };
 

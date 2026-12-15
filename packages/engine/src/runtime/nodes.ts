@@ -9,9 +9,9 @@ import {
 import { NODE_ROLES } from "./policy.ts";
 import {
     addEvent,
+    addEventSync,
     applySelection,
     failNode,
-    flushLogs,
     patchNode,
     recordAttempt,
     succeedNode,
@@ -36,9 +36,10 @@ type ExecutionRole =
 /**
  * Build the context one implementation call receives.
  *
- * `log` is synchronous for the caller: it buffers the line, and the executor
- * flushes buffered lines to `workflow_events` once the node settles. Writing
- * inline would turn every log line into a storage round trip inside user code.
+ * `log` writes and broadcasts the `node-log` event synchronously, so a
+ * subscriber sees each line while the node is still running. The durable-sqlite
+ * write is synchronous beneath the Drizzle call, so no await is needed and the
+ * `NodeLog` signature stays synchronous.
  */
 const nodeContext = (
     state: RunState,
@@ -47,12 +48,12 @@ const nodeContext = (
 ): NodeContext<string> => ({
     key,
     log: (message, data) => {
-        state.pendingLogs.push({
-            attempt,
-            data,
-            message,
-            nodeKey: key,
-        });
+        addEventSync(
+            state,
+            workflowConstants.ENUM_EVENT_TYPE.NodeLog,
+            { attempt, key },
+            data === undefined ? { message } : { ...data, message }
+        );
     },
 });
 
@@ -108,11 +109,6 @@ const executeImplementation = async (
                 nodeContext(state, node.key, attempt)
             );
 
-            // Logs are written before the terminal event, so a subscriber sees
-            // a task's output last, as it happened.
-            // oxlint-disable-next-line eslint/no-await-in-loop
-            await flushLogs(state);
-
             if (mode === workflowConstants.ENUM_NODE_ROLE.Router) {
                 // oxlint-disable-next-line eslint/no-await-in-loop
                 await applySelection(state, node, selectionOf(node.key, value));
@@ -124,9 +120,6 @@ const executeImplementation = async (
             return;
         } catch (error) {
             const message = errorMessage(error);
-
-            // oxlint-disable-next-line eslint/no-await-in-loop
-            await flushLogs(state);
 
             // oxlint-disable-next-line eslint/no-await-in-loop
             await state.db
@@ -207,6 +200,11 @@ const waitDelay = async (
     );
     await addEvent(
         state,
+        workflowConstants.ENUM_EVENT_TYPE.NodeStarted,
+        attemptNode
+    );
+    await addEvent(
+        state,
         workflowConstants.ENUM_EVENT_TYPE.NodeWaiting,
         attemptNode,
         { durationMs, wakeAt: wakeAt.getTime() }
@@ -247,6 +245,10 @@ const waitSensor = async (
             workflowConstants.ENUM_NODE_STATUS.Running,
             { startedAt }
         );
+        await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeStarted, {
+            ...node,
+            attempt: 1,
+        });
     }
 
     const active = { ...node, attempt: Math.max(1, node.attempt) };
@@ -255,8 +257,6 @@ const waitSensor = async (
         const observed = await implementation.run(
             nodeContext(state, node.key, active.attempt)
         );
-
-        await flushLogs(state);
 
         if (observed === true) {
             await succeedNode(state, active, observed);
@@ -287,8 +287,6 @@ const waitSensor = async (
         const message = errorMessage(error);
         const failedAttempt = active.attempt;
         const exhausted = node.retries < 0 || failedAttempt >= node.retries + 1;
-
-        await flushLogs(state);
 
         await state.db
             .update(schema.workflowAttempts)
@@ -334,6 +332,10 @@ const waitSensor = async (
             workflowConstants.ENUM_NODE_STATUS.Running,
             { startedAt: new Date(state.hooks.now()) }
         );
+        await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeStarted, {
+            ...node,
+            attempt: nextAttempt,
+        });
     }
 };
 
@@ -403,6 +405,10 @@ const waitTrigger = async (
             workflowConstants.ENUM_NODE_STATUS.Running,
             { startedAt }
         );
+        await addEvent(state, workflowConstants.ENUM_EVENT_TYPE.NodeStarted, {
+            ...node,
+            attempt: 1,
+        });
         await addEvent(
             state,
             workflowConstants.ENUM_EVENT_TYPE.NodeWaiting,

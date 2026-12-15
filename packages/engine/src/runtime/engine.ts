@@ -234,7 +234,6 @@ const loadState = async (
         hooks,
         implementations,
         nodes,
-        pendingLogs: [],
         prepared: prepareGraph(spec),
         run,
     };
@@ -320,7 +319,7 @@ export async function startWorkflow(options: {
 
     // Materialization is a single transaction: a crash between the run, node,
     // edge, and event inserts must never leave a partial snapshot to settle.
-    options.db.transaction((tx) => {
+    const startedEvent = options.db.transaction((tx) => {
         tx.insert(schema.workflowRuns)
             .values({
                 dagKey: options.dagKey,
@@ -365,13 +364,19 @@ export async function startWorkflow(options: {
                 .run();
         }
 
-        tx.insert(schema.workflowEvents)
+        return tx
+            .insert(schema.workflowEvents)
             .values({
                 createdAt: startedAt,
                 type: workflowConstants.ENUM_EVENT_TYPE.RunStarted,
             })
-            .run();
+            .returning()
+            .get();
     });
+
+    if (startedEvent !== undefined) {
+        options.hooks.publish(startedEvent);
+    }
 
     const snapshot = await getSnapshot(options.db);
 

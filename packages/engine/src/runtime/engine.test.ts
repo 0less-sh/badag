@@ -9,7 +9,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { schema } from "../db/orchestrator/index.ts";
 import { advanceWorkflow, getSnapshot, startWorkflow } from "./engine.ts";
-import type { WorkflowDatabase, WorkflowHooks } from "./types.ts";
+import type {
+    WorkflowDatabase,
+    WorkflowEventRow,
+    WorkflowHooks,
+} from "./types.ts";
 
 const MIGRATION = readFileSync(
     new URL(
@@ -84,7 +88,7 @@ function createDatabase(): WorkflowDatabase {
 }
 
 function createHooks() {
-    const published: unknown[] = [];
+    const published: WorkflowEventRow[] = [];
 
     const finished: {
         runId: number;
@@ -309,6 +313,86 @@ describe("workflow runtime", () => {
                 runId: 1,
                 status: "succeeded",
             },
+        ]);
+    });
+
+    it("publishes a ctx.log line before the task settles", async () => {
+        const db = createDatabase();
+        const { hooks, published } = createHooks();
+        const spec = specOf("log", [{ key: "extract", type: "task" }]);
+
+        await startWorkflow({
+            dagKey: spec.key,
+            db,
+            hooks,
+            input: null,
+            revision: spec.revision,
+            runId: 1,
+            spec,
+        });
+
+        let atLog: string[] = [];
+
+        const implementations = new Map([
+            [
+                "extract",
+                {
+                    run: ({ log }: { log: (message: string) => void }) => {
+                        log("pulled vendor prices");
+
+                        // Inside the running task, before it returns.
+                        atLog = published.map((event) => event.type);
+
+                        return "ok";
+                    },
+                },
+            ],
+        ]);
+
+        // SAFETY: the erased implementation map only needs `run`.
+        await advanceWorkflow(db, implementations as never, hooks);
+
+        expect(atLog).toContain("node-log");
+        expect(atLog).not.toContain("node-succeeded");
+
+        expect(published.map((event) => event.type)).toStrictEqual([
+            "run-started",
+            "node-started",
+            "node-log",
+            "node-succeeded",
+            "run-succeeded",
+        ]);
+    });
+
+    it("emits node-started for waiter nodes before node-waiting", async () => {
+        const db = createDatabase();
+        const { hooks, published } = createHooks();
+
+        const spec = specOf("wait", [
+            {
+                config: { durationMs: 1000, role: "waiter" },
+                key: "pause",
+                type: "delay",
+            },
+        ]);
+
+        await startWorkflow({
+            dagKey: spec.key,
+            db,
+            hooks,
+            input: null,
+            revision: spec.revision,
+            runId: 1,
+            spec,
+        });
+
+        // SAFETY: the erased implementation map only needs `run`.
+        await advanceWorkflow(db, new Map() as never, hooks);
+
+        expect(published.map((event) => event.type)).toStrictEqual([
+            "run-started",
+            "node-started",
+            "node-waiting",
         ]);
     });
 

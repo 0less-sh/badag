@@ -29,9 +29,10 @@ export type NodeProducedOf<Schema> = [
 /**
  * Write one line to the run's event stream.
  *
- * Synchronous: a node logs while it computes, and the runtime flushes queued
- * lines before the node's terminal event. `data` is merged into the event
- * payload, and its `message` key cannot override the first argument.
+ * Synchronous: a node logs while it computes and the runtime writes and
+ * publishes the line immediately, so it streams before the node settles.
+ * `data` is merged into the event payload, and its `message` key cannot
+ * override the first argument.
  */
 export type NodeLog = (
     message: string,

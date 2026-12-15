@@ -149,7 +149,7 @@ REST responses use JSON with ISO date strings. Path parameters are coerced to th
 - Sockets are hibernatable and tagged, so an idle run costs no memory while subscribers stay connected. A failed send closes that socket; the client reconnects.
 - A `delay`, `sensor` wait, or child-trigger wait emits nothing between `node-waiting` and its wake-up, so a quiet socket is not a stalled run.
 
-`ctx.log(message, data?)` is available to every node implementation and writes one `node-log` event. Lines are buffered while the node runs and flushed before its terminal event, so the stream shows a task's output last. A `message` key in `data` cannot override the first argument.
+`ctx.log(message, data?)` is available to every node implementation and writes and broadcasts one `node-log` event at the moment it is called, so lines stream while a long task is still running. A `message` key in `data` cannot override the first argument.
 
 ## Build
 
