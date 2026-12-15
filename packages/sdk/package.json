@@ -29,13 +29,11 @@
         "dev": "vp pack --watch",
         "test": "vp test run",
         "typecheck": "tsrs --noEmit --fast",
-        "release": "bumpp",
         "prepublishOnly": "pnpm run build"
     },
     "devDependencies": {
         "@badag/core": "workspace:*",
         "@standard-schema/spec": "^1.1.0",
-        "bumpp": "^12.3.0",
         "tsrs": "^7.1.0-rc.3"
     },
     "inlinedDependencies": {

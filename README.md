@@ -131,3 +131,18 @@ The SDK has one authoring layer: the `dag(key, meta)` builder, with presets and 
 ## Status
 
 Pre-release (`0.0.0`). `@badag/sdk` and `@badag/engine` are publishable; `@badag/core` is private and bundled. Badag ships one dialect, inside the SDK. The SDK authors, builds, and registers DAGs; execution lives in the headless engine behind an oRPC contract.
+
+## Releasing
+
+Publishing uses [Changesets](https://changesets.dev). `@badag/sdk` and `@badag/engine` are versioned and published; `@badag/core` and `examples/*` are private and never versioned.
+
+1. Run `pnpm exec changeset` in the branch that changes a package and commit the generated `.changeset/*.md` file.
+2. On `main`, `.github/workflows/release.yml` opens or updates a **Version Packages** PR with the bumps and `CHANGELOG.md` entries.
+3. Merge that PR to release: the workflow publishes any version missing from the registry, pushes the package tags, and creates GitHub releases.
+
+Publishing requires either:
+
+- **Trusted publishing (recommended).** On npmjs.com, add a GitHub Actions trusted publisher to each package for repository `get-badag/badag` and workflow `release.yml`, with **`npm publish` allowed** (not just stage). No secret is needed; npm attaches provenance automatically.
+- **`NPM_TOKEN`.** Add a granular npm access token with **Bypass 2FA** enabled as a repository secret. GitHub Actions cannot answer a one-time password, and npm removes direct publishing with bypass-2FA tokens in January 2027.
+
+Without authentication the workflow still opens Version Packages PRs; merging one neither publishes nor fails, and the release resumes once authentication is available.
