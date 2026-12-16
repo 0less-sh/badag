@@ -27,37 +27,24 @@ The standalone dev server runs on `http://localhost:5174` and proxies `/api` (in
 pnpm --filter @badag/dashboard build
 ```
 
-Builds the SPA into `dist/app` and the host plugin into `dist/plugin`.
+Builds the SPA into `dist/app`.
 
 ## Host integration
 
-Add the dashboard to the host package and put the plugin before the Cloudflare Vite plugin:
+Serve and emit the built dashboard from a host Worker with [`@badag/vite-plugin`](../vite-plugin/README.md):
 
 ```ts
-import { badagDashboard } from "@badag/dashboard/vite";
 // vite.config.ts
+import { badag } from "@badag/vite-plugin";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-    plugins: [badagDashboard(), cloudflare()],
+    plugins: [badag(), cloudflare()],
 });
 ```
 
-Declare static assets routing in the host config so `/api/*` reaches the Worker and client routes fall back to the SPA shell:
-
-```ts
-// cloudflare.config.ts
-worker: {
-    ...badagWorker({ entrypoint, mode, name: "my-worker" }),
-    assets: {
-        notFoundHandling: "single-page-application",
-        runWorkerFirst: ["/api/*"],
-    },
-},
-```
-
-The plugin only takes ownership of the client build when the host has no `index.html` or configured client input. Build the dashboard before the host `dev` or `build`; the workspace dependency order from `pnpm run build` does this automatically, and the playground's `dev` script builds it first.
+`@badag/vite-plugin` depends on this package and defaults to its `dist/app` build. Build the dashboard before the host `dev` or `build`; the workspace dependency order from `pnpm run build` does this automatically, and the playground's `dev` script builds it first.
 
 ## Routes
 

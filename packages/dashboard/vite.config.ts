@@ -23,13 +23,6 @@ export default defineConfig({
         },
     },
 
-    pack: {
-        entry: { vite: "./plugin/vite.ts" },
-        outDir: "dist/plugin",
-        dts: false,
-        platform: "node",
-    },
-
     test: {
         include: ["src/**/*.test.ts"],
     },

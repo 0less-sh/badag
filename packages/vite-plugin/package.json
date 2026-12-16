@@ -1,0 +1,46 @@
+{
+    "name": "@badag/vite-plugin",
+    "version": "0.0.0",
+    "description": "Vite plugin for Badag: serves and emits the prebuilt dashboard in a host Worker.",
+    "homepage": "https://github.com/get-badag/badag/tree/main/packages/vite-plugin#readme",
+    "bugs": {
+        "url": "https://github.com/get-badag/badag/issues"
+    },
+    "license": "MIT",
+    "author": "Rayhan Hamada <rayhanhamada1999@gmail.com>",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/get-badag/badag.git",
+        "directory": "packages/vite-plugin"
+    },
+    "files": [
+        "dist"
+    ],
+    "type": "module",
+    "types": "./dist/index.d.mts",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.mts",
+            "import": "./dist/index.mjs"
+        },
+        "./package.json": "./package.json"
+    },
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "vp pack",
+        "dev": "vp pack --watch",
+        "typecheck": "tsrs --noEmit --fast",
+        "prepack": "pnpm run build"
+    },
+    "dependencies": {
+        "@badag/dashboard": "workspace:*"
+    },
+    "devDependencies": {
+        "@types/node": "^22.10.2",
+        "tsrs": "^7.1.0-rc.5",
+        "vite": "catalog:",
+        "vite-plus": "catalog:"
+    }
+}

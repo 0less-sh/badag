@@ -14,22 +14,17 @@
         "directory": "packages/dashboard"
     },
     "files": [
-        "dist",
-        "plugin/vite.d.ts"
+        "dist"
     ],
     "type": "module",
     "exports": {
-        "./vite": {
-            "types": "./plugin/vite.d.ts",
-            "import": "./dist/plugin/vite.mjs"
-        },
         "./package.json": "./package.json"
     },
     "publishConfig": {
         "access": "public"
     },
     "scripts": {
-        "build": "vp build && vp pack",
+        "build": "vp build",
         "dev": "vp dev",
         "preview": "vp preview",
         "test": "vp test run",
@@ -54,7 +49,7 @@
         "@types/react-dom": "^19.2.0",
         "@vitejs/plugin-react": "^6.3.1",
         "tailwindcss": "^4.3.5",
-        "tsrs": "^7.1.0-rc.3",
+        "tsrs": "^7.1.0-rc.5",
         "vite": "catalog:",
         "vite-plus": "catalog:"
     }

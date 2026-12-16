@@ -10,15 +10,15 @@ catalog:
 
 minimumReleaseAgeExclude:
     - "@cffn/cffn@0.2.2 || 0.3.0 || 0.4.0"
-    - "@tsrs/darwin-arm64@7.1.0-rc.3"
-    - "@tsrs/darwin-x64@7.1.0-rc.3"
-    - "@tsrs/linux-arm64-gnu@7.1.0-rc.3"
-    - "@tsrs/linux-arm64-musl@7.1.0-rc.3"
-    - "@tsrs/linux-x64-gnu@7.1.0-rc.3"
-    - "@tsrs/linux-x64-musl@7.1.0-rc.3"
-    - "@tsrs/win32-arm64@7.1.0-rc.3"
-    - "@tsrs/win32-x64@7.1.0-rc.3"
-    - tsrs@7.1.0-rc.3
+    - "@tsrs/darwin-arm64@7.1.0-rc.3 || 7.1.0-rc.5"
+    - "@tsrs/darwin-x64@7.1.0-rc.3 || 7.1.0-rc.5"
+    - "@tsrs/linux-arm64-gnu@7.1.0-rc.3 || 7.1.0-rc.5"
+    - "@tsrs/linux-arm64-musl@7.1.0-rc.3 || 7.1.0-rc.5"
+    - "@tsrs/linux-x64-gnu@7.1.0-rc.3 || 7.1.0-rc.5"
+    - "@tsrs/linux-x64-musl@7.1.0-rc.3 || 7.1.0-rc.5"
+    - "@tsrs/win32-arm64@7.1.0-rc.3 || 7.1.0-rc.5"
+    - "@tsrs/win32-x64@7.1.0-rc.3 || 7.1.0-rc.5"
+    - tsrs@7.1.0-rc.3 || 7.1.0-rc.5
 
 allowBuilds:
     cbor-extract: true
