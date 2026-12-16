@@ -1,4 +1,4 @@
-import type { DagRunRecord } from "@badag/engine/contract";
+import type { DagRunRecord } from "@badag/runtime/contract";
 import { Link } from "@tanstack/react-router";
 import {
     createColumnHelper,

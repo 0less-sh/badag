@@ -2,8 +2,8 @@ import type {
     WorkflowEvent,
     WorkflowNode,
     WorkflowRun,
-} from "@badag/engine/contract";
-import type { StreamSnapshot } from "@badag/engine/stream/protocol";
+} from "@badag/runtime/contract";
+import type { StreamSnapshot } from "@badag/runtime/stream/protocol";
 
 import type { RunStreamEvent } from "./use-run-stream.ts";
 

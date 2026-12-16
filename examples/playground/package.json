@@ -3,17 +3,17 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "pnpm --filter @badag/dashboard --filter @badag/vite-plugin build && cf dev",
+        "dev": "pnpm --filter @badag/dashboard --filter @badag/vite build && cf dev",
         "build": "cf build",
         "deploy": "cf deploy",
         "check": "vp check",
-        "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../../packages/engine/src/db/main/migrations",
+        "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../../packages/runtime/src/db/main/migrations",
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
-        "@badag/engine": "workspace:*",
+        "@badag/runtime": "workspace:*",
         "@badag/sdk": "workspace:*",
-        "@badag/vite-plugin": "workspace:*",
+        "@badag/vite": "workspace:*",
         "arktype": "^3.0.4"
     },
     "devDependencies": {

@@ -1,4 +1,4 @@
-import type { EngineClient } from "@badag/engine/contract";
+import type { EngineClient } from "@badag/runtime/contract";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";

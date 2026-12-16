@@ -1,5 +1,5 @@
-import type { WorkflowSnapshot } from "@badag/engine/contract";
-import type { StreamSnapshot } from "@badag/engine/stream/protocol";
+import type { WorkflowSnapshot } from "@badag/runtime/contract";
+import type { StreamSnapshot } from "@badag/runtime/stream/protocol";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";

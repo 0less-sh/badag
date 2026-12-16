@@ -1,7 +1,7 @@
 import type {
     RunStreamMessage,
     StreamSnapshot,
-} from "@badag/engine/stream/protocol";
+} from "@badag/runtime/stream/protocol";
 import { useEffect, useRef, useState } from "react";
 
 export type RunStreamEvent = Extract<

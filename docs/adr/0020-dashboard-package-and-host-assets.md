@@ -4,13 +4,13 @@
 
 ## Context
 
-`@badag/engine` is headless: it supplies the Worker handler, Durable Object
+`@badag/runtime` is headless: it supplies the Worker handler, Durable Object
 exports, D1 access, and an oRPC/REST contract under `/api`. The dashboard was
 removed when the engine went headless, and the starter Worker now owns its
 static assets.
 
 A dashboard should ship again without putting browser code, UI build tooling,
-or framework dependencies into `@badag/engine`. It needs no server-rendered
+or framework dependencies into `@badag/runtime`. It needs no server-rendered
 data: everything it shows is already available through the contract and the run
 event WebSocket.
 
@@ -21,10 +21,10 @@ event WebSocket.
   through `@orpc/tanstack-query` for server state, TanStack Table for the runs
   and nodes tables, and `@xyflow/react` for the DAG view.
 - Keep the data path typed and thin: the oRPC RPC client comes from
-  `@badag/engine/contract`, the run event stream stays on the existing WebSocket
+  `@badag/runtime/contract`, the run event stream stays on the existing WebSocket
   protocol, and no dashboard-specific server endpoint is added.
 - Do not add UI entries, dependencies, assets bindings, or build steps to
-  `@badag/engine`.
+  `@badag/runtime`.
 - Export a host Vite plugin `@badag/dashboard/vite`. It serves the prebuilt
   `dist/app` files at the host root in dev, emits them into the client
   environment's asset output during build, and leaves `/api/*` and Vite
@@ -54,7 +54,7 @@ event WebSocket.
 
 ## Considered options
 
-- **Embed UI source or assets in `@badag/engine`.** Rejected: clutters a
+- **Embed UI source or assets in `@badag/runtime`.** Rejected: clutters a
   backend package, couples releases, and makes API-only hosts pay for UI
   dependencies and build complexity.
 - **SSR framework inside the Worker.** Rejected in ADR 0019 and again here:

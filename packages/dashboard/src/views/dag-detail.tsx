@@ -1,4 +1,4 @@
-import type { DagDetail } from "@badag/engine/contract";
+import type { DagDetail } from "@badag/runtime/contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 

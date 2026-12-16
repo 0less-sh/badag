@@ -30,7 +30,7 @@ export const workflowNamespace = (host: {
 
     if (namespace === undefined) {
         throw new Error(
-            'WorkflowOrchestrator is not exported. Add `export * from "@badag/engine/exports"` to the Worker entrypoint and declare it in the Worker config.'
+            'WorkflowOrchestrator is not exported. Add `export * from "@badag/runtime/exports"` to the Worker entrypoint and declare it in the Worker config.'
         );
     }
 

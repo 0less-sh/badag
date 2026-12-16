@@ -129,7 +129,7 @@ Type exports also cover the preset option and config types.
 
 ## Scope
 
-The SDK authors and builds DAGs. It does not execute them or persist state; Durable Object orchestration and storage live in `@badag/engine`.
+The SDK authors and builds DAGs. It does not execute them or persist state; Durable Object orchestration and storage live in `@badag/runtime`.
 
 ## Development
 

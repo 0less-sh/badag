@@ -21,7 +21,7 @@ export interface EngineOptions {
  * Compile the host's DAG registry, prove it can run, install it for the
  * statically exported Durable Objects, and return the Worker handler.
  */
-export function engine({ dags }: EngineOptions): EngineHandler {
+export function runtime({ dags }: EngineOptions): EngineHandler {
     const registry = compileDags(dags);
 
     validateRegistry(registry);

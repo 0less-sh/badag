@@ -1,4 +1,4 @@
-# Dashboard host Vite plugin ships as `@badag/vite-plugin`
+# Dashboard host Vite plugin ships as `@badag/vite`
 
 **Status**: Accepted. Distribution updated by [ADR 0022](0022-private-dashboard-bundled-assets.md). Supersedes the plugin-export decision in [ADR 0020](0020-dashboard-package-and-host-assets.md).
 
@@ -8,13 +8,13 @@ ADR 0020 put the host Vite plugin on `@badag/dashboard/vite`. That couples a hos
 
 ## Decision
 
-- Move the host Vite plugin to its own public package, `@badag/vite-plugin`.
-- Export `badag` from `@badag/vite-plugin`.
+- Move the host Vite plugin to its own public package, `@badag/vite`.
+- Export `badag` from `@badag/vite`.
 - `@badag/dashboard` owns only the SPA and its `dist/app` build; it no longer exports the plugin.
-- `@badag/vite-plugin` depends on `@badag/dashboard` and resolves the default assets from that package's `dist/app`. The `directory` option still overrides the location.
+- `@badag/vite` depends on `@badag/dashboard` and resolves the default assets from that package's `dist/app`. The `directory` option still overrides the location.
 
 ## Consequences
 
-- Hosts import the plugin from `@badag/vite-plugin`; the dashboard package is installed transitively.
+- Hosts import the plugin from `@badag/vite`; the dashboard package is installed transitively.
 - Building the host requires both the dashboard SPA build and the plugin build; workspace dependency order and the playground `dev` script handle that.
 - Plugin and dashboard releases remain coordinated through the workspace dependency.
