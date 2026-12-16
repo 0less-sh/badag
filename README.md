@@ -141,10 +141,3 @@ Publishing uses [Changesets](https://changesets.dev). `@badag/sdk`, `@badag/engi
 1. Run `pnpm exec changeset` in the branch that changes a package and commit the generated `.changeset/*.md` file.
 2. On `main`, `.github/workflows/release.yml` opens or updates a **Version Packages** PR with the bumps and `CHANGELOG.md` entries.
 3. Merge that PR to release: the workflow publishes any version missing from the registry, pushes the package tags, and creates GitHub releases.
-
-Publishing requires either:
-
-- **Trusted publishing (recommended).** On npmjs.com, add a GitHub Actions trusted publisher to each package for repository `get-badag/badag` and workflow `release.yml`, with **`npm publish` allowed** (not just stage). No secret is needed; npm attaches provenance automatically.
-- **`NPM_TOKEN`.** Add a granular npm access token with **Bypass 2FA** enabled as a repository secret. GitHub Actions cannot answer a one-time password, and npm removes direct publishing with bypass-2FA tokens in January 2027.
-
-Without authentication the workflow still opens Version Packages PRs; merging one neither publishes nor fails, and the release resumes once authentication is available.
