@@ -1,6 +1,6 @@
 # Dashboard host Vite plugin ships as `@badag/vite-plugin`
 
-**Status**: Accepted. Supersedes the plugin-export decision in [ADR 0020](0020-dashboard-package-and-host-assets.md).
+**Status**: Accepted. Distribution updated by [ADR 0022](0022-private-dashboard-bundled-assets.md). Supersedes the plugin-export decision in [ADR 0020](0020-dashboard-package-and-host-assets.md).
 
 ## Context
 

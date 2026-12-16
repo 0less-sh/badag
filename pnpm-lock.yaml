@@ -386,11 +386,10 @@ importers:
         version: 7.1.0-rc.5
 
   packages/vite-plugin:
-    dependencies:
+    devDependencies:
       '@badag/dashboard':
         specifier: workspace:*
         version: link:../dashboard
-    devDependencies:
       '@types/node':
         specifier: ^22.10.2
         version: 22.20.8

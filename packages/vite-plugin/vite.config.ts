@@ -28,5 +28,8 @@ export default defineConfig({
             tsgo: { path: tsrsPath },
         },
         platform: "node",
+        // Bundle the dashboard build into this package so the dashboard can
+        // stay private while hosts install only `@badag/vite-plugin`.
+        copy: ["../dashboard/dist/app"],
     },
 });

@@ -1,6 +1,6 @@
 # @badag/vite-plugin
 
-Host Vite plugin for the optional Badag dashboard. It serves the prebuilt `@badag/dashboard` SPA at the host root in dev and emits its files into the host's client asset output on build.
+Host Vite plugin for the optional Badag dashboard. It bundles the prebuilt dashboard SPA, serves it at the host root in dev, and emits its files into the host's client asset output on build.
 
 ## Install
 
@@ -47,7 +47,7 @@ worker: {
 
 ```ts
 interface BadagDashboardOptions {
-    /** Directory containing the built dashboard. Defaults to `@badag/dashboard`'s `dist/app`. */
+    /** Directory containing the built dashboard. Defaults to the dashboard assets bundled with this package. */
     readonly directory?: string;
 }
 ```

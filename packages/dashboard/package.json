@@ -1,6 +1,7 @@
 {
     "name": "@badag/dashboard",
     "version": "0.0.0",
+    "private": true,
     "description": "React dashboard for Badag: DAG catalog, run history, live run details, and graph view.",
     "homepage": "https://github.com/get-badag/badag/tree/main/packages/dashboard#readme",
     "bugs": {
@@ -13,23 +14,16 @@
         "url": "git+https://github.com/get-badag/badag.git",
         "directory": "packages/dashboard"
     },
-    "files": [
-        "dist"
-    ],
     "type": "module",
     "exports": {
         "./package.json": "./package.json"
-    },
-    "publishConfig": {
-        "access": "public"
     },
     "scripts": {
         "build": "vp build",
         "dev": "vp dev",
         "preview": "vp preview",
         "test": "vp test run",
-        "typecheck": "tsrs --noEmit --fast",
-        "prepublishOnly": "pnpm run build"
+        "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
         "@orpc/client": "2.0.0-beta.55",

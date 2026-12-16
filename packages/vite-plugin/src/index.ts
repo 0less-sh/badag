@@ -5,17 +5,11 @@ import {
     readdirSync,
     statSync,
 } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 
 import type { Plugin } from "vite";
 
-const require = createRequire(import.meta.url);
-
-const DASHBOARD_APP_DIR = path.join(
-    path.dirname(require.resolve("@badag/dashboard/package.json")),
-    "dist/app"
-);
+const DASHBOARD_APP_DIR = path.join(import.meta.dirname, "app");
 
 const VIRTUAL_ENTRY = "virtual:badag-dashboard-entry";
 const RESOLVED_VIRTUAL_ENTRY = `\0${VIRTUAL_ENTRY}`;
@@ -54,7 +48,7 @@ const walk = (directory: string, prefix = ""): string[] => {
 };
 
 export interface BadagDashboardOptions {
-    /** Directory containing the built dashboard. Defaults to `@badag/dashboard`'s `dist/app`. */
+    /** Directory containing the built dashboard. Defaults to the dashboard assets bundled with this package. */
     readonly directory?: string;
 }
 

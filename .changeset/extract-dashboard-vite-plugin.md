@@ -1,5 +1,4 @@
 ---
-"@badag/dashboard": minor
 "@badag/vite-plugin": minor
 ---
 

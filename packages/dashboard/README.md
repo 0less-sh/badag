@@ -44,7 +44,7 @@ export default defineConfig({
 });
 ```
 
-`@badag/vite-plugin` depends on this package and defaults to its `dist/app` build. Build the dashboard before the host `dev` or `build`; the workspace dependency order from `pnpm run build` does this automatically, and the playground's `dev` script builds it first.
+`@badag/vite-plugin` bundles this package's `dist/app` build into its published package and defaults to those assets. Build the dashboard before the host `dev` or `build`; the workspace dependency order from `pnpm run build` does this automatically, and the playground's `dev` script builds it first.
 
 ## Routes
 
