@@ -20,6 +20,10 @@ Vite+ (`vp`) is the unified toolchain. Built-ins run in the current package (`vp
 
 Drive Cloudflare through the `cf` CLI. A project with a Wrangler configuration file (`wrangler.jsonc`, `wrangler.json`, `wrangler.toml`) uses `wrangler` instead.
 
+## Releasing
+
+Publishing uses npm trusted publishing. On npmjs.com, add a GitHub Actions trusted publisher to each publishable package for repository `get-badag/badag` and workflow `release.yml`, with **`npm publish` allowed** (not just stage). The workflow exchanges the GitHub Actions OIDC token for a short-lived publish credential — no repository secret is needed — and npm attaches provenance automatically. Version Packages PRs still open without npm configuration; publishing a package fails until its trusted publisher is configured.
+
 ---
 
 # Ultracite Code Standards
