@@ -12,7 +12,7 @@ src/
     daily-pricing.ts
     ...
 cloudflare.config.ts  # badagWorker(): D1 + DO export, static assets routing
-vite.config.ts        # badagDashboard() + cloudflare()
+vite.config.ts        # badag() + cloudflare()
 ```
 
 `src/index.ts` is intentionally the only runtime code in this package:
@@ -37,7 +37,7 @@ pnpm run dev
 
 `db:migrate` applies the main D1 schema to the fixed local zero-UUID database. The Durable Object SQLite migrations run inside each run's DO.
 
-`pnpm run dev` builds `@badag/dashboard` and starts `cf dev`. Open <http://localhost:5173> for the dashboard; the API stays under `/api` (oRPC for typed clients, REST/OpenAPI for everything else) and `/api/*` runs the Worker before static assets are matched. Client routes outside `/api` fall back to the dashboard's `index.html`.
+`pnpm run dev` builds `@badag/dashboard` and `@badag/vite-plugin` and starts `cf dev`. Open <http://localhost:5173> for the dashboard; the API stays under `/api` (oRPC for typed clients, REST/OpenAPI for everything else) and `/api/*` runs the Worker before static assets are matched. Client routes outside `/api` fall back to the dashboard's `index.html`.
 
 To iterate on the dashboard with its own Vite HMR server instead, run the host with `cf dev` and in another terminal run `pnpm --filter @badag/dashboard dev` (port 5174, proxying `/api` to port 5173).
 
@@ -91,7 +91,7 @@ The DAG set is fixed at compile time. A DAG's implementations are JavaScript in 
 - `MAIN_DB`: auto-provisioned in production; fixed zero-UUID id locally.
 - `WorkflowOrchestrator`: the SQLite Durable Object export.
 
-The playground config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badagDashboard()` from `@badag/dashboard/vite` emits the prebuilt dashboard into the client asset output on build and serves it with SPA fallback in dev.
+The playground config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite-plugin` emits the prebuilt `@badag/dashboard` assets into the client asset output on build and serves them with SPA fallback in dev.
 
 Do not share modules between `cloudflare.config.ts` and the Worker runtime. The Cloudflare Vite plugin adds every module imported by the config file to `server.fs.deny`; a runtime module imported by both fails to load in dev. The engine keeps its config constants local to `src/config.ts` for this reason.
 

@@ -5,11 +5,17 @@ import {
     readdirSync,
     statSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import type { Plugin } from "vite";
 
-const DASHBOARD_APP_DIR = path.resolve(import.meta.dirname, "../app");
+const require = createRequire(import.meta.url);
+
+const DASHBOARD_APP_DIR = path.join(
+    path.dirname(require.resolve("@badag/dashboard/package.json")),
+    "dist/app"
+);
 
 const VIRTUAL_ENTRY = "virtual:badag-dashboard-entry";
 const RESOLVED_VIRTUAL_ENTRY = `\0${VIRTUAL_ENTRY}`;
@@ -48,7 +54,7 @@ const walk = (directory: string, prefix = ""): string[] => {
 };
 
 export interface BadagDashboardOptions {
-    /** Directory containing the built dashboard. Defaults to this package's `dist/app`. */
+    /** Directory containing the built dashboard. Defaults to `@badag/dashboard`'s `dist/app`. */
     readonly directory?: string;
 }
 
@@ -75,7 +81,7 @@ const servesDashboardPath = (pathname: string): boolean => {
  * Build: emits the dashboard files into the client environment's asset output,
  * so the host's static assets routing serves them.
  */
-export function badagDashboard(options: BadagDashboardOptions = {}): Plugin {
+export function badag(options: BadagDashboardOptions = {}): Plugin {
     const directory =
         options.directory === undefined
             ? DASHBOARD_APP_DIR
@@ -224,5 +230,3 @@ export function badagDashboard(options: BadagDashboardOptions = {}): Plugin {
         },
     };
 }
-
-export type { BadagDashboardOptions as BadagDashboardPluginOptions };
