@@ -339,8 +339,8 @@ importers:
         specifier: workspace:*
         version: link:../sdk
       '@cffn/cffn':
-        specifier: ^0.4.0
-        version: 0.4.0
+        specifier: ^0.4.1
+        version: 0.4.1
       '@orpc/arktype':
         specifier: 2.0.0-beta.55
         version: 2.0.0-beta.55(@ark/schema@0.56.9)(arktype@3.0.6)
@@ -454,8 +454,8 @@ packages:
   '@blazediff/core@1.10.0':
     resolution: {integrity: sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ==}
 
-  '@cffn/cffn@0.4.0':
-    resolution: {integrity: sha512-NxunVtrqbrvWtgEkRHlNN3GYNuCZN/1UShtOolmIB+R5n1jTyw8uOCIs0xJfV3e5dwsc7Y7Anj+3GpaWIwI+Hg==}
+  '@cffn/cffn@0.4.1':
+    resolution: {integrity: sha512-qC5VJ5xClSRH3qx8MXvRtfGHDo1jCw8dKSsa57251SpCEKooLyvz9IgN8qWFn12nAtDkhFsafHaibPd4YHVBBA==}
     peerDependencies:
       '@cloudflare/dynamic-workflows': ^0.1.1
     peerDependenciesMeta:
@@ -3383,7 +3383,7 @@ snapshots:
 
   '@blazediff/core@1.10.0': {}
 
-  '@cffn/cffn@0.4.0': {}
+  '@cffn/cffn@0.4.1': {}
 
   '@changesets/apply-release-plan@8.2.0':
     dependencies:

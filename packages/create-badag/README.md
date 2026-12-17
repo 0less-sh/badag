@@ -1,6 +1,6 @@
 # create-badag
 
-Scaffold a Badag starter Worker with DAG definitions in `src/dags/`, a Worker entrypoint, `cloudflare.config.ts`, `vite.config.ts`, and local D1 migrations. The generated project depends on `@badag/runtime`, `@badag/sdk`, and `@badag/vite` at `latest`.
+Scaffold a Badag starter Worker with DAG definitions in `src/dags/`, a Worker entrypoint, `cloudflare.config.ts`, and `vite.config.ts`. The generated project depends on `@badag/runtime`, `@badag/sdk`, and `@badag/vite` at `latest`.
 
 ## Installation
 
@@ -14,14 +14,13 @@ Scaffold a Badag starter Worker with DAG definitions in `src/dags/`, a Worker en
 
 ## Usage
 
-After scaffolding, run the database migration and start the dev server from the new project:
+After scaffolding, start the dev server from the new project:
 
 ```sh
-vp run db:migrate
 vp run dev
 ```
 
-If you scaffolded with `--no-install`, run `vp install` first. The dashboard runs at `http://localhost:5173`, the API is under `/api`, and the Scalar reference is at `/api/docs`.
+`badag()` migrates the local D1 database from `@badag/runtime` before the dev server starts. If you scaffolded with `--no-install`, run `vp install` first. The dashboard runs at `http://localhost:5173`, the API is under `/api`, and the Scalar reference is at `/api/docs`.
 
 ## API
 
@@ -34,7 +33,7 @@ create-badag [directory] [options]
 - `-h`, `--help` — show help.
 - `-v`, `--version` — show the version.
 
-Generated layout: `src/index.ts` exports the runtime and Durable Objects; `src/dags/` holds DAG builders; `migrations/` holds local D1 migrations; `cloudflare.config.ts` and `vite.config.ts` wire the Worker and dashboard.
+Generated layout: `src/index.ts` exports the runtime and Durable Objects; `src/dags/` holds DAG builders; `cloudflare.config.ts` and `vite.config.ts` wire the Worker and dashboard.
 
 ## Contributing
 

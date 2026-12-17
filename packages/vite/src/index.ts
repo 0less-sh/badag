@@ -7,7 +7,9 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import type { Plugin } from "vite";
+import type { Plugin, ViteDevServer } from "vite";
+
+import { applyLocalMigrations } from "./migrations.ts";
 
 const DASHBOARD_APP_DIR = path.join(import.meta.dirname, "app");
 
@@ -50,6 +52,8 @@ const walk = (directory: string, prefix = ""): string[] => {
 export interface BadagDashboardOptions {
     /** Directory containing the built dashboard. Defaults to the dashboard assets bundled with this package. */
     readonly directory?: string;
+    /** Local D1 database id the dev server binds. Defaults to the zero UUID badagWorker uses locally. */
+    readonly localDatabaseId?: string;
 }
 
 const servesDashboardPath = (pathname: string): boolean => {
@@ -70,10 +74,11 @@ const servesDashboardPath = (pathname: string): boolean => {
 /**
  * Serve and emit the prebuilt Badag dashboard from a Worker host.
  *
- * Dev: serves the built dashboard at the host root and falls back to
- * `index.html` for client routes. `/api/*` passes through to the Worker.
- * Build: emits the dashboard files into the client environment's asset output,
- * so the host's static assets routing serves them.
+ * Dev: applies `@badag/runtime`'s main D1 migrations to the local database
+ * before the dev server starts, serves the built dashboard at the host root,
+ * and falls back to `index.html` for client routes. `/api/*` passes through to
+ * the Worker. Build: emits the dashboard files into the client environment's
+ * asset output, so the host's static assets routing serves them.
  */
 export function badag(options: BadagDashboardOptions = {}): Plugin {
     const directory =
@@ -85,6 +90,7 @@ export function badag(options: BadagDashboardOptions = {}): Plugin {
 
     return {
         name: "badag-dashboard",
+        enforce: "pre",
 
         config(config) {
             const root = config.root
@@ -140,7 +146,12 @@ export function badag(options: BadagDashboardOptions = {}): Plugin {
             }
         },
 
-        configureServer(server) {
+        async configureServer(server: ViteDevServer) {
+            await applyLocalMigrations(
+                server.config.root,
+                options.localDatabaseId
+            );
+
             if (!ownsClient) {
                 return;
             }

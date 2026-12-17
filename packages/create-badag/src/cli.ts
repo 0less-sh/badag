@@ -241,7 +241,6 @@ export const runCli = async (
     const steps = [
         relativeTarget === "." ? undefined : `cd ${relativeTarget}`,
         installed ? undefined : `${packageManager} install`,
-        `${packageManager} run db:migrate`,
         `${packageManager} run dev`,
     ].filter((step): step is string => step !== undefined);
 

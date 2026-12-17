@@ -1,6 +1,6 @@
 # @badag/vite
 
-Vite plugin for Badag: serves the prebuilt dashboard SPA in development and emits its assets into the host Worker build. It handles `/api/*` pass-through and SPA fallback, and only takes ownership of the client build when the host has no `index.html` or configured client input.
+Vite plugin for Badag: applies `@badag/runtime`'s main D1 migrations in development, serves the prebuilt dashboard SPA, and emits its assets into the host Worker build. It handles `/api/*` pass-through and SPA fallback, and only takes ownership of the client build when the host has no `index.html` or configured client input.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Vite plugin for Badag: serves the prebuilt dashboard SPA in development and emit
 
 ## Usage
 
-Put the plugin before the Cloudflare Vite plugin:
+Add the plugin to the host config:
 
 ```ts
 // vite.config.ts
@@ -46,7 +46,8 @@ In the monorepo, build `@badag/dashboard` before starting the host `dev` or `bui
 
 - `badag(options?)` returns the Vite plugin.
 - `BadagDashboardOptions.directory` overrides the dashboard build directory; defaults to the dashboard assets bundled with this package.
-- Dev: serves the dashboard at the host root, falls back to `index.html` for client routes, and passes through `/api/*`, Vite internals, and Cloudflare internals.
+- `BadagDashboardOptions.localDatabaseId` overrides the local D1 database id migrations apply to; defaults to the zero UUID `badagWorker()` binds locally.
+- Dev: applies the main D1 migrations exported by the host project's `@badag/runtime`, using the `cf` CLI and `d1_migrations` bookkeeping, before the dev server starts; serves the dashboard at the host root, falls back to `index.html` for client routes, and passes through `/api/*`, Vite internals, and Cloudflare internals.
 - Build: emits the dashboard files into the client environment's asset output.
 
 ## Contributing
