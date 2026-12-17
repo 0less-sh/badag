@@ -7,7 +7,6 @@
         "build": "cf build",
         "deploy": "cf deploy",
         "check": "vp check",
-        "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir migrations",
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {

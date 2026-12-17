@@ -10,7 +10,6 @@ src/
   dags/
     index.ts     # barrel of DAG builders
     ...
-migrations/       # D1 schema migrations applied with db:migrate
 cloudflare.config.ts  # badagWorker(): D1 + DO export, static assets routing
 vite.config.ts        # badag() + cloudflare()
 ```
@@ -31,13 +30,10 @@ export default runtime({ dags });
 
 ```sh
 bun install
-bun run db:migrate
 bun run dev
 ```
 
-`db:migrate` applies the main D1 schema to the fixed local zero-UUID database. The Durable Object SQLite migrations run inside each run's DO.
-
-`bun run dev` starts `cf dev`. Open <http://localhost:5173> for the dashboard; the API stays under `/api` (oRPC for typed clients, REST/OpenAPI for everything else) and `/api/*` runs the Worker before static assets are matched. Client routes outside `/api` fall back to the dashboard's `index.html`.
+`bun run dev` starts `cf dev`. Before the Worker or dashboard starts, `badag()` from `@badag/vite` applies the main D1 migrations shipped by `@badag/runtime` to the fixed local zero-UUID database. The Durable Object SQLite migrations run inside each run's DO. Open <http://localhost:5173> for the dashboard; the API stays under `/api` (oRPC for typed clients, REST/OpenAPI for everything else) and `/api/*` runs the Worker before static assets are matched. Client routes outside `/api` fall back to the dashboard's `index.html`.
 
 ## API
 
@@ -70,7 +66,7 @@ The DAG set is fixed at compile time. A DAG's implementations are JavaScript in 
 - `MAIN_DB`: auto-provisioned in production; fixed zero-UUID id locally.
 - `WorkflowOrchestrator`: the SQLite Durable Object export.
 
-The starter config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite` emits the prebuilt `@badag/dashboard` assets into the client asset output on build and serves them in dev.
+The starter config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite` applies `@badag/runtime`'s main D1 migrations on dev startup and serves the prebuilt dashboard assets in dev; on build it emits those assets into the client asset output.
 
 Do not share modules between `cloudflare.config.ts` and the Worker runtime. The Cloudflare Vite plugin adds every module imported by the config file to `server.fs.deny`; a runtime module imported by both fails to load in dev.
 

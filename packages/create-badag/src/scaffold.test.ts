@@ -3,32 +3,16 @@ import {
     mkdirSync,
     mkdtempSync,
     readFileSync,
-    readdirSync,
     rmSync,
     writeFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { parseCliArgs } from "./cli.ts";
 import { normalizeProjectName, scaffoldProject } from "./scaffold.ts";
-
-const packageDirectory = path.resolve(
-    fileURLToPath(new URL("..", import.meta.url))
-);
-
-const runtimeMigrationsDirectory = path.resolve(
-    packageDirectory,
-    "../runtime/src/db/main/migrations"
-);
-
-const templateMigrationsDirectory = path.join(
-    packageDirectory,
-    "template/migrations"
-);
 
 const temporaryDirectories: string[] = [];
 
@@ -126,12 +110,9 @@ describe("create-badag", () => {
                     manifest.dependencies["@badag/vite"],
                 ],
                 dev: manifest.scripts.dev,
-                migrate: manifest.scripts["db:migrate"],
             }).toStrictEqual({
                 badagPackages: ["latest", "latest", "latest"],
                 dev: "cf dev",
-                migrate:
-                    "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir migrations",
             });
         });
 
@@ -168,7 +149,7 @@ describe("create-badag", () => {
                         path.join(targetDirectory, "gitignore")
                     ),
                 },
-                migrations: readdirSync(
+                migrationsExist: existsSync(
                     path.join(targetDirectory, "migrations")
                 ),
                 readme: readFileSync(
@@ -186,9 +167,7 @@ describe("create-badag", () => {
                     exists: true,
                     sourceExists: false,
                 },
-                migrations: readdirSync(runtimeMigrationsDirectory)
-                    .filter((file) => file.endsWith(".sql"))
-                    .toSorted(),
+                migrationsExist: false,
                 readme: true,
                 targetDirectory,
             });
@@ -208,7 +187,6 @@ describe("create-badag", () => {
                     workerName: "existing",
                 })
             ).toThrow("Target directory is not empty");
-
             expect(() =>
                 scaffoldProject({
                     force: true,
@@ -220,34 +198,6 @@ describe("create-badag", () => {
             expect(
                 readFileSync(path.join(targetDirectory, "keep.txt"), "utf-8")
             ).toBe("keep");
-        });
-    });
-
-    describe("template migrations", () => {
-        it("stay in sync with the runtime main migrations", () => {
-            const runtimeFiles = readdirSync(runtimeMigrationsDirectory)
-                .filter((file) => file.endsWith(".sql"))
-                .toSorted();
-
-            const templateFiles = readdirSync(templateMigrationsDirectory)
-                .filter((file) => file.endsWith(".sql"))
-                .toSorted();
-
-            expect(templateFiles).toStrictEqual(runtimeFiles);
-
-            for (const file of runtimeFiles) {
-                expect(
-                    readFileSync(
-                        path.join(templateMigrationsDirectory, file),
-                        "utf-8"
-                    )
-                ).toBe(
-                    readFileSync(
-                        path.join(runtimeMigrationsDirectory, file),
-                        "utf-8"
-                    )
-                );
-            }
         });
     });
 });
