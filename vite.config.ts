@@ -9,6 +9,8 @@ const ignorePatterns = [
     "**/.cloudflare/**",
     "**/migrations/**",
     "**/docs/**",
+    "**/CHANGELOG.md",
+    "**/README.md",
     "AGENTS.md",
     ...(core.ignorePatterns ?? []),
 ];
