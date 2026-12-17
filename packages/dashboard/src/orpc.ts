@@ -1,4 +1,4 @@
-import type { EngineClient } from "@badag/engine/contract";
+import type { RuntimeClient } from "@badag/runtime/contract";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
@@ -8,6 +8,6 @@ const link = new RPCLink({
     url: "/api",
 });
 
-export const engineClient: EngineClient = createORPCClient(link);
+export const runtimeClient: RuntimeClient = createORPCClient(link);
 
-export const orpc = createTanstackQueryUtils(engineClient);
+export const orpc = createTanstackQueryUtils(runtimeClient);

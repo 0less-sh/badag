@@ -4,7 +4,7 @@ import { getDoStub } from "@cffn/cffn";
 import { implement } from "@orpc/server";
 
 import { constants as mainConstants } from "../db/main/index.ts";
-import type { EngineEnv } from "../env.ts";
+import type { RuntimeEnv } from "../env.ts";
 import {
     createRun,
     findRun,
@@ -21,7 +21,7 @@ import type { DagDetail, DagRunRecord, RunView } from "./types.ts";
 
 /** Bindings and execution context every procedure receives. */
 export interface ApiContext {
-    readonly env: EngineEnv;
+    readonly env: RuntimeEnv;
     readonly executionCtx: ExecutionContext;
 }
 
@@ -101,7 +101,7 @@ const toRunView = (
               },
 });
 
-/** The engine's RPC router, bound to the contract. */
+/** The runtime's RPC router, bound to the contract. */
 export const apiRouter = os.router({
     dags: {
         get: os.dags.get.handler(({ errors, input }) => {

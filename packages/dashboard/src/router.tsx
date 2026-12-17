@@ -83,7 +83,7 @@ function RootLayout() {
                                     Badag
                                 </strong>
                                 <span className="hidden border-l border-slate-200 pl-2 text-[11px] font-medium text-slate-500 sm:inline dark:border-slate-700 dark:text-slate-400">
-                                    DAG Engine
+                                    DAG Runtime
                                 </span>
                             </span>
                         </Link>

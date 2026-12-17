@@ -1,4 +1,4 @@
-import { badagWorker } from "@badag/engine/config";
+import { badagWorker } from "@badag/runtime/config";
 import { defineConfig } from "cf/config";
 
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };

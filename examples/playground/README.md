@@ -1,12 +1,12 @@
 # Playground
 
-A Badag starter Worker. It contains DAG definitions, a Worker entrypoint, and config; the engine runtime, API, and persistence come from `@badag/engine`, and the dashboard comes from `@badag/dashboard` as static assets served by the Worker.
+A Badag starter Worker. It contains DAG definitions, a Worker entrypoint, and config; the runtime, API, and persistence come from `@badag/runtime`, and the dashboard comes from `@badag/dashboard` as static assets served by the Worker.
 
 ## Layout
 
 ```
 src/
-  index.ts       # export the engine DOs; default-export engine({ dags })
+  index.ts       # export the runtime DOs; default-export runtime({ dags })
   dags/
     index.ts     # barrel of DAG builders
     daily-pricing.ts
@@ -18,13 +18,13 @@ vite.config.ts        # badag() + cloudflare()
 `src/index.ts` is intentionally the only runtime code in this package:
 
 ```ts
-import { engine } from "@badag/engine";
+import { runtime } from "@badag/runtime";
 
 import * as dags from "./dags";
 
-export * from "@badag/engine/exports";
+export * from "@badag/runtime/exports";
 
-export default engine({ dags });
+export default runtime({ dags });
 ```
 
 ## Run
@@ -37,7 +37,7 @@ pnpm run dev
 
 `db:migrate` applies the main D1 schema to the fixed local zero-UUID database. The Durable Object SQLite migrations run inside each run's DO.
 
-`pnpm run dev` builds `@badag/dashboard` and `@badag/vite-plugin` and starts `cf dev`. Open <http://localhost:5173> for the dashboard; the API stays under `/api` (oRPC for typed clients, REST/OpenAPI for everything else) and `/api/*` runs the Worker before static assets are matched. Client routes outside `/api` fall back to the dashboard's `index.html`.
+`pnpm run dev` builds `@badag/dashboard` and `@badag/vite` and starts `cf dev`. Open <http://localhost:5173> for the dashboard; the API stays under `/api` (oRPC for typed clients, REST/OpenAPI for everything else) and `/api/*` runs the Worker before static assets are matched. Client routes outside `/api` fall back to the dashboard's `index.html`.
 
 To iterate on the dashboard with its own Vite HMR server instead, run the host with `cf dev` and in another terminal run `pnpm --filter @badag/dashboard dev` (port 5174, proxying `/api` to port 5173).
 
@@ -55,14 +55,14 @@ To iterate on the dashboard with its own Vite HMR server instead, run the host w
 - Scalar reference: <http://localhost:5173/api/docs>
 - OpenAPI document: <http://localhost:5173/api/openapi.json>
 
-The typed contract (and an `EngineClient` type) is exported from `@badag/engine/contract`.
+The typed contract (and a `RuntimeClient` type) is exported from `@badag/runtime/contract`.
 
 ```ts
-import type { EngineClient } from "@badag/engine/contract";
+import type { RuntimeClient } from "@badag/runtime/contract";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
-const client: EngineClient = createORPCClient(
+const client: RuntimeClient = createORPCClient(
     new RPCLink({ origin: "http://localhost:5173", url: "/api" })
 );
 
@@ -76,7 +76,7 @@ const { run, workflow } = await client.runs.create({
 
 ## DAGs
 
-Each module in `src/dags/` exports one DAG builder from `@badag/sdk`, written as `dag(key, meta).parse` with bitshift notation. `src/dags/index.ts` is a bare re-export barrel, because the builder carries its own metadata. `engine({ dags })` compiles and validates every DAG at module load: duplicate keys, graph findings, and nodes the runtime could not execute all fail startup.
+Each module in `src/dags/` exports one DAG builder from `@badag/sdk`, written as `dag(key, meta).parse` with bitshift notation. `src/dags/index.ts` is a bare re-export barrel, because the builder carries its own metadata. `runtime({ dags })` compiles and validates every DAG at module load: duplicate keys, graph findings, and nodes the runtime could not execute all fail startup.
 
 Sample DAGs cover sensors, delays, branches, short-circuit gates, fan-out/fan-in, trigger rules, retries, and cross-DAG triggers. They are compiled with `@badag/sdk`.
 
@@ -86,14 +86,14 @@ The DAG set is fixed at compile time. A DAG's implementations are JavaScript in 
 
 ## Worker configuration
 
-`badagWorker()` from `@badag/engine/config` owns:
+`badagWorker()` from `@badag/runtime/config` owns:
 
 - `MAIN_DB`: auto-provisioned in production; fixed zero-UUID id locally.
 - `WorkflowOrchestrator`: the SQLite Durable Object export.
 
-The playground config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite-plugin` emits the prebuilt `@badag/dashboard` assets into the client asset output on build and serves them with SPA fallback in dev.
+The playground config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite` emits the prebuilt `@badag/dashboard` assets into the client asset output on build and serves them with SPA fallback in dev.
 
-Do not share modules between `cloudflare.config.ts` and the Worker runtime. The Cloudflare Vite plugin adds every module imported by the config file to `server.fs.deny`; a runtime module imported by both fails to load in dev. The engine keeps its config constants local to `src/config.ts` for this reason.
+Do not share modules between `cloudflare.config.ts` and the Worker runtime. The Cloudflare Vite plugin adds every module imported by the config file to `server.fs.deny`; a runtime module imported by both fails to load in dev. The runtime keeps its config constants local to `src/config.ts` for this reason.
 
 ## Storage
 

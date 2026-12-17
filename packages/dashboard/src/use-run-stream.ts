@@ -1,7 +1,7 @@
 import type {
     RunStreamMessage,
     StreamSnapshot,
-} from "@badag/engine/stream/protocol";
+} from "@badag/runtime/stream/protocol";
 import { useEffect, useRef, useState } from "react";
 
 export type RunStreamEvent = Extract<
@@ -39,7 +39,7 @@ const parseFrame = (raw: unknown): RunStreamMessage | null => {
             (parsed.type === "snapshot" && "snapshot" in parsed) ||
             (parsed.type === "event" && "event" in parsed)
         ) {
-            // SAFETY: the engine stream protocol is the producer of this frame.
+            // SAFETY: the runtime stream protocol is the producer of this frame.
             return parsed as RunStreamMessage;
         }
     } catch {
@@ -55,7 +55,7 @@ const RECONNECT_MAX_MS = 8000;
 /**
  * Subscribe to one run's event stream.
  *
- * The engine sends a snapshot first and then replays and streams events, so a
+ * The runtime sends a snapshot first and then replays and streams events, so a
  * reconnect converges without client-side cursor bookkeeping. Pass `null` to
  * disconnect (for example once the run is terminal).
  */

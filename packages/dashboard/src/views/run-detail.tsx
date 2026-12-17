@@ -4,7 +4,7 @@ import type {
     WorkflowEvent,
     WorkflowNode,
     WorkflowRun,
-} from "@badag/engine/contract";
+} from "@badag/runtime/contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";

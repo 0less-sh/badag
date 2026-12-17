@@ -14,7 +14,7 @@ import {
     constants as workflowConstants,
 } from "../db/orchestrator/index.ts";
 import migrations from "../db/orchestrator/migrations/migrations.ts";
-import type { EngineEnv } from "../env.ts";
+import type { RuntimeEnv } from "../env.ts";
 import {
     acceptRunEvents,
     handleSocketMessage,
@@ -28,15 +28,15 @@ import {
     mainDb,
     registerDag,
 } from "./catalog.ts";
+import { workflowNamespace } from "./namespace.ts";
+import type { OrchestratorContext, OrchestratorVars } from "./namespace.ts";
 import {
     advanceWorkflow,
     cancelWorkflow,
     failWorkflow,
     getSnapshot,
     startWorkflow,
-} from "./engine.ts";
-import { workflowNamespace } from "./namespace.ts";
-import type { OrchestratorContext, OrchestratorVars } from "./namespace.ts";
+} from "./runtime.ts";
 import type { WorkflowHooks } from "./types.ts";
 import { errorMessage } from "./values.ts";
 
@@ -253,7 +253,7 @@ const advance = async (ctx: OrchestratorContext): Promise<void> => {
 };
 
 export const WorkflowOrchestrator = durableObject({
-    vars: (state, _env: EngineEnv): OrchestratorVars => {
+    vars: (state, _env: RuntimeEnv): OrchestratorVars => {
         let tail: Promise<unknown> = Promise.resolve();
 
         return {

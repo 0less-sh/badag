@@ -3,7 +3,7 @@ import type {
     WorkflowNode,
     WorkflowRun,
     WorkflowSnapshot,
-} from "@badag/engine/contract";
+} from "@badag/runtime/contract";
 
 type NodeStatus = WorkflowSnapshot["nodes"][number]["status"];
 

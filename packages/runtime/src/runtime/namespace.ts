@@ -2,7 +2,7 @@ import type { DoContext } from "@cffn/cffn";
 import type { DrizzleSqliteDODatabase } from "drizzle-orm/durable-sqlite";
 
 import type { schema } from "../db/orchestrator/index.ts";
-import type { EngineEnv } from "../env.ts";
+import type { RuntimeEnv } from "../env.ts";
 
 /** The subset of a DO namespace the runtime needs. */
 export interface WorkflowNamespace {
@@ -30,7 +30,7 @@ export const workflowNamespace = (host: {
 
     if (namespace === undefined) {
         throw new Error(
-            'WorkflowOrchestrator is not exported. Add `export * from "@badag/engine/exports"` to the Worker entrypoint and declare it in the Worker config.'
+            'WorkflowOrchestrator is not exported. Add `export * from "@badag/runtime/exports"` to the Worker entrypoint and declare it in the Worker config.'
         );
     }
 
@@ -47,4 +47,4 @@ export interface OrchestratorVars {
     readonly exclusive: Exclusive;
 }
 
-export type OrchestratorContext = DoContext<EngineEnv, OrchestratorVars>;
+export type OrchestratorContext = DoContext<RuntimeEnv, OrchestratorVars>;

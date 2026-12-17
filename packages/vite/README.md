@@ -1,11 +1,11 @@
-# @badag/vite-plugin
+# @badag/vite
 
 Host Vite plugin for the optional Badag dashboard. It bundles the prebuilt dashboard SPA, serves it at the host root in dev, and emits its files into the host's client asset output on build.
 
 ## Install
 
 ```sh
-pnpm add @badag/vite-plugin
+pnpm add @badag/vite
 ```
 
 ## Usage
@@ -14,7 +14,7 @@ Put the plugin before the Cloudflare Vite plugin:
 
 ```ts
 // vite.config.ts
-import { badag } from "@badag/vite-plugin";
+import { badag } from "@badag/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 

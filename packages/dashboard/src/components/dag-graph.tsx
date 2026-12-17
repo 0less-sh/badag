@@ -1,4 +1,4 @@
-import type { DagDetail } from "@badag/engine/contract";
+import type { DagDetail } from "@badag/runtime/contract";
 import {
     Background,
     BackgroundVariant,

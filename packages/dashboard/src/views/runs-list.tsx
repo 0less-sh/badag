@@ -1,4 +1,4 @@
-import type { DagRunRecord } from "@badag/engine/contract";
+import type { DagRunRecord } from "@badag/runtime/contract";
 import { useQuery } from "@tanstack/react-query";
 
 import { RunsTable } from "../components/runs-table.tsx";

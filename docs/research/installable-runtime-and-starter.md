@@ -1,11 +1,11 @@
-# Installable engine and starter layout
+# Installable runtime and starter layout
 
 Investigation date: **2026-12-13**. Package versions and doc pages were observed on
 that date.
 
 Scope: how to turn `examples/playground` into a starter that contains only DAG
 definitions and a Worker entrypoint, while moving the workflow runtime, HTTP API,
-persistence, migrations, scheduling, and UI into `@badag/engine`. This is an
+persistence, migrations, scheduling, and UI into `@badag/runtime`. This is an
 evidence report and design recommendation, not an implementation.
 
 ---
@@ -15,11 +15,11 @@ evidence report and design recommendation, not an implementation.
 The deployment unit must remain the starter Worker. Cloudflare does not deploy a
 library as a nested Worker, and a Durable Object class only becomes addressable
 when the **entrypoint module exports the class and the Worker config declares
-it**. Therefore the engine cannot own the Worker by itself; it must give the
+it**. Therefore the runtime cannot own the Worker by itself; it must give the
 starter three small things:
 
-1. A Worker handler factory: `engine({ dags })`.
-2. Re-exportable Durable Object classes: `export * from "@badag/engine/exports"`.
+1. A Worker handler factory: `runtime({ dags })`.
+2. Re-exportable Durable Object classes: `export * from "@badag/runtime/exports"`.
 3. A config helper and a Vite plugin that wire the D1 binding, DO exports,
    asset routing, and UI assets.
 
@@ -27,11 +27,11 @@ Recommended starter entrypoint:
 
 ```ts
 import * as dags from "./dags";
-import { engine } from "@badag/engine";
+import { runtime } from "@badag/runtime";
 
-export * from "@badag/engine/exports";
+export * from "@badag/runtime/exports";
 
-export default engine({ dags });
+export default runtime({ dags });
 ```
 
 Recommended starter `cloudflare.config.ts`:
@@ -39,7 +39,7 @@ Recommended starter `cloudflare.config.ts`:
 ```ts
 import { defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-import { badagWorker } from "@badag/engine/config";
+import { badagWorker } from "@badag/runtime/config";
 
 export default defineConfig(({ mode }) => ({
     worker: badagWorker({
@@ -71,20 +71,20 @@ export default defineConfig({
 With that shape:
 
 - `src/dags/*.ts` is the only product code in the starter.
-- `engine()` compiles and validates the DAG registry once at module load.
-- The engine serves `/api/*`; the SPA is served by Cloudflare static assets.
-- The engine owns both D1 schemas, both migration streams, the per-run Durable
+- `runtime()` compiles and validates the DAG registry once at module load.
+- The runtime serves `/api/*`; the SPA is served by Cloudflare static assets.
+- The runtime owns both D1 schemas, both migration streams, the per-run Durable
   Object, the scheduler Durable Object, and the UI.
-- One Worker deployment contains one engine instance. The engine relies on
+- One Worker deployment contains one runtime instance. The runtime relies on
   `ctx.exports` for same-Worker DO access, so no DO bindings and no extra
   service bindings are needed.
 
 The main **non-obvious constraint** is DAG implementations. They are functions
 inside the Worker bundle, not data in D1. Durable Object classes exported by the
-engine are static module exports; they cannot receive the starter's DAG registry
-through `env` or a binding. The engine therefore needs a module-scoped registry
-populated by `engine({ dags })` before any DO request runs. This is safe in a
-Worker (one bundle, one engine per isolate), but it is a singleton and must be
+runtime are static module exports; they cannot receive the starter's DAG registry
+through `env` or a binding. The runtime therefore needs a module-scoped registry
+populated by `runtime({ dags })` before any DO request runs. This is safe in a
+Worker (one bundle, one runtime per isolate), but it is a singleton and must be
 documented and implemented with `Symbol.for` so duplicate package chunks cannot
 create two registries.
 
@@ -104,7 +104,7 @@ The working runtime is in `examples/playground/src/workflow/`:
 | File | Responsibility |
 | --- | --- |
 | `orchestrator.ts` | `WorkflowOrchestrator` DO: start, status, cancel, alarm, cross-DAG trigger hooks |
-| `engine.ts` | Run lifecycle: prepare graph, advance, settle, cancel, fail, snapshot |
+| `runtime.ts` | Run lifecycle: prepare graph, advance, settle, cancel, fail, snapshot |
 | `nodes.ts` | Compute/router/delay/sensor/trigger execution |
 | `policy.ts` | Route selection, trigger rules, readiness |
 | `state.ts` | Node transitions and event log |
@@ -125,36 +125,36 @@ import { getDag } from "../dags/index.ts";
 and uses `ctx.ctx.exports.WorkflowOrchestrator` for loopback DO access. Those are
 the two couplings that block moving the runtime into a package.
 
-### 2.2 Schemas already live in the engine
+### 2.2 Schemas already live in the runtime
 
-`@badag/engine` already owns the schemas and migrations:
+`@badag/runtime` already owns the schemas and migrations:
 
-- `packages/engine/src/db/main/schema.ts`: `dags`, `dag_revisions`,
+- `packages/runtime/src/db/main/schema.ts`: `dags`, `dag_revisions`,
   `dag_tasks`, `dag_edges`, `dag_runs`.
-- `packages/engine/src/db/orchestrator/schema.ts`: `workflow_runs`,
+- `packages/runtime/src/db/orchestrator/schema.ts`: `workflow_runs`,
   `workflow_nodes`, `workflow_edges`, `workflow_attempts`, `workflow_events`.
-- `packages/engine/src/db/*/migrations/`: SQL and journal files.
+- `packages/runtime/src/db/*/migrations/`: SQL and journal files.
 
 The example imports those schemas through source subpaths
-(`@badag/engine/db/main`, `@badag/engine/db/orchestrator`). The main D1 migration
+(`@badag/runtime/db/main`, `@badag/runtime/db/orchestrator`). The main D1 migration
 is applied with `cf d1 migrations apply` and a fixed local UUID in
 `examples/playground/package.json`.
 
-The current engine package is not yet the runtime:
+The current runtime package is not yet an installable runtime:
 
-- `packages/engine/src/index.ts` is a TanStack Start server entry with a
+- `packages/runtime/src/index.ts` is a TanStack Start server entry with a
   one-route demo UI.
-- `packages/engine/src/exports.ts` is an older, unused `TaskOrchestrator`
+- `packages/runtime/src/exports.ts` is an older, unused `TaskOrchestrator`
   placeholder.
-- `packages/engine/src/routes/*` is a "Welcome to TanStack Start" page.
-- `packages/engine/package.json` builds with `vp build` (the app) while `pack`
+- `packages/runtime/src/routes/*` is a "Welcome to TanStack Start" page.
+- `packages/runtime/package.json` builds with `vp build` (the app) while `pack`
   is a separate `vp pack` command.
 
-A build of the current engine (`pnpm run build` in `packages/engine`) produced
+A build of the current runtime (`pnpm run build` in `packages/runtime`) produced
 an SSR worker bundle plus client JS/CSS under
 `.cloudflare/output/v1/workers/default/assets/`, but no `index.html`. That is
 expected for a TanStack Start SSR build and is another reason the installable
-engine UI should be a plain SPA with a real shell.
+runtime UI should be a plain SPA with a real shell.
 
 ### 2.3 What the current runtime already provides
 
@@ -165,7 +165,7 @@ engine UI should be a plain SPA with a real shell.
 - List DAGs: `GET /dags`, `GET /dags/:key`.
 - List runs: `GET /workflows`.
 - Per-run snapshot: `GET /workflows/:id`, backed by `getSnapshot()` in
-  `workflow/engine.ts`; it returns `run`, `nodes`, and `events`.
+  `workflow/runtime.ts`; it returns `run`, `nodes`, and `events`.
 
 Gaps against the five requested features:
 
@@ -183,11 +183,11 @@ Additional runtime gaps found in the current code:
   `(dagId, runKey)` index is currently unused
   (`examples/playground/src/workflow/catalog.ts:148-172`).
 - `workflow_attempts` is written by `state.ts`/`nodes.ts` but omitted from
-  `getSnapshot()` (`workflow/engine.ts:199-220`).
+  `getSnapshot()` (`workflow/runtime.ts:199-220`).
 - There is no `console.*` logging or log table in the runtime or DAGs. "Logs"
   must be defined as structured events/attempts, not captured stdout.
 - Run-level `output` is never written in either database; a run's result exists
-  only on its terminal node (`workflow/engine.ts:263-270`;
+  only on its terminal node (`workflow/runtime.ts:263-270`;
   `workflow/catalog.ts:249-265`).
 - A crash between `createRun` and `stub.start` leaves a `running` row forever;
   only a caught `start` error marks it failed
@@ -201,13 +201,13 @@ Additional runtime gaps found in the current code:
   single-threaded, so cancellation can only take effect between execution turns.
   This is a semantic limit, not a bug.
 - Duplicate DAG keys silently last-win in the current `Map`
-  (`examples/playground/src/dags/index.ts:61`). The engine must throw.
+  (`examples/playground/src/dags/index.ts:61`). The runtime must throw.
 - `ENUM_NODE_STATUS.Queued` is declared but never written
-  (`packages/engine/src/db/orchestrator/constants.ts`).
+  (`packages/runtime/src/db/orchestrator/constants.ts`).
 
 A useful fact for scheduling already exists: `dag_runs.runKey` is unique per
 `(dagId, runKey)` and its comment explicitly anticipates scheduler-generated
-run keys (`packages/engine/src/db/main/schema.ts`). That is the idempotency
+run keys (`packages/runtime/src/db/main/schema.ts`). That is the idempotency
 seam for a scheduler.
 
 ---
@@ -240,13 +240,13 @@ with its export key intact
 
 Two consequences follow:
 
-- **Freeze the engine's DO export names now.** A rename is a namespace rename,
+- **Freeze the runtime's DO export names now.** A rename is a namespace rename,
   not a code refactor; deployed consumers need a `renamed` tombstone. The repo
-  currently has `TaskOrchestrator` in `packages/engine/cloudflare.config.ts` and
+  currently has `TaskOrchestrator` in `packages/runtime/cloudflare.config.ts` and
   `WorkflowOrchestrator` in `examples/playground/cloudflare.config.ts`. Pick
-  `WorkflowOrchestrator` plus `EngineScheduler` and use them everywhere before
+  `WorkflowOrchestrator` plus `RuntimeScheduler` and use them everywhere before
   publishing.
-- Keep `@badag/engine/exports` a pure barrel: no `default`, no duplicate
+- Keep `@badag/runtime/exports` a pure barrel: no `default`, no duplicate
   identifiers, no non-class runtime values. `export *` is name-flattening, and a
   duplicate export is a silent build break.
 
@@ -267,9 +267,9 @@ default on compatibility dates on or after `2025-11-17`. See
 <https://developers.cloudflare.com/workers/configuration/compatibility-flags/#enable-ctx-exports>.
 The config helper should add the flag explicitly.
 
-**Consequence:** the engine should expose a dedicated `exports` entrypoint
+**Consequence:** the runtime should expose a dedicated `exports` entrypoint
 containing only the DO classes. `export *` from that module is safe and matches
-the desired starter shape. The engine should not rely on `env` bindings for its
+the desired starter shape. The runtime should not rely on `env` bindings for its
 own DOs; `ctx.exports` avoids two extra binding declarations and works from the
 default handler and from inside the scheduler DO.
 
@@ -292,17 +292,17 @@ is untyped (or missing) in the starter.
 ### 3.2 Worker handler composition
 
 A Worker's default export can be a plain `ExportedHandler` object produced by a
-library. The engine handler is just `fetch` (plus optionally `scheduled` later),
-so `engine({ dags })` can return a Hono-backed `ExportedHandler<EngineEnv>`.
+library. The runtime handler is just `fetch` (plus optionally `scheduled` later),
+so `runtime({ dags })` can return a Hono-backed `ExportedHandler<RuntimeEnv>`.
 
 Named exports are separate from the default export. A DO class re-export must be
 a top-level module export of the consumer entrypoint; it cannot be added to the
-default handler object. `export *` never carries a `default`, and the engine's
+default handler object. `export *` never carries a `default`, and the runtime's
 `exports` barrel must not define one. That is why the starter needs both lines:
 
 ```ts
-export * from "@badag/engine/exports";
-export default engine({ dags });
+export * from "@badag/runtime/exports";
+export default runtime({ dags });
 ```
 
 ### 3.3 Static assets and the UI
@@ -314,11 +314,11 @@ assets-only Worker can omit entrypoint... cloudflare.config.ts does not have an
 assets.directory field. In Vite projects, the static assets are the output of
 Vite's client build, which includes Vite's publicDir").
 
-This means the engine UI cannot be served directly from `node_modules` at
+This means the runtime UI cannot be served directly from `node_modules` at
 runtime. It must become part of the consumer's client build. The viable seam is a
 Vite plugin that:
 
-- in dev, serves the prebuilt engine UI files through Vite middleware;
+- in dev, serves the prebuilt runtime UI files through Vite middleware;
 - in build, emits those files into the client environment so they land in the
   client build output.
 
@@ -335,7 +335,7 @@ client-environment `emitFile` lands in the uploaded asset set. A literal
 Serve the UI under a reserved prefix rather than `/`:
 
 ```ts
-// engine config helper
+// runtime config helper
 env: {
     MAIN_DB: bindings.d1({ name: `${name}-main` }),
     ASSETS: bindings.assets(),
@@ -349,11 +349,11 @@ assets: {
 Why the `ASSETS` binding: in dev, `@cloudflare/vite-plugin` replaces the assets
 binding with a handler that calls Vite's dev middleware stack
 (`@cloudflare/vite-plugin@2.0.3/dist/websockets-DCZrkWln.mjs:2183-2190`). The
-same `env.ASSETS.fetch()` call therefore serves the engine UI in dev (through the
+same `env.ASSETS.fetch()` call therefore serves the runtime UI in dev (through the
 plugin's `configureServer` middleware) and the real asset set in production.
 Without the binding, dev and production would take different paths.
 
-Why `/_badag/`: the engine owns a namespaced UI prefix, so it cannot collide with
+Why `/_badag/`: the runtime owns a namespaced UI prefix, so it cannot collide with
 a consumer's own pages or API routes. Static assets under `/_badag/` remain
 asset-first and keep CDN caching. Only `/api/*` must run the Worker first.
 Unknown asset paths fall through to the Worker because `notFoundHandling` is
@@ -391,7 +391,7 @@ if (
 return env.ASSETS.fetch(request);
 ```
 
-Scoping the navigation fallback to `/_badag/` prevents the engine from hijacking
+Scoping the navigation fallback to `/_badag/` prevents the runtime from hijacking
 a consumer's own routes. Unknown non-UI paths get the asset 404. The UI is built
 with `base: "/_badag/"` so its script and stylesheet URLs match the emitted
 prefix.
@@ -419,7 +419,7 @@ CREATE TABLE "d1_migrations"(
 for a starter: the UUID is not known until the database is provisioned, and the
 database name may be enough for local development.
 
-Mechanically, the engine can apply its own migrations at runtime:
+Mechanically, the runtime can apply its own migrations at runtime:
 
 1. Create `d1_migrations` if absent.
 2. Read applied names.
@@ -442,7 +442,7 @@ migration jobs. Therefore:
   a `db:migrate` wrapper, and have the Worker fail with an actionable error if
   `d1_migrations` is missing. This is the Cloudflare-recommended path.
 - **Zero-step starter mode (acceptable):** run migrations in exactly one
-  single-flight owner, e.g. the `EngineScheduler` DO's `init`, using `batch()` +
+  single-flight owner, e.g. the `RuntimeScheduler` DO's `init`, using `batch()` +
   the unique `d1_migrations` claim. The request path only calls the owner's
   `ensureSchema()` RPC, memoized per isolate. Never run DDL from multiple fetch
   isolates.
@@ -450,7 +450,7 @@ migration jobs. Therefore:
 The CLI path still needs care: `cf d1 migrations apply` requires a database UUID,
 not a binding/name, and a package's migration `--dir` must point into the
 installed `dist` tree. A small `badag migrate` wrapper can resolve the UUID from
-`cf d1 list` and the directory from `@badag/engine/package.json`; otherwise the
+`cf d1 list` and the directory from `@badag/runtime/package.json`; otherwise the
 template's script must hardcode the installed path. This is friction, but it is
 visible and operatable.
 
@@ -459,7 +459,7 @@ does not reapply migrations. Runtime migration still needs a spike (§9) to
 verify concurrent behavior and CLI interop.
 
 The per-run DO already uses Durable Object SQLite and a Drizzle migrator. That
-migration stream stays inside the engine and is applied in `init`; the engine
+migration stream stays inside the runtime and is applied in `init`; the runtime
 should use the existing `applyMigrations` marker to avoid a migrator transaction
 on every cold start.
 
@@ -500,7 +500,7 @@ A scheduler DO is the better fit for this starter because:
 - no `scheduled` handler or cron config is required from the starter author;
 - `dag_runs.runKey` already provides idempotency per slot.
 
-Cost: one extra DO class export (`EngineScheduler`) and one more DO namespace.
+Cost: one extra DO class export (`RuntimeScheduler`) and one more DO namespace.
 That is acceptable; the per-run orchestrator is already a DO.
 
 A scheduler DO also gives a testable seam: expose a `tick(now)` RPC so tests and
@@ -517,7 +517,7 @@ adapter. It is not a drop-in replacement for the current per-run DO runtime:
 - a Workflow supports 1,024 steps on Free and 10,000 by default on Paid;
 - a Workflow must have at least one `step`;
 - step replay determinism constrains changing the graph spec of an in-flight run;
-- per-step results are not the engine's own durable audit log.
+- per-step results are not the runtime's own durable audit log.
 
 Sources:
 <https://developers.cloudflare.com/workflows/reference/limits/> and
@@ -527,7 +527,7 @@ The current DO runtime already implements route selection, trigger rules,
 sensors, delays, cross-DAG triggers, cancellation, and an event/attempt log. It
 stores state in per-run SQLite with no 1 MiB step-result cap and no 7-day
 retention cap. Rewriting it onto Workflows would trade control for managed
-scheduling without removing the need for the engine's own catalog and logs.
+scheduling without removing the need for the runtime's own catalog and logs.
 Recommendation: keep the DO runtime; add a Workflows-backed runner later only if
 operational requirements (e.g. very long steps or managed retries) justify it.
 
@@ -535,18 +535,18 @@ A Workflows adapter would need one generic `DagRunWorkflow` class, parameterized
 by `{ dagKey, runId }`, because `export *` cannot synthesize one class per DAG.
 Its `run()` would be a deterministic interpreter over `step.do` results; step
 names and control flow must be reproducible on replay, and every node result is
-capped at 1 MiB. That is a separate project, not the first engine extraction.
+capped at 1 MiB. That is a separate project, not the first runtime extraction.
 
 ---
 
 ## 4. Recommended package layout
 
 ```
-packages/engine/
+packages/runtime/
   src/
-    index.ts                 # engine(), public types
+    index.ts                 # runtime(), public types
     contract.ts              # pure constants: export names, binding name, routes
-    exports.ts               # WorkflowOrchestrator, EngineScheduler (DO classes)
+    exports.ts               # WorkflowOrchestrator, RuntimeScheduler (DO classes)
     config.ts                # badagWorker() for cloudflare.config.ts
     http/
       app.ts                 # Hono app mounted at /api
@@ -558,8 +558,8 @@ packages/engine/
       schedule.ts            # cron parsing, next-slot computation
     runtime/
       orchestrator.ts        # per-run DO
-      scheduler.ts           # EngineScheduler DO
-      engine.ts              # run state machine
+      scheduler.ts           # RuntimeScheduler DO
+      runtime.ts              # run state machine
       nodes.ts               # node execution
       policy.ts              # routing/trigger rules
       state.ts               # persisted transitions/events
@@ -580,7 +580,7 @@ packages/engine/
 `packages/vite` remains the host integration adapter:
 
 ```
-packages/vite/src/index.ts   # badag(): serve/emit packages/engine/ui
+packages/vite/src/index.ts   # badag(): serve/emit packages/runtime/ui
 ```
 
 The resulting starter is deliberately small:
@@ -589,10 +589,10 @@ The resulting starter is deliberately small:
 examples/playground/
   cloudflare.config.ts     # defineConfig + badagWorker()
   vite.config.ts           # badag() + cloudflare()
-  package.json             # engine + dev tooling only
+  package.json             # runtime + dev tooling only
   tsconfig.json
   src/
-    index.ts               # export * from engine/exports; export default engine({dags})
+    index.ts               # export * from runtime/exports; export default runtime({dags})
     dags/
       index.ts             # barrel of DAG builders
       daily-pricing.ts
@@ -604,41 +604,41 @@ custom binding type), Hono/arktype/drizzle dependencies, or a migration command.
 
 Why keep the Vite plugin separate:
 
-- `@badag/engine/config` and `@badag/engine/exports` must stay free of Vite and
+- `@badag/runtime/config` and `@badag/runtime/exports` must stay free of Vite and
   Node-only imports; they are loaded by `cloudflare.config.ts` and the Worker.
 - `@badag/vite` is already the documented host plugin package. Making it
-  non-empty again avoids putting Vite into the engine runtime.
-- The engine still owns the UI build and assets; the plugin only locates and
+  non-empty again avoids putting Vite into the runtime.
+- The runtime still owns the UI build and assets; the plugin only locates and
   injects them.
 
 ### 4.1 Public entrypoints
 
-`@badag/engine`:
+`@badag/runtime`:
 
 ```ts
-export function engine(config: { dags: DagsInput }): EngineHandler;
+export function runtime(config: { dags: DagsInput }): RuntimeHandler;
 
-export interface EngineEnv {
+export interface RuntimeEnv {
     MAIN_DB: D1Database;
     ASSETS: Fetcher;
 }
 
-export interface EngineHandler extends ExportedHandler<EngineEnv> {
+export interface RuntimeHandler extends ExportedHandler<RuntimeEnv> {
     // deliberately no DO classes here; they are named exports
 }
 ```
 
 DAGs themselves come from `@badag/sdk`: a `DagBuilder` carries its own key and
-metadata, so the engine needs no registration function of its own.
+metadata, so the runtime needs no registration function of its own.
 
-`@badag/engine/exports`:
+`@badag/runtime/exports`:
 
 ```ts
 export { WorkflowOrchestrator } from "./runtime/orchestrator.ts";
-export { EngineScheduler } from "./runtime/scheduler.ts";
+export { RuntimeScheduler } from "./runtime/scheduler.ts";
 ```
 
-`@badag/engine/config`:
+`@badag/runtime/config`:
 
 ```ts
 export function badagWorker(options: {
@@ -676,7 +676,7 @@ The helper fills:
     },
     exports: {
         WorkflowOrchestrator: exports.durableObject({ storage: "sqlite" }),
-        EngineScheduler: exports.durableObject({ storage: "sqlite" }),
+        RuntimeScheduler: exports.durableObject({ storage: "sqlite" }),
     },
     assets: {
         notFoundHandling: "none",
@@ -686,7 +686,7 @@ The helper fills:
 ```
 
 It should **not** add a `scheduled` trigger. The scheduler DO owns time.
-`@badag/engine/config` is imported by `cloudflare.config.ts`, which runs in
+`@badag/runtime/config` is imported by `cloudflare.config.ts`, which runs in
 Node, so it must not import the Worker runtime, DO classes, or any
 `cloudflare:workers` module. It needs `cf` as a peer dependency for
 `bindings.d1()` / `exports.durableObject()`; the starter already has `cf` as a
@@ -696,11 +696,11 @@ dev dependency.
 
 The DAG implementations are functions. DO constructors receive only
 `(ctx, env)`, and env values must be structured-cloneable bindings, so the
-registry cannot be passed through `env`. The engine therefore needs a
+registry cannot be passed through `env`. The runtime therefore needs a
 module-scoped registry:
 
 ```ts
-const REGISTRY = Symbol.for("badag.engine.registry");
+const REGISTRY = Symbol.for("badag.runtime.registry");
 
 interface Registry {
     readonly dags: ReadonlyMap<string, CompiledDag>;
@@ -718,26 +718,26 @@ export function installRegistry(registry: Registry): void {
 export function getRegistry(): Registry {
     const registry = store[REGISTRY];
     if (registry === undefined) {
-        throw new Error("Call engine({ dags }) in the Worker entrypoint before using the engine");
+        throw new Error("Call runtime({ dags }) in the Worker entrypoint before using the runtime");
     }
     return registry;
 }
 ```
 
-`Symbol.for` is deliberate: if a bundler duplicates the engine module between
+`Symbol.for` is deliberate: if a bundler duplicates the runtime module between
 the `.` and `./exports` entrypoints, both copies still read the same global
-registry. The invariant is one engine per Worker isolate. `engine()` may replace
+registry. The invariant is one runtime per Worker isolate. `runtime()` may replace
 the registry on HMR or test reset; document that.
 
 Module evaluation order makes this safe: ESM evaluates imported modules before
 the entry body, and the runtime constructs DO instances only after the entry
-module has initialized. `engine({ dags })` therefore installs the registry before
+module has initialized. `runtime({ dags })` therefore installs the registry before
 any fetch, RPC, or alarm can call a DO method. The `export *` line may define the
 classes first; they look up the registry lazily.
 
-The factory alternative — `const app = engine({ dags }); export const {
+The factory alternative — `const app = runtime({ dags }); export const {
 WorkflowOrchestrator } = app;` — removes the singleton but adds boilerplate and
-couples the starter to class names. It is the fallback if multi-engine-in-one-
+couples the starter to class names. It is the fallback if multi-runtime-in-one-
 Worker ever becomes a requirement. The recommended shape uses static exports and
 the global registry because it matches the starter's intended one-line export
 surface.
@@ -806,7 +806,7 @@ scheduler state without a current requirement.
 **Registration is compile-time.** A DAG's spec is data, but its
 implementations are JavaScript functions. D1 can store the spec and revision; it
 cannot store executable code. Therefore "register a DAG" means "include it in
-the Worker bundle and pass it to `engine({ dags })`", and a new DAG requires a
+the Worker bundle and pass it to `runtime({ dags })`", and a new DAG requires a
 deploy. A UI that uploads new DAG code would need a separate code-loading
 mechanism (for example Cloudflare Worker Loader or a sandbox); that is not part
 of this extraction. The UI can list and run the compiled registry; it cannot
@@ -918,7 +918,7 @@ isolates. The CLI path remains the production-recommended alternative.
 
 ## 6. Scheduling design
 
-### 6.1 EngineScheduler DO
+### 6.1 RuntimeScheduler DO
 
 One singleton DO named `scheduler` (via `idFromName`). It owns a single alarm and
 a `blockConcurrencyWhile`-protected `exclusive` queue, matching the existing
@@ -934,7 +934,7 @@ On `init`/`start`:
    declares a schedule.
 4. Compute the earliest `next_run_at`; set the alarm.
 
-The same `ensureCatalog(env)` operation must run at every engine entrypoint
+The same `ensureCatalog(env)` operation must run at every runtime entrypoint
 (fetch and scheduler tick), memoized per isolate with a module-level promise.
 `POST /runs` needs the `dagId`/`revisionId`, so it cannot rely on the in-memory
 registry alone. The existing `registerDag` upserts are already
@@ -965,7 +965,7 @@ On `alarm`:
 
 The scheduler needs a cron parser. No cron implementation exists anywhere in
 the repo today, so add one dependency (e.g. `cron-parser`) or implement a
-5-field UTC parser in the engine. Do not hand-roll timezone/DST support; v1
+5-field UTC parser in the runtime. Do not hand-roll timezone/DST support; v1
 should default to UTC and add IANA timezones only through a parser that already
 supports them.
 
@@ -1020,9 +1020,9 @@ starter's sample tasks return constants; they do not read D1, R2, secrets, or
 the run input. A real starter will need at least:
 
 ```ts
-interface EngineNodeContext<Key extends string> {
+interface RuntimeNodeContext<Key extends string> {
     readonly key: Key;
-    readonly env: EngineEnv;
+    readonly env: RuntimeEnv;
     readonly input: Record<string, unknown> | null;
     readonly runId: number;
 }
@@ -1031,8 +1031,8 @@ interface EngineNodeContext<Key extends string> {
 Because the runtime owns the invocation, it can pass extra properties
 structurally today, but DAG authors cannot type them through the dialect's
 `task()` preset. Before advertising the template for real workloads, decide
-whether `@badag/engine` re-exports its own `task()`/`sensor()` presets with an
-engine-aware context, or whether the dialect's context type is extended. This is
+whether `@badag/runtime` re-exports its own `task()`/`sensor()` presets with an
+runtime-aware context, or whether the dialect's context type is extended. This is
 separate from packaging but affects the public starter API.
 
 ---
@@ -1041,14 +1041,14 @@ separate from packaging but affects the public starter API.
 
 ### 7.1 Static SPA, not TanStack Start SSR
 
-The engine UI is a dashboard with no server-rendered data. The earlier
+The runtime UI is a dashboard with no server-rendered data. The earlier
 architecture decision for the dashboard was a static SPA (`docs/adr/
 0019-dashboard-is-a-static-spa.md`), and the current TanStack Start app contains
 only a demo page. Recommendation:
 
 - Use React + TanStack Router as a plain Vite SPA with `base: "/_badag/"`.
-- Build to `packages/engine/ui`.
-- Drop `@tanstack/react-start` from the engine runtime; its server entry
+- Build to `packages/runtime/ui`.
+- Drop `@tanstack/react-start` from the runtime; its server entry
   resolves virtual `#tanstack-*` modules only under a Start app build, so it
   cannot be imported as a library handler. Its route generator is also
   root-relative and its `Register.ssr` augmentation would leak into every
@@ -1071,9 +1071,9 @@ or WebSockets until needed.
 
 ### 7.2 Asset injection
 
-The `@badag/vite` plugin resolves the engine's prebuilt UI directory and:
+The `@badag/vite` plugin resolves the runtime's prebuilt UI directory and:
 
-- `configResolved`: resolve `@badag/engine/package.json` from the **consumer
+- `configResolved`: resolve `@badag/runtime/package.json` from the **consumer
   root** with `createRequire(consumerRoot).resolve(...)`, never a bare
   `import.meta.resolve` from the plugin's own location under pnpm;
 - `configureServer`: serve `/_badag/*` from the UI directory with a small static
@@ -1083,7 +1083,7 @@ The `@badag/vite` plugin resolves the engine's prebuilt UI directory and:
 - do not copy into the consumer's `dist/client`; that directory is not the asset
   output for this toolchain.
 
-The engine UI is built separately with Vite (Router-only SPA, `base:
+The runtime UI is built separately with Vite (Router-only SPA, `base:
 "/_badag/"`) to a plain `ui/` directory. `vp pack` does not run Vite's HTML/asset
 pipeline, so the UI and the library must be two build steps.
 
@@ -1101,7 +1101,7 @@ The exact `emitFile`/virtual-entry behavior is the riskiest part of this design.
 Before implementation, run the spike in §9.
 
 Fallback if asset injection proves unreliable: build the dashboard as a single
-self-contained HTML file and serve it from the engine handler when no asset
+self-contained HTML file and serve it from the runtime handler when no asset
 matches. This loses caching and asset splitting but preserves the one-worker
 contract. Do not fall back to a separate UI Worker unless the user accepts two
 deployments.
@@ -1112,7 +1112,7 @@ deployments.
 
 ### 8.1 Build shape
 
-`@badag/engine` should be built with `vp pack` (tsdown/Rolldown), not
+`@badag/runtime` should be built with `vp pack` (tsdown/Rolldown), not
 `vp build`:
 
 ```ts
@@ -1171,20 +1171,20 @@ consumers and tests.
 
 ### 8.2 Publish or bundle dependencies
 
-`@badag/engine` currently depends on workspace packages `@badag/core` and
+`@badag/runtime` currently depends on workspace packages `@badag/core` and
 `@badag/dialect` that are private and source-exported. A published starter
 cannot install those. Two viable options:
 
-1. **Publish all runtime packages.** Give `core`, `dialect`, and `engine`
-   versions and build outputs. The starter depends only on engine (plus the
+1. **Publish all runtime packages.** Give `core`, `dialect`, and `runtime`
+   versions and build outputs. The starter depends only on runtime (plus the
    dialect if DAG files import it directly).
-2. **Bundle workspace packages into engine.** Use tsdown's dependency-bundling
+2. **Bundle workspace packages into runtime.** Use tsdown's dependency-bundling
    option for `@badag/core` and `@badag/dialect`, and re-export the authoring API
-   from `@badag/engine`. The starter has one runtime dependency.
+   from `@badag/runtime`. The starter has one runtime dependency.
 
-Recommendation: bundle the workspace graph into `@badag/engine` for the starter
+Recommendation: bundle the workspace graph into `@badag/runtime` for the starter
 release, while keeping the packages individually publishable later. This avoids
-version skew between core, dialect, and engine and keeps the template's
+version skew between core, dialect, and runtime and keeps the template's
 dependency list small. Use tsdown's `deps.alwaysBundle` for `@badag/core` and
 the dialect package, and `deps.neverBundle` only for packages the consumer must
 resolve. Externalize only third-party packages that the consumer must share
@@ -1193,20 +1193,20 @@ resolve. Externalize only third-party packages that the consumer must share
 Dependency hygiene is part of this. The Cloudflare Vite plugin sets
 `resolve.noExternal: true` for the Worker environment, so every runtime
 dependency reachable from the entrypoint is inlined into the Worker bundle.
-`@badag/engine` must therefore keep React, TanStack Router/Start, Tailwind,
+`@badag/runtime` must therefore keep React, TanStack Router/Start, Tailwind,
 Vite, and other UI/build-time packages out of its runtime dependency graph. The
 UI is a separate browser build and must never be imported from `src/index.ts`,
 `src/exports.ts`, or `src/config.ts`. Runtime dependencies should be limited to
 Hono, arktype, Drizzle, cffn, and the bundled core/dialect code. Verify the
 packed Worker bundle and the generated `worker.config.json` in Spike E.
 
-If the authoring API is bundled, `@badag/engine` should re-export the dialect
+If the authoring API is bundled, `@badag/runtime` should re-export the dialect
 surface the starter needs (`dag`, `task`, `sensor`, `branch`, `shortCircuit`,
 `delay`, `trigger`, `TRIGGER_RULE_ENUM`, and the relevant types). Then a starter
 DAG file has one runtime import:
 
 ```ts
-import { dag, sensor, task } from "@badag/engine";
+import { dag, sensor, task } from "@badag/runtime";
 ```
 
 Keeping the dialect package as a separate import is also valid, but it makes the
@@ -1214,7 +1214,7 @@ starter depend on an internal/private package and adds another version to keep
 aligned.
 
 The authoring path is `@badag/sdk`: `dag(key, meta)` builds a `DialectDAG` whose
-`build()` returns the `GraphSpec` and implementation map the engine consumes.
+`build()` returns the `GraphSpec` and implementation map the runtime consumes.
 
 ### 8.3 Starter template packaging
 
@@ -1227,7 +1227,7 @@ changes. For `vp create` / `npm create badag`, add a generator package later:
 - The generator copies the starter skeleton, substitutes the package/Worker
   name, and runs the normal install/format path.
 
-Do not block the engine refactor on publishing a `create-badag` package.
+Do not block the runtime refactor on publishing a `create-badag` package.
 
 ---
 
@@ -1241,13 +1241,13 @@ small and should be run before committing to the public API.
 Build a throwaway consumer with:
 
 ```ts
-export * from "@badag/engine/exports";
-export default engine({ dags });
+export * from "@badag/runtime/exports";
+export default runtime({ dags });
 ```
 
 Verify locally with `cf dev`:
 
-1. `ctx.exports.WorkflowOrchestrator` and `ctx.exports.EngineScheduler` resolve.
+1. `ctx.exports.WorkflowOrchestrator` and `ctx.exports.RuntimeScheduler` resolve.
 2. A run starts and an alarm fires.
 3. `cf build` output lists both DO exports.
 4. A second package copy (import from `.` and `./exports` separately) still
@@ -1258,7 +1258,7 @@ If this fails, switch to the factory form and re-export classes explicitly.
 ### Spike B: UI asset injection
 
 Add a minimal `badag()` plugin to the starter that emits one HTML file and one
-asset from the engine's `ui/` directory:
+asset from the runtime's `ui/` directory:
 
 1. `cf dev` serves `/_badag/index.html` through `env.ASSETS.fetch()` (which maps
    to Vite middleware in dev) and the API at `/api/*`.
@@ -1294,7 +1294,7 @@ virtual-entry workaround via `build.rolldownOptions.input`.
 
 1. `vp pack` emits `.mjs`, `.d.mts`; `vp build` emits `ui/`.
 2. A clean project installs the packed tarball and typechecks with only
-   `@badag/engine` + `@badag/vite`.
+   `@badag/runtime` + `@badag/vite`.
 3. SQL is inlined; no `.sql` loader is required in the consumer.
 4. A consumer typechecks without `@tanstack/react-start` installed.
 
@@ -1305,16 +1305,16 @@ virtual-entry workaround via `build.rolldownOptions.input`.
 ### Phase 1 — Move the runtime behind a seam
 
 - Move `examples/playground/src/workflow/*` to
-  `packages/engine/src/runtime/*`.
+  `packages/runtime/src/runtime/*`.
 - Replace the direct `getDag()` import with `getRegistry()` lookups passed into
   the runtime functions.
-- Move `examples/playground/src/app.ts` to `packages/engine/src/http/app.ts`.
-- Keep behavior identical; the example can temporarily import the engine's
+- Move `examples/playground/src/app.ts` to `packages/runtime/src/http/app.ts`.
+- Keep behavior identical; the example can temporarily import the runtime's
   internal runtime during the transition.
 
 ### Phase 2 — Public API
 
-- Implement `engine({ dags })`, `contract.ts`, `exports.ts`, and `config.ts`.
+- Implement `runtime({ dags })`, `contract.ts`, `exports.ts`, and `config.ts`.
 - Add `Symbol.for` registry installation and validation.
 - Rewrite `examples/playground/src/index.ts` and
   `examples/playground/cloudflare.config.ts`.
@@ -1325,24 +1325,24 @@ virtual-entry workaround via `build.rolldownOptions.input`.
 
 - Ship SQL in the packed library (`loader: { ".sql": "text" }`) and implement the
   single-flight D1 migrator (or the `db:migrate` wrapper, or both).
-- Remove all example imports of engine schemas; keep `./db/*` only as built,
+- Remove all example imports of runtime schemas; keep `./db/*` only as built,
   advanced subpaths if needed.
 - Add scheduler tables and `runKey` conventions.
 
 ### Phase 4 — Scheduling and API
 
-- Add `EngineScheduler`.
+- Add `RuntimeScheduler`.
 - Add `runAt`, schedule metadata, run filters, attempts in snapshots, and
   queued-run cancellation.
 - Add API tests against a local Worker.
 
 ### Phase 5 — UI
 
-- Convert the engine app to a static SPA.
+- Convert the runtime app to a static SPA.
 - Build the DAG list, run list, run detail, and cancel/run-now flows.
 - Implement `badag()` asset injection and verify dev/build.
 - Update `docs/adr/0019` or add a new ADR recording the static-SPA decision for
-  the installed engine.
+  the installed runtime.
 
 ### Phase 6 — Template and distribution
 
@@ -1350,7 +1350,7 @@ virtual-entry workaround via `build.rolldownOptions.input`.
   `cloudflare.config.ts`, `vite.config.ts`, `package.json`, `tsconfig.json`, and
   README.
 - Add a `create-badag` generator only after the template is stable.
-- Publish the engine/vite packages or bundle the workspace graph.
+- Publish the runtime/vite packages or bundle the workspace graph.
 
 ---
 
@@ -1359,9 +1359,9 @@ virtual-entry workaround via `build.rolldownOptions.input`.
 | Risk | Consequence | Mitigation |
 | --- | --- | --- |
 | `ctx.exports` not enabled by the consumer's compatibility date | DO access throws at runtime | Config helper adds `enable_ctx_exports`; startup checks the classes |
-| DO/Workflow export key changes | Namespace identity breaks; deployed data needs a rename tombstone | Freeze `WorkflowOrchestrator`/`EngineScheduler` before publishing; config helper is the only source of truth |
+| DO/Workflow export key changes | Namespace identity breaks; deployed data needs a rename tombstone | Freeze `WorkflowOrchestrator`/`RuntimeScheduler` before publishing; config helper is the only source of truth |
 | Duplicate names in the `exports` barrel | Silent build break from `export *` flattening | Keep the barrel to classes only; no default, no duplicate identifiers |
-| Engine UI dependencies leak into the Worker bundle | React/TanStack/Tailwind/Vite inlined into the Worker; size/startup risk | Keep UI deps in `devDependencies`; worker entry must not import `ui/`; verify the bundle |
+| Runtime UI dependencies leak into the Worker bundle | React/TanStack/Tailwind/Vite inlined into the Worker; size/startup risk | Keep UI deps in `devDependencies`; worker entry must not import `ui/`; verify the bundle |
 | Runtime DAG registration expected | UI uploads cannot add executable node code | Register at compile time; document deploy requirement |
 | `bindings.d1({ name })` used unconditionally | Local dev lacks a concrete database id | Mode-aware config helper + zero-UUID local fallback |
 | Starter still carries runtime code | Template drifts from "DAGs only" | Phase 6 acceptance: starter has no workflow/API/DB imports |
@@ -1369,25 +1369,25 @@ virtual-entry workaround via `build.rolldownOptions.input`.
 | `export *` flattening collision | Silent build break | Pure exports barrel; assert one class per name |
 | Config helper shares a module with the runtime | Dev fails: Cloudflare's Vite plugin adds the config import graph to `server.fs.deny`; the Worker cannot load that module | Keep config literals local and test they match `contract.ts` |
 | DO export names drift from config keys | Deploy or runtime failure, and missing `ctx.exports` types | Single `contract.ts`; a test asserts config keys match `exports.ts` and the generated `GlobalProps.durableNamespaces` |
-| Duplicate engine module copies create two registries | DO sees no DAGs | `Symbol.for` registry on `globalThis`; module-eval ordering documented |
-| DO instantiated before `engine()` installs the registry | Empty registry on alarm | Rely on ESM import-before-body evaluation; add an assert in DO init |
+| Duplicate runtime module copies create two registries | DO sees no DAGs | `Symbol.for` registry on `globalThis`; module-eval ordering documented |
+| DO instantiated before `runtime()` installs the registry | Empty registry on alarm | Rely on ESM import-before-body evaluation; add an assert in DO init |
 | Vite plugin cannot force a client build without an entry | UI assets missing from deployment | Spike B; virtual client entry or embedded HTML fallback |
 | Runtime D1 migration races | Partial schema or startup error | Batch transaction + `d1_migrations`; Spike C; retry on unique conflict |
 | D1 `d1_migrations` interop differs from CLI | Migrations reapply | Use the exact CLI table schema and file names; verify with `cf d1 migrations list` |
 | DAG revision changes during a run | In-flight run fails the revision check | Document; consider pinning implementations per deploy or accepting failure |
 | No authentication on `/api/*` | Anyone can run/cancel DAGs and read logs | Add an `authorize` hook or front with Cloudflare Access before production |
-| Task implementations cannot access env/input | Real DAG tasks are limited to constants | Extend the node context or provide engine-aware presets (§6.3) |
+| Task implementations cannot access env/input | Real DAG tasks are limited to constants | Extend the node context or provide runtime-aware presets (§6.3) |
 | Crash between run insert and DO start | Stuck `running` run forever | Scheduler re-drive + staleness repair (§6.1) |
 | Duplicate registry keys | Silent override of a DAG | Throw during registry compile |
 | Parent cancel does not stop child runs | Orphaned work after cancellation | Cascade cancel or document the boundary |
 | `startedAt` set before actual start | Misleading scheduled-run timestamps | Set it in the orchestrator when it starts, or add `scheduledFor` |
 | UI asset path collision with a consumer UI | One collection of assets per Worker | UI is namespaced at `/_badag/`; support a different base later |
-| Engine handler owns all non-API navigation | Consumer's own routes get the engine shell | Scope fallback to `/_badag/*`; root redirects there |
+| Runtime handler owns all non-API navigation | Consumer's own routes get the runtime shell | Scope fallback to `/_badag/*`; root redirects there |
 | Scheduler DO alarm loses next wake-up after six retries | Schedules stop | Catch errors and always set the next alarm in `finally` |
-| Publishing private workspace packages | Starter install fails | Bundle core/dialect into engine or publish them |
-| Global registry prevents two engines in one Worker | Architectural limit | Document the one-engine-per-Worker invariant; factory form is the escape hatch |
+| Publishing private workspace packages | Starter install fails | Bundle core/dialect into runtime or publish them |
+| Global registry prevents two runtimes in one Worker | Architectural limit | Document the one-runtime-per-Worker invariant; factory form is the escape hatch |
 
-Security note: the engine API has no authentication in the current example. A
+Security note: the runtime API has no authentication in the current example. A
 starter that exposes run/cancel/log endpoints publicly is a remote job execution
 surface. Before calling the template production-ready, add either a
 `badagWorker({ authorize })` hook checked in the Hono middleware or document
@@ -1401,19 +1401,19 @@ work but should not be deferred silently.
 | Decision | Recommendation | Why |
 | --- | --- | --- |
 | Deployment topology | One starter Worker | Cloudflare deploy unit; user requirement |
-| Engine form | Library + config/Vite helpers | Starter stays DAG-only |
+| Runtime form | Library + config/Vite helpers | Starter stays DAG-only |
 | DO access | `ctx.exports` | No extra bindings; same Worker |
-| DO exports | Static `@badag/engine/exports` | Matches `export *` starter shape |
+| DO exports | Static `@badag/runtime/exports` | Matches `export *` starter shape |
 | DAG registry | `Symbol.for` singleton | Functions cannot cross bindings |
 | Main persistence | D1 catalog + per-run DO SQLite | Queryable runs; per-run isolation |
 | Migrations | Single-flight migrator DO for the zero-step starter; CLI/`badag migrate` for production | Avoids concurrent DDL; CLI-compatible bookkeeping |
-| Scheduling | `EngineScheduler` DO alarm | Schedules stay in DAG files; one-off + recurring |
+| Scheduling | `RuntimeScheduler` DO alarm | Schedules stay in DAG files; one-off + recurring |
 | Runner | Existing per-run DO runtime | Preserves routing/sensors/cancel/logs |
 | Cloudflare Workflows | Future adapter, not default | 1 MiB step results, retention and step limits |
 | UI | Static SPA at `/_badag/`, injected by `@badag/vite`, served via `env.ASSETS` | No SSR/library server composition; dev/prod parity |
 | DAG scheduling metadata | `dag(key, { schedule })` | On the builder; no separate registration |
 | Package build | `vp pack` multi-entry, separate `vp build` for the SPA | Installable library, not an app |
-| Config helper dependency | `cf` as a peer of `@badag/engine` | `cloudflare.config.ts` runs in Node and needs `cf/config` builders |
+| Config helper dependency | `cf` as a peer of `@badag/runtime` | `cloudflare.config.ts` runs in Node and needs `cf/config` builders |
 | UI route base | `/_badag/` | Namespaced assets; asset-first caching; dev/prod parity |
 | Auth | Hook or Cloudflare Access | Public run/cancel API is unsafe by default |
 | UI location | `/_badag/` prefix | Avoids collisions; assets stay asset-first |
@@ -1484,9 +1484,9 @@ Primary sources observed 2026-12-13:
 The vertical slice and UI seam were implemented and verified:
 
 - `examples/playground/src/index.ts` matches the target: `export * from
-  "@badag/engine/exports"; export default engine({ dags })`.
-- The per-run runtime and Hono API moved to `packages/engine/src/runtime` and
-  `packages/engine/src/http`; `examples/playground/src/workflow` and `app.ts`
+  "@badag/runtime/exports"; export default runtime({ dags })`.
+- The per-run runtime and Hono API moved to `packages/runtime/src/runtime` and
+  `packages/runtime/src/http`; `examples/playground/src/workflow` and `app.ts`
   are gone.
 - `badagWorker()` produces the D1/ASSETS/DO/asset config; `cf build` output
   contains `WorkflowOrchestrator`, `MAIN_DB`, `ASSETS`, and the expected assets
@@ -1512,6 +1512,6 @@ Two implementation details differ from the first draft:
    `files` includes `src` so source types resolve until declaration generation
    is added.
 
-Still open from the plan: `EngineScheduler`, recurring/one-off scheduling,
+Still open from the plan: `RuntimeScheduler`, recurring/one-off scheduling,
 `workflowAttempts` in the snapshot, runtime D1 migration ownership, auth, and
 declaration generation/publishing.

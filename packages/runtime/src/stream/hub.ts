@@ -7,8 +7,8 @@
  * object holds one run, but the tag keeps the code honest if that changes.
  */
 
-import { getSnapshot } from "../runtime/engine.ts";
 import type { OrchestratorContext } from "../runtime/namespace.ts";
+import { getSnapshot } from "../runtime/runtime.ts";
 import type { WorkflowEventRow } from "../runtime/types.ts";
 import {
     eventFrame,

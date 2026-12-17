@@ -29,7 +29,7 @@ export default defineConfig({
         },
         platform: "node",
         // Bundle the dashboard build into this package so the dashboard can
-        // stay private while hosts install only `@badag/vite-plugin`.
+        // stay private while hosts install only `@badag/vite`.
         copy: ["../dashboard/dist/app"],
     },
 });

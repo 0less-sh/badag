@@ -164,7 +164,7 @@ export function getRegistry(): DagRegistry {
 
     if (registry === undefined) {
         throw new Error(
-            "No DAG registry is installed in this Worker; call engine({ dags }) in the entrypoint first"
+            "No DAG registry is installed in this Worker; call runtime({ dags }) in the entrypoint first"
         );
     }
 

@@ -1,6 +1,6 @@
 // oxlint-disable anti-slop/no-unknown-parameters, anti-slop/no-runtime-typeof -- API display values are untrusted at this boundary and parsed for display only.
 
-import type { DagSchedule, WorkflowEvent } from "@badag/engine/contract";
+import type { DagSchedule, WorkflowEvent } from "@badag/runtime/contract";
 
 export const errorMessage = (error: Error | null | undefined): string => {
     if (error === null || error === undefined) {

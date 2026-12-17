@@ -1,7 +1,7 @@
-import { engine } from "@badag/engine";
+import { runtime } from "@badag/runtime";
 
 import * as dags from "./dags";
 
-export * from "@badag/engine/exports";
+export * from "@badag/runtime/exports";
 
-export default engine({ dags });
+export default runtime({ dags });

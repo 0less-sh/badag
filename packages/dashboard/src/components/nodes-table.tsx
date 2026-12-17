@@ -1,4 +1,4 @@
-import type { WorkflowNode } from "@badag/engine/contract";
+import type { WorkflowNode } from "@badag/runtime/contract";
 import {
     createColumnHelper,
     flexRender,

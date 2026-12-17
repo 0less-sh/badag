@@ -1,7 +1,7 @@
 {
-    "name": "@badag/engine",
+    "name": "@badag/runtime",
     "version": "0.0.0",
-    "description": "Installable DAG engine for Cloudflare Workers: Durable Object orchestration, D1 catalog, typed RPC, and OpenAPI/Scalar docs.",
+    "description": "Installable DAG runtime for Cloudflare Workers: Durable Object orchestration, D1 catalog, typed RPC, and OpenAPI/Scalar docs.",
     "keywords": [
         "badag",
         "cloudflare",
@@ -14,7 +14,7 @@
         "scalar",
         "workers"
     ],
-    "homepage": "https://github.com/get-badag/badag/tree/main/packages/engine#readme",
+    "homepage": "https://github.com/get-badag/badag/tree/main/packages/runtime#readme",
     "bugs": {
         "url": "https://github.com/get-badag/badag/issues"
     },
@@ -23,7 +23,7 @@
     "repository": {
         "type": "git",
         "url": "git+https://github.com/get-badag/badag.git",
-        "directory": "packages/engine"
+        "directory": "packages/runtime"
     },
     "files": [
         "dist"

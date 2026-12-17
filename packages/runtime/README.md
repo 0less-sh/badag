@@ -1,20 +1,20 @@
-# @badag/engine
+# @badag/runtime
 
-Installable, headless DAG engine for Cloudflare Workers: Durable Object orchestration, D1 catalog, and a contract-first oRPC API.
+Installable, headless DAG runtime for Cloudflare Workers: Durable Object orchestration, D1 catalog, and a contract-first oRPC API.
 
-The host Worker remains the deployment unit. The engine supplies its handler, Durable Object exports, config helper, and RPC contract. It does not ship a dashboard or serve static assets.
+The host Worker remains the deployment unit. The runtime supplies its handler, Durable Object exports, config helper, and RPC contract. It does not ship a dashboard or serve static assets.
 
 ## Host integration
 
 ```ts
 // src/index.ts
-import { engine } from "@badag/engine";
+import { runtime } from "@badag/runtime";
 
 import * as dags from "./dags";
 
-export * from "@badag/engine/exports";
+export * from "@badag/runtime/exports";
 
-export default engine({ dags });
+export default runtime({ dags });
 ```
 
 ```ts
@@ -41,7 +41,7 @@ The barrel is a plain re-export: a DAG file exports the builder itself, and its 
 
 ```ts
 // cloudflare.config.ts
-import { badagWorker } from "@badag/engine/config";
+import { badagWorker } from "@badag/runtime/config";
 import { defineConfig } from "cf/config";
 
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
@@ -53,7 +53,7 @@ export default defineConfig(({ mode }) => ({
 
 ## Agent contract
 
-- Entry `.` exports `engine()`, `EngineHandler`, `EngineOptions`, and `EngineEnv`. The DAG API (`dag`, `compileDags`, presets, builder types) lives in `@badag/sdk`.
+- Entry `.` exports `runtime()`, `RuntimeHandler`, `RuntimeOptions`, and `RuntimeEnv`. The DAG API (`dag`, `compileDags`, presets, builder types) lives in `@badag/sdk`.
 - Entry `./contract` exports the oRPC contract and response types for typed clients.
 - Entry `./exports` is a pure barrel of Durable Object classes. The host must re-export it with `export *` and the config helper must declare each export.
 - Entry `./config` is the Node-side Worker config helper. Keep it free of Worker runtime imports. It declares `cf` as an optional peer dependency.
@@ -63,7 +63,7 @@ Durable Object export keys are namespace identities. `WorkflowOrchestrator` is f
 
 ## DAG registry
 
-`engine({ dags })` accepts a module namespace, an array, or a single DAG builder from `@badag/sdk`. Each exported value is a builder carrying its own metadata; there is no separate registration wrapper. It compiles every DAG once, runs the SDK's `check()`, rejects duplicate keys and findings, then proves the registry can actually run, and installs it in the isolate.
+`runtime({ dags })` accepts a module namespace, an array, or a single DAG builder from `@badag/sdk`. Each exported value is a builder carrying its own metadata; there is no separate registration wrapper. It compiles every DAG once, runs the SDK's `check()`, rejects duplicate keys and findings, then proves the registry can actually run, and installs it in the isolate.
 
 The runnability pass runs before the first request and throws with every problem it found:
 
@@ -74,7 +74,7 @@ The runnability pass runs before the first request and throws with every problem
 
 A DAG that fails these is unrunnable regardless of its graph, so failing startup beats discovering it as a failed node mid-run.
 
-The registry is a `Symbol.for("badag.dag-registry")` slot on `globalThis`, owned by `@badag/sdk`. The statically exported Durable Object reads it lazily, so `engine({ dags })` must run in the Worker entrypoint before any request or alarm.
+The registry is a `Symbol.for("badag.dag-registry")` slot on `globalThis`, owned by `@badag/sdk`. The statically exported Durable Object reads it lazily, so `runtime({ dags })` must run in the Worker entrypoint before any request or alarm.
 
 DAG implementations are functions in the Worker bundle, so the set of DAGs is fixed at compile time; D1 stores specs and revisions, not code. Adding a DAG requires a deploy.
 
@@ -90,7 +90,7 @@ DAG implementations are functions in the Worker bundle, so the set of DAGs is fi
 
 ## API
 
-The contract lives in `@badag/engine/contract` and is served two ways under `/api`: RPC for typed clients and REST/OpenAPI for everything else. Both share the same procedures, input schemas, output schemas, and typed errors. This is oRPC v2 (`2.0.0-beta.55`), whose RPC and error wire formats differ from v1: upgrade server and clients together.
+The contract lives in `@badag/runtime/contract` and is served two ways under `/api`: RPC for typed clients and REST/OpenAPI for everything else. Both share the same procedures, input schemas, output schemas, and typed errors. This is oRPC v2 (`2.0.0-beta.55`), whose RPC and error wire formats differ from v1: upgrade server and clients together.
 
 ### RPC
 
@@ -102,11 +102,11 @@ The contract lives in `@badag/engine/contract` and is served two ways under `/ap
 - `runs.cancel({ id })`
 
 ```ts
-import type { EngineClient } from "@badag/engine/contract";
+import type { RuntimeClient } from "@badag/runtime/contract";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
-const client: EngineClient = createORPCClient(
+const client: RuntimeClient = createORPCClient(
     new RPCLink({ origin: "https://example.com", url: "/api" })
 );
 
@@ -135,7 +135,7 @@ REST responses use JSON with ISO date strings. Path parameters are coerced to th
 
 ### Event stream
 
-`GET /api/runs/{id}/events` upgrades to a WebSocket served by that run's orchestrator object. The protocol is in `@badag/engine/stream/protocol`:
+`GET /api/runs/{id}/events` upgrades to a WebSocket served by that run's orchestrator object. The protocol is in `@badag/runtime/stream/protocol`:
 
 | Frame | Payload | When |
 | --- | --- | --- |
@@ -159,7 +159,7 @@ pnpm run build  # vp pack -> dist/
 
 `vp pack` uses `loader: { ".sql": "text" }` so the packed library contains its migration SQL and consumers need no SQL plugin.
 
-`vp pack` emits one `.d.ts` per entry. The declaration build runs `tsrs`, the repo's compiler, through tsdown's native generator because TypeScript 7 no longer ships the compiler API the default generator needs. Engine's public types reference `@badag/sdk`, a runtime dependency, so its declarations stay external; `@badag/core` is bundled for runtime and excluded from the declaration graph.
+`vp pack` emits one `.d.ts` per entry. The declaration build runs `tsrs`, the repo's compiler, through tsdown's native generator because TypeScript 7 no longer ships the compiler API the default generator needs. Runtime's public types reference `@badag/sdk`, a runtime dependency, so its declarations stay external; `@badag/core` is bundled for runtime and excluded from the declaration graph.
 
 `pnpm publish` (or `npm publish`) runs `prepack`, which builds the library. `publishConfig.access` is `public` for the scoped name.
 

@@ -1,4 +1,4 @@
-import { badag } from "@badag/vite-plugin";
+import { badag } from "@badag/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite-plus";
 

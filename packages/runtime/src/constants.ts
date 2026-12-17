@@ -4,7 +4,7 @@ export const API_PREFIX = "/api";
 export const MAIN_DB_BINDING = "MAIN_DB";
 
 /** Version advertised by the OpenAPI document. Bump with the package. */
-export const ENGINE_VERSION = "0.0.0";
+export const RUNTIME_VERSION = "0.0.0";
 
 /**
  * Durable Object export names are namespace identities. Renaming one is a

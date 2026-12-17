@@ -1,4 +1,4 @@
-// Graph types the engine's public contract references. They stay exported
+// Graph types the runtime's public contract references. They stay exported
 // here so published consumers never need the private `@badag/core` package.
 export type {
     BuiltDAG,
