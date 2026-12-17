@@ -497,7 +497,7 @@ A scheduler DO is the better fit for this starter because:
 - schedules can live in the DAG registry, not duplicated in
   `cloudflare.config.ts`;
 - the same mechanism handles recurring schedules and one-off `runAt` requests;
-- no `scheduled` handler or cron config is required from the starter author;
+- no `scheduled` handler or cron config is required from the starter project;
 - `dag_runs.runKey` already provides idempotency per slot.
 
 Cost: one extra DO class export (`RuntimeScheduler`) and one more DO namespace.
@@ -786,7 +786,7 @@ Normalization rules:
   resolution; duck-type on `.build()`/`.spec` instead.
 
 Nothing needs to attach metadata to a built DAG: `dag(key, meta)` already
-accepts it, so the author writes one value from declaration to `build()`.
+accepts it, so one value is written from declaration to `build()`.
 
 The fields the registry reads from a builder:
 
@@ -1029,7 +1029,7 @@ interface RuntimeNodeContext<Key extends string> {
 ```
 
 Because the runtime owns the invocation, it can pass extra properties
-structurally today, but DAG authors cannot type them through the dialect's
+structurally today, but DAG users cannot type them through the dialect's
 `task()` preset. Before advertising the template for real workloads, decide
 whether `@badag/runtime` re-exports its own `task()`/`sensor()` presets with an
 runtime-aware context, or whether the dialect's context type is extended. This is
@@ -1179,7 +1179,7 @@ cannot install those. Two viable options:
    versions and build outputs. The starter depends only on runtime (plus the
    dialect if DAG files import it directly).
 2. **Bundle workspace packages into runtime.** Use tsdown's dependency-bundling
-   option for `@badag/core` and `@badag/dialect`, and re-export the authoring API
+   option for `@badag/core` and `@badag/dialect`, and re-export the definition API
    from `@badag/runtime`. The starter has one runtime dependency.
 
 Recommendation: bundle the workspace graph into `@badag/runtime` for the starter
@@ -1200,7 +1200,7 @@ UI is a separate browser build and must never be imported from `src/index.ts`,
 Hono, arktype, Drizzle, cffn, and the bundled core/dialect code. Verify the
 packed Worker bundle and the generated `worker.config.json` in Spike E.
 
-If the authoring API is bundled, `@badag/runtime` should re-export the dialect
+If the definition API is bundled, `@badag/runtime` should re-export the dialect
 surface the starter needs (`dag`, `task`, `sensor`, `branch`, `shortCircuit`,
 `delay`, `trigger`, `TRIGGER_RULE_ENUM`, and the relevant types). Then a starter
 DAG file has one runtime import:
@@ -1213,8 +1213,10 @@ Keeping the dialect package as a separate import is also valid, but it makes the
 starter depend on an internal/private package and adds another version to keep
 aligned.
 
-The authoring path is `@badag/sdk`: `dag(key, meta)` builds a `DialectDAG` whose
-`build()` returns the `GraphSpec` and implementation map the runtime consumes.
+The DAG definition API is `@badag/sdk`: `dag(key, meta)` builds a `DialectDAG`
+whose `build()` returns the `GraphSpec` and implementation map the runtime
+consumes.
+
 
 ### 8.3 Starter template packaging
 

@@ -38,7 +38,7 @@ The coupling also runs the other way: `apps/dashboard` already declares its own 
 
 - Core stops shipping executor instructions it cannot execute. `choose`, `predicate`, `condition`, and `dagId` stop being fields the graph stores and serializes away.
 - New constructs (`switch`, `gate`, `join`, `wait`) are configuration over an existing role rather than new node types and new runtime paths.
-- The authoring experience is preserved by the dialect package and the SDK re-export, so the published import path does not change.
+- The experience of defining DAGs is preserved by the dialect package and the SDK re-export, so the published import path does not change.
 - ADR 0006's notation and ADR 0007's findings stay valid, but both move behind the dialect. ADR 0005 is superseded by ADR 0012.
 - `packages/db-schema`'s `type` column maps directly to the node type; `key` maps to the node key; no second naming scheme is introduced.
 
@@ -46,4 +46,5 @@ The coupling also runs the other way: `apps/dashboard` already declares its own 
 
 - **Keep one package with internal folders.** Rejected: directory layering erodes under deadline pressure, while a package boundary is visible in review. The cost is two more manifests and two more `alwaysBundle` entries.
 - **Keep the six kinds in core and add roles later.** Rejected: it keeps executor semantics in the graph model, which is the defect being removed.
-- **Ship five packages (`core`, `dsl`, `compiler`, `runtime`, adapters).** Rejected for now: there is one authoring syntax and one compiler, so `dsl` and `compiler` are a hypothetical seam. `runtime` stays separate from day one because it carries different change pressure.
+- **Ship five packages (`core`, `dsl`, `compiler`, `runtime`, adapters).** Rejected for now: there is one definition syntax and one compiler, so `dsl` and `compiler` are a hypothetical seam. `runtime` stays separate from day one because it carries different change pressure.
+

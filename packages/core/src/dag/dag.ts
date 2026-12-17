@@ -1,8 +1,9 @@
 /**
  * The DAG builder: a graph plus an implementation registry keyed by node key.
  *
- * Declarations and code travel together while authoring and separate at
+ * Declarations and code travel together during definition and separate at
  * `build()`. Every mutation is atomic across both channels: a rejected graph
+
  * change registers no implementation, and a duplicate key registers neither.
  */
 

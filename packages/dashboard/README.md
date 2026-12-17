@@ -1,37 +1,22 @@
 # @badag/dashboard
 
-Optional, lightweight React dashboard for a Badag runtime Worker. It is a static single-page app: DAG catalog, DAG graph and details, recent runs, and live run detail over the runtime's WebSocket event stream.
+Optional lightweight React dashboard for a Badag runtime Worker: DAG catalog, graph view, recent runs, and live run detail over the runtime event stream. It is a static SPA, never runs in the Worker, and talks to the runtime's `/api` endpoints and `/api/runs/{id}/events` WebSocket.
 
-The dashboard never runs in the Worker. It talks to the runtime's existing `/api` oRPC endpoints and `/api/runs/{id}/events` socket, and the host Worker serves the built files as static assets.
+## Installation
 
-## Stack
+Private package; bundled into `@badag/vite` and not published directly. Install the host plugin to use it:
 
-- React 19 + Vite SPA, no SSR
-- Tailwind CSS for styling
-- TanStack Router for client routes
-- TanStack Query + `@orpc/tanstack-query` over the typed oRPC client from `@badag/runtime/contract`
-- TanStack Table for the runs and nodes tables
-- `@xyflow/react` for the DAG graph view
-- Native `WebSocket` for the existing `/api/runs/{id}/events` stream
-- Light and dark themes: follows the system preference first, then toggles in the top bar and persists in `localStorage`
+| Package manager | Command |
+| --- | --- |
+| vp | `vp add @badag/vite` |
+| npm | `npm install @badag/vite` |
+| pnpm | `pnpm add @badag/vite` |
+| yarn | `yarn add @badag/vite` |
+| bun | `bun add @badag/vite` |
 
-## Development
+## Usage
 
-```sh
-pnpm --filter @badag/dashboard dev
-```
-
-The standalone dev server runs on `http://localhost:5174` and proxies `/api` (including WebSockets) to a host running on `http://localhost:5173`. Override the target with `BADAG_API_ORIGIN`.
-
-```sh
-pnpm --filter @badag/dashboard build
-```
-
-Builds the SPA into `dist/app`.
-
-## Host integration
-
-Serve and emit the built dashboard from a host Worker with [`@badag/vite`](../vite/README.md):
+Add `badag()` to the host Vite config before the Cloudflare plugin:
 
 ```ts
 // vite.config.ts
@@ -44,13 +29,23 @@ export default defineConfig({
 });
 ```
 
-`@badag/vite` bundles this package's `dist/app` build into its published package and defaults to those assets. Build the dashboard before the host `dev` or `build`; the workspace dependency order from `pnpm run build` does this automatically, and the playground's `dev` script builds it first.
+The host serves the built dashboard as static assets with SPA fallback while `/api/*` routes to the Worker. For standalone development, the dashboard dev server runs on `http://localhost:5174` and proxies `/api` to `http://localhost:5173`; override the target with `BADAG_API_ORIGIN`.
 
-## Routes
+## API
 
-| Path         | View                                          |
-| ------------ | --------------------------------------------- |
-| `/`          | DAG list and run-now action                   |
-| `/dags/:key` | DAG metadata, graph, and run-now action       |
-| `/runs`      | Recent runs                                   |
-| `/runs/:id`  | Live run status, nodes, event log, and cancel |
+| Path | View |
+| --- | --- |
+| `/` | DAG list and run-now action |
+| `/dags/:key` | DAG metadata, graph, and run-now action |
+| `/runs` | Recent runs |
+| `/runs/:id` | Live run status, nodes, event log, and cancel |
+
+The dashboard uses the runtime's typed `/api` oRPC client and the `/api/runs/{id}/events` WebSocket stream.
+
+## Contributing
+
+Open an issue or pull request at [get-badag/badag](https://github.com/get-badag/badag). Run `vp install`, `vp check`, and `vp test run` before submitting changes.
+
+## License
+
+Apache-2.0. See [LICENSE](../../LICENSE).

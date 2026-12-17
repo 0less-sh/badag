@@ -3,8 +3,9 @@
  *
  * Hashing is asynchronous because it uses Web Crypto's SHA-256, the one digest
  * every Badag runtime exposes (Node, Bun, browsers, Workers). A definition
- * exposes `hash()` instead of a stored value, so authoring stays synchronous
+ * exposes `hash()` instead of a stored value, so defining DAGs stays synchronous
  * and no digest starts until someone asks for it.
+
  */
 
 import { canonicalStringify } from "../graph";
