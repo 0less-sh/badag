@@ -6,147 +6,61 @@
 <h1 align="center">Badag</h1>
 
 <p align="center">
-  <strong>Strongly-typed DAG definitions.</strong><br />
-  Author with a dialect. Compile later.
+  <strong>Strongly-typed DAG definitions for Cloudflare Workers.</strong><br />
+  Author with a dialect. Run headlessly. Inspect in a dashboard.
 </p>
 
 <p align="center">
-  <img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/RayhanHamada/badag/ci.yml?label=tests" />
+  <img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/get-badag/badag/ci.yml?label=tests" />
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
   <img alt="ESM only" src="https://img.shields.io/badge/module-ESM-F9A03C" />
-  <img alt="MIT license" src="https://img.shields.io/badge/MIT-license-blue" />
+  <img alt="Apache-2.0 license" src="https://img.shields.io/badge/Apache--2.0-license-blue" />
 </p>
 
-Badag is a TypeScript SDK for authoring task graphs. It ships one dialect. The SDK builds a logical DAG — a key, optional metadata, and bitshift wiring — and stops there.
+Badag is a TypeScript toolkit for authoring task graphs, running them on Cloudflare Workers, and watching them work. Define DAGs with one dialect, keep the graph as plain data, and keep your code keyed by node.
 
 > **The graph is data. Code is keyed by node.**
 
-## Install
+## Getting started
+
+Scaffold a complete starter Worker:
 
 ```sh
-pnpm add @badag/sdk
+vp create badag my-dag-worker
 ```
 
-ESM-only and ships declaration files. The public surface is authoring-only: `dag`, the dialect's presets, and trigger-rule constants.
+Then follow the **[create-badag guide](packages/create-badag/README.md)** for installation options with other package managers, database migration, and the dev server.
 
-## Quick start
+Want just the authoring layer? Add the SDK and read the **[SDK guide](packages/sdk/README.md)**:
 
-A daily pricing job: wait for the vendor drop, extract prices, route by region, and publish after the selected region finishes.
-
-```mermaid
-graph LR
-    S["source-ready<br/>sensor"] --> X["extract<br/>task"]
-    X --> R["route<br/>branch"]
-    R --> U["us<br/>task"]
-    R --> E["eu<br/>task"]
-    U --> P["publish<br/>task"]
-    E --> P
+```sh
+vp add @badag/sdk
 ```
 
 ```ts
-import { branch, dag, sensor, task } from "@badag/sdk";
+import { dag, task } from "@badag/sdk";
 
-const sourceReady = sensor("source-ready", {
-    predicate: () => true,
-    pollIntervalMs: 60_000,
-});
-const extract = task("extract", {
-    run: async () => [
-        { region: "us", price: 120 },
-        { region: "eu", price: 110 },
-    ],
-});
-const route = branch("route", {
-    branches: ["us", "eu"] as const,
-    choose: () => (process.env.REGION === "eu" ? "eu" : "us"),
-});
-const us = task("us", { run: () => "priced US" });
-const eu = task("eu", { run: () => "priced EU" });
-const publish = task("publish", {
-    triggerRule: "none_failed_min_one_success",
-    run: () => "published",
-});
+const extract = task("extract", { run: () => 42 });
+const load = task("load", { run: () => "stored" });
 
-const pricing = dag("daily-pricing", {
-    description: "Price the daily vendor drop per region.",
-}).parse`${sourceReady} >> ${extract} >> ${route}`
-    .parse`${route} >> ${[us, eu]}`.parse`${[us, eu]} >> ${publish}`;
+export const etl = dag("etl").parse`${extract} >> ${load}`;
 ```
-
-`pricing` is a `DialectDAG`: a builder that carries its metadata, registers the nodes each expression names, and checks every wiring step.
-
-```ts
-pricing.key; // "daily-pricing"
-pricing.description; // "Price the daily vendor drop per region."
-pricing.spec().edges.length; // 6
-pricing.build(); // { spec, implementations, hash }
-```
-
-## Wiring
-
-`parse` is a tagged template. Call it once per expression; it returns the same builder, so calls chain:
-
-```ts
-dag("etl").parse`${extract} >> ${load}`;
-
-dag("etl", { description: "Nightly load" }).parse`${source} >> ${extract}`
-    .parse`${extract} >> ${load}`;
-```
-
-Bitshift notation:
-
-- `a >> b` makes `b` downstream of `a`.
-- `a << b` makes `b` upstream of `a`.
-- `[a, b]` is a group; every endpoint on one side is wired to every endpoint on the other.
-
-An edge out of a router carries the target node's key as its route label. Parsing is transactional: a rejected expression leaves the DAG unchanged, and a reused node keeps its registered definition.
-
-## Presets
-
-Every preset accepts `description`, `config`, and `triggerRule`; `task` also accepts `output`. No preset declares an input schema: callbacks receive only their node key.
-
-| Preset | Role | Config | Notes |
-| --- | --- | --- | --- |
-| `task` | compute | — | the work |
-| `branch` | router | `branches` | selects route labels |
-| `sensor` | waiter | `pollIntervalMs` | predicate and interval |
-| `delay` | waiter | `durationMs` | fixed wait |
-| `shortCircuit` | router | `branches: ["run","skip"]` | two fixed labels |
-| `trigger` | compute | `dagId`, `waitForCompletion` | targets another DAG |
-
-`role` is config, not a node type. `triggerRule` and `retries` are stored for a future runtime; the SDK does not interpret them.
-
-## Scope
-
-The SDK has one authoring layer: the `dag(key, meta)` builder, with presets and `>>` / `<<` notation. `build()` returns the spec and implementations, and `check()` reports graph and dialect findings. It does not execute DAGs or persist state; execution, Durable Object orchestration, and persistence live in `@badag/runtime`.
 
 ## Packages
 
-| Package | Role |
+| Package | What it does |
 | --- | --- |
-| `create-badag` | starter generator for `bun create badag` |
-| `@badag/sdk` | published authoring API and the dialect: builder, presets, notation, checks, DAG registry |
-| `@badag/core` | internal graph model, spec, builder, and checks |
-| `@badag/runtime` | headless runtime: Durable Object orchestrator, D1 catalog, oRPC contract, REST/OpenAPI, and Scalar docs |
-| `@badag/dashboard` | private static React SPA: DAG catalog, graph view, runs, and live run detail |
-| `@badag/vite` | host Vite plugin that bundles, serves, and emits the prebuilt dashboard assets from a Worker |
+| [`create-badag`](packages/create-badag/README.md) | Scaffold a Badag starter Worker. |
+| [`@badag/sdk`](packages/sdk/README.md) | Author DAGs: builder, presets, wiring notation, checks, and registry. |
+| [`@badag/runtime`](packages/runtime/README.md) | Run DAGs on Workers with Durable Objects, D1, RPC, and OpenAPI docs. |
+| [`@badag/vite`](packages/vite/README.md) | Serve and build the dashboard in a Worker host. |
+| [`@badag/dashboard`](packages/dashboard/README.md) | Optional React dashboard, bundled into `@badag/vite`. |
+| [`@badag/core`](packages/core/README.md) | Internal graph core, bundled into the SDK and runtime. |
 
-## Create a project
+## Contributing
 
-```sh
-bun create badag my-dag-worker
-```
+Issues and pull requests are welcome at [get-badag/badag](https://github.com/get-badag/badag). Run `vp install`, `vp check`, and `vp test run` before submitting changes.
 
-The generated starter mirrors `examples/playground`: DAG definitions in `src/dags/`, a Worker entrypoint, `cloudflare.config.ts`, `vite.config.ts`, and local D1 migrations. Its `@badag/runtime`, `@badag/sdk`, and `@badag/vite` dependencies are pinned to `latest`.
+## License
 
-## Status
-
-Pre-release (`0.0.0`). `create-badag`, `@badag/sdk`, `@badag/runtime`, and `@badag/vite` are publishable; `@badag/core` is private and bundled, and `@badag/dashboard` is private and bundled into `@badag/vite`. Badag ships one dialect, inside the SDK. The SDK authors, builds, and registers DAGs; execution lives in the headless runtime behind an oRPC contract, and the optional dashboard is a static SPA that consumes that contract.
-
-## Releasing
-
-Publishing uses [Changesets](https://changesets.dev). `create-badag`, `@badag/sdk`, `@badag/runtime`, and `@badag/vite` are versioned and published; `@badag/core`, `@badag/dashboard`, and `examples/*` are private and never versioned.
-
-1. Run `pnpm exec changeset` in the branch that changes a package and commit the generated `.changeset/*.md` file.
-2. On `main`, `.github/workflows/release.yml` opens or updates a **Version Packages** PR with the bumps and `CHANGELOG.md` entries.
-3. Merge that PR to release: the workflow publishes any version missing from the registry, pushes the package tags, and creates GitHub releases.
+Apache-2.0. See [LICENSE](LICENSE).

@@ -1,12 +1,16 @@
 # @badag/vite
 
-Host Vite plugin for the optional Badag dashboard. It bundles the prebuilt dashboard SPA, serves it at the host root in dev, and emits its files into the host's client asset output on build.
+Vite plugin for Badag: serves the prebuilt dashboard SPA in development and emits its assets into the host Worker build. It handles `/api/*` pass-through and SPA fallback, and only takes ownership of the client build when the host has no `index.html` or configured client input.
 
-## Install
+## Installation
 
-```sh
-pnpm add @badag/vite
-```
+| Package manager | Command |
+| --- | --- |
+| vp | `vp add @badag/vite` |
+| npm | `npm install @badag/vite` |
+| pnpm | `pnpm add @badag/vite` |
+| yarn | `yarn add @badag/vite` |
+| bun | `bun add @badag/vite` |
 
 ## Usage
 
@@ -23,12 +27,12 @@ export default defineConfig({
 });
 ```
 
-Declare static assets routing in the host config so `/api/*` reaches the Worker and client routes fall back to the SPA shell:
+Declare static assets routing so `/api/*` reaches the Worker and client routes fall back to the SPA shell:
 
 ```ts
 // cloudflare.config.ts
 worker: {
-    ...badagWorker({ entrypoint, mode, name: "my-worker" }),
+    ...badagWorker({ name: "my-worker", entrypoint, mode }),
     assets: {
         notFoundHandling: "single-page-application",
         runWorkerFirst: ["/api/*"],
@@ -36,20 +40,19 @@ worker: {
 },
 ```
 
-## Behavior
+In the monorepo, build `@badag/dashboard` before starting the host `dev` or `build`; the workspace build order handles this automatically.
 
-- Dev: serves the built dashboard at the host root and falls back to `index.html` for client routes. `/api/*`, Vite internals, and Cloudflare internals pass through.
-- Build: emits the dashboard files into the client environment's asset output so the host's static assets routing serves them.
-- The plugin only takes ownership of the client build when the host has no `index.html` or configured client input.
-- Build `@badag/dashboard` before the host `dev` or `build`; the workspace dependency order from `pnpm run build` does this automatically.
+## API
 
-## Options
+- `badag(options?)` returns the Vite plugin.
+- `BadagDashboardOptions.directory` overrides the dashboard build directory; defaults to the dashboard assets bundled with this package.
+- Dev: serves the dashboard at the host root, falls back to `index.html` for client routes, and passes through `/api/*`, Vite internals, and Cloudflare internals.
+- Build: emits the dashboard files into the client environment's asset output.
 
-```ts
-interface BadagDashboardOptions {
-    /** Directory containing the built dashboard. Defaults to the dashboard assets bundled with this package. */
-    readonly directory?: string;
-}
-```
+## Contributing
 
-Use `directory` to serve a dashboard build from a non-default location.
+Open an issue or pull request at [get-badag/badag](https://github.com/get-badag/badag). Run `vp install`, `vp check`, and `vp test run` before submitting changes.
+
+## License
+
+Apache-2.0. See [LICENSE](../../LICENSE).
