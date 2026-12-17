@@ -43,6 +43,7 @@ jobs:
             - uses: changesets/action@v2.1.2
               id: changesets
               with:
-                  publish-script: "vp run build && vp exec changeset publish"
+                  # @actions/exec tokenizes the command; run compound commands in a shell.
+                  publish-script: 'bash -c "vp run build && vp exec changeset publish"'
                   commit-message: "chore(release): version packages"
                   pr-title: "chore(release): version packages"
