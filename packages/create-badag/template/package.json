@@ -1,0 +1,30 @@
+{
+    "name": "__PROJECT_NAME__",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "cf dev",
+        "build": "cf build",
+        "deploy": "cf deploy",
+        "check": "vp check",
+        "db:migrate": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir migrations",
+        "typecheck": "tsrs --noEmit --fast"
+    },
+    "dependencies": {
+        "@badag/runtime": "latest",
+        "@badag/sdk": "latest",
+        "@badag/vite": "latest",
+        "arktype": "^3.0.4"
+    },
+    "devDependencies": {
+        "@cloudflare/vite-plugin": "^2.0.3",
+        "@cloudflare/workers-types": "^5.20261207.1",
+        "cf": "^1.1.0",
+        "tsrs": "^7.1.0-rc.5",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+        "vite-plus": "1.8.0"
+    },
+    "engines": {
+        "node": "^22.23.0 || ^24.22.0 || ^26.12.0"
+    }
+}
