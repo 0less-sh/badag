@@ -36,4 +36,5 @@ The split removes the reason for all of it. Declarations are data and persist; c
 
 - **Keep callbacks on definitions and persist source text.** Rejected: source text is build-local (ADR 0003) and minification rewrites it, so a persisted callback cannot be re-executed or compared.
 - **Serialize a reference such as a module path plus export name.** Rejected as the primary mechanism: it couples the spec to a bundler layout, while a key-based registry works for bundles, tests, and in-process runs alike.
-- **Keep behavior comparison for duplicate keys.** Rejected: with implementations outside the spec, a repeated key inside one spec has no second behavior to compare; accepting it silently would hide a real authoring mistake.
+- **Keep behavior comparison for duplicate keys.** Rejected: with implementations outside the spec, a repeated key inside one spec has no second behavior to compare; accepting it silently would hide a real definition mistake.
+

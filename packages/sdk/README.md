@@ -1,6 +1,6 @@
 # @badag/sdk
 
-Authoring API for Badag DAGs: the executable `dag()` builder, preset nodes, `>>` / `<<` wiring notation, trigger rules, graph checks, and the DAG registry. ESM-only and ships declaration files.
+Definition API for Badag DAGs: the executable `dag()` builder, preset nodes, `>>` / `<<` wiring notation, trigger rules, graph checks, and the DAG registry. ESM-only and ships declaration files.
 
 ## Installation
 
@@ -50,7 +50,8 @@ Wiring notation:
 - Trigger rules: `TRIGGER_RULE_ENUM`, `DEFAULT_TRIGGER_RULE`, `TriggerRule`.
 - Registry: `compileDags`, `installRegistry`, `getRegistry`.
 
-The SDK authors and builds DAGs; execution lives in `@badag/runtime`.
+The SDK defines and builds DAGs; execution lives in `@badag/runtime`.
+
 
 ## Contributing
 

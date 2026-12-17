@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import * as sdk from "./index";
 
 describe("@badag/sdk", () => {
-    it("exposes the authoring surface and the dialect", () => {
+    it("exposes the definition surface and the dialect", () => {
         expect(Object.keys(sdk).toSorted()).toStrictEqual(
             [
                 "DAG_KEY_MAX_LENGTH",

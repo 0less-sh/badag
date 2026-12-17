@@ -1,7 +1,8 @@
 /**
  * The graph spec: the pure-data, versioned description of a graph.
  *
- * Nothing here knows about tasks, execution, or an authoring syntax. A node is
+ * Nothing here knows about tasks, execution, or a definition syntax. A node is
+
  * a key, an open type, and open JSON config; an edge is a directed,
  * optionally labeled relationship between two node keys.
  */

@@ -6,7 +6,7 @@ The notation has one vocabulary: an edge out of a router is labeled with the tar
 
 ## Context
 
-ADR 0012 introduced an explicit edge label and a `labeled(label, node)` override so a route name would not dictate a node's identity. That added a second vocabulary to the authoring surface and made `${[task1, task2]}` insufficient whenever a target's key differed from a declared route. The dialect chooses the single-vocabulary form: route names and node keys are the same string, matching the older `${[task1, task2]}` form.
+ADR 0012 introduced an explicit edge label and a `labeled(label, node)` override so a route name would not dictate a node's identity. That added a second vocabulary to the definition surface and made `${[task1, task2]}` insufficient whenever a target's key differed from a declared route. The dialect chooses the single-vocabulary form: route names and node keys are the same string, matching the older `${[task1, task2]}` form.
 
 ## Decision
 
@@ -18,7 +18,8 @@ ADR 0012 introduced an explicit edge label and a `labeled(label, node)` override
 
 ## Consequences
 
-- A router's edges are authored with node sets, for example `${route} >> ${[us, eu]}`; those keys are the route names.
+- A router's edges are defined with node sets, for example `${route} >> ${[us, eu]}`; those keys are the route names.
+
 - Two route labels cannot target one node through notation. Use distinct nodes, or `DAG.link` if the spec genuinely needs parallel labels.
 - Route labels remain data in the spec and the runtime's activation semantics are untouched. The dialect check reports a hand-built or `DAG.link` spec that pairs a label with a differently keyed target.
 - The decoupling promised by ADR 0012 is withdrawn at the dialect level.

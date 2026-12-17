@@ -10,7 +10,7 @@ A TypeScript SDK for declaring task graphs through dialects, wiring dependencies
 
 **DAG**: A directed acyclic graph of nodes and execution dependencies. A DAG is data; it does not execute. _Avoid_: workflow, pipeline
 
-**DAG builder**: The mutable authoring form of a DAG, returned by `dag(key, meta)`. It carries the DAG's metadata, node definitions, and implementations until `build()` splits them into a built DAG. _Avoid_: workflow builder, graph editor
+**DAG builder**: The mutable form of a DAG while it is being defined, returned by `dag(key, meta)`. It carries the DAG's metadata, node definitions, and implementations until `build()` splits them into a built DAG. _Avoid_: workflow builder, graph editor
 
 **Built DAG**: The immutable result of a DAG builder: a graph spec plus the implementation registry keyed by node key. Later builder changes cannot alter it. _Avoid_: compiled DAG, artifact, bundle
 
@@ -58,9 +58,9 @@ A TypeScript SDK for declaring task graphs through dialects, wiring dependencies
 
 ## Dialects
 
-**Dialect**: An authoring vocabulary and syntax that compiles to the graph spec. It owns presets, notation, key conventions, and dialect findings; core never interprets dialect vocabulary, and the runtime sees only the shared node config contract. _Avoid_: adapter, flavor, frontend
+**Dialect**: A definition vocabulary and syntax that compiles to the graph spec. It owns presets, notation, key conventions, and dialect findings; core never interprets dialect vocabulary, and the runtime sees only the shared node config contract. _Avoid_: adapter, flavor, frontend
 
-**Preset**: A named authoring form in a dialect that fixes one node type and role and produces a node definition. _Avoid_: task kind, operator, template
+**Preset**: A named definition form in a dialect that fixes one node type and role and produces a node definition. _Avoid_: task kind, operator, template
 
 **Node options**: The values a preset accepts — description, extra config, activation policy, output schema, and preset-specific fields. They become node config and implementation; they are not stored as a unit. _Avoid_: task metadata, settings, attributes
 
@@ -72,7 +72,7 @@ A TypeScript SDK for declaring task graphs through dialects, wiring dependencies
 
 Badag ships one dialect.
 
-**Task definition**: The dialect's authoring form of a compute node: a key, an implementation, and optional node options declared before the node belongs to any DAG. _Avoid_: task spec, task template, unregistered task
+**Task definition**: The dialect's definition form of a compute node: a key, an implementation, and optional node options declared before the node belongs to any DAG. _Avoid_: task spec, task template, unregistered task
 
 **Output schema**: An optional Standard Schema declared on an implementation that constrains the value the node produces. A fixed-result preset describes its produced value at the type level without declaring a runtime schema. _Avoid_: result schema, return type
 

@@ -17,12 +17,13 @@ Every node definition exposes `hash(): Promise<string>`, and a DAG exposes the s
 
 - Changing a callback's source text changes its hash; minification changes every hash in a build. A hash is therefore build-local, like the old source-derived identity (ADR 0003), and must not be used as a durable task id.
 - Closures that differ only in captured values share source text and therefore share a hash. The hash detects source edits, not captured-state differences.
-- Hashing is asynchronous, so callers await it: `await task.hash()`, `await dag.hash()`, `await built.hash()`. Authoring and registration remain synchronous; no digest starts until the first call.
+- Hashing is asynchronous, so callers await it: `await task.hash()`, `await dag.hash()`, `await built.hash()`. Defining and registering remain synchronous; no digest starts until the first call.
 - `spec.revision` and the DAG hash answer different questions: revision covers names, types, config, and edges as data; the DAG hash covers task behavior and config across the whole DAG.
 
 ## Considered options
 
-- **Make the definition factories async.** Rejected: registration is synchronous and has no IO, and forcing every module to await construction would complicate authoring for a value many callers never need.
+- **Make the definition factories async.** Rejected: registration is synchronous and has no IO, and forcing every module to await construction would complicate defining a DAG for a value many callers never need.
+
 - **A `Promise` property computed eagerly.** Rejected: it starts a digest for every definition at import time and can leave an unhandled rejection when a caller never reads it.
 - **Reuse the synchronous FNV-1a revision hash.** Rejected: revision identity is a separate concern, and a non-cryptographic digest of source text is weaker than Web Crypto already available in every target runtime.
 - **Include the task key in the hash.** Rejected: the key is a name, not content, and putting it in the hash would make a rename invalidate caches for unchanged behavior.

@@ -1,5 +1,6 @@
 /**
- * Node declarations: the authoring form that carries both channels.
+ * Node declarations: the definition form that carries both channels.
+
  *
  * A definition bundles the spec data (key, type, config) with the code that
  * executes it. `DAG.build()` splits the two, so definitions never leak into a

@@ -7,7 +7,7 @@
 
 <p align="center">
   <strong>Strongly-typed DAG definitions for Cloudflare Workers.</strong><br />
-  Author with a dialect. Run headlessly. Inspect in a dashboard.
+  Define with a dialect. Run headlessly. Inspect in a dashboard.
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
   <img alt="Apache-2.0 license" src="https://img.shields.io/badge/Apache--2.0-license-blue" />
 </p>
 
-Badag is a TypeScript toolkit for authoring task graphs, running them on Cloudflare Workers, and watching them work. Define DAGs with one dialect, keep the graph as plain data, and keep your code keyed by node.
+Badag is a TypeScript toolkit for defining task graphs, running them on Cloudflare Workers, and watching them work. Define DAGs with one dialect, keep the graph as plain data, and keep your code keyed by node.
 
 > **The graph is data. Code is keyed by node.**
 
@@ -31,7 +31,7 @@ vp create badag my-dag-worker
 
 Then follow the **[create-badag guide](packages/create-badag/README.md)** for installation options with other package managers, database migration, and the dev server.
 
-Want just the authoring layer? Add the SDK and read the **[SDK guide](packages/sdk/README.md)**:
+Want just the SDK? Add it and read the **[SDK guide](packages/sdk/README.md)**:
 
 ```sh
 vp add @badag/sdk
@@ -51,7 +51,8 @@ export const etl = dag("etl").parse`${extract} >> ${load}`;
 | Package | What it does |
 | --- | --- |
 | [`create-badag`](packages/create-badag/README.md) | Scaffold a Badag starter Worker. |
-| [`@badag/sdk`](packages/sdk/README.md) | Author DAGs: builder, presets, wiring notation, checks, and registry. |
+| [`@badag/sdk`](packages/sdk/README.md) | Define DAGs: builder, presets, wiring notation, checks, and registry. |
+
 | [`@badag/runtime`](packages/runtime/README.md) | Run DAGs on Workers with Durable Objects, D1, RPC, and OpenAPI docs. |
 | [`@badag/vite`](packages/vite/README.md) | Serve and build the dashboard in a Worker host. |
 | [`@badag/dashboard`](packages/dashboard/README.md) | Optional React dashboard, bundled into `@badag/vite`. |
