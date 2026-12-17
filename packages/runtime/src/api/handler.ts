@@ -6,7 +6,7 @@ import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferenceHandlerPlugin } from "@orpc/openapi/plugins";
 import { RPCHandler } from "@orpc/server/fetch";
 
-import { API_PREFIX, ENGINE_VERSION } from "../constants.ts";
+import { API_PREFIX, RUNTIME_VERSION } from "../constants.ts";
 import { contract } from "./contract.ts";
 import { apiRouter } from "./router.ts";
 
@@ -22,9 +22,9 @@ const generateDocument = (): Promise<OpenAPIDocument<"3.2.0">> =>
         base: {
             info: {
                 description:
-                    "Headless DAG engine: DAG catalog, run orchestration, and workflow snapshots.",
-                title: "Badag Engine API",
-                version: ENGINE_VERSION,
+                    "Headless DAG runtime: DAG catalog, run orchestration, and workflow snapshots.",
+                title: "Badag Runtime API",
+                version: RUNTIME_VERSION,
             },
             servers: [{ url: API_PREFIX }],
         },
@@ -38,7 +38,7 @@ const openApiSpec = () => {
 
 const openApiReference = new OpenAPIReferenceHandlerPlugin({
     docsPath: "/docs",
-    docsTitle: "Badag Engine API",
+    docsTitle: "Badag Runtime API",
     spec: openApiSpec,
     specPath: "/openapi.json",
 });

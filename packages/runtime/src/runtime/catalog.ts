@@ -8,12 +8,12 @@ import type {
     TerminalDagRunStatus,
 } from "../db/main/constants.ts";
 import { schema, constants as mainConstants } from "../db/main/index.ts";
-import type { EngineEnv } from "../env.ts";
+import type { RuntimeEnv } from "../env.ts";
 
 export type MainDatabase = DrizzleD1Database<typeof schema>;
 
 /** The D1-backed main database. Migrations are applied by `cf`. */
-export const mainDb = (env: EngineEnv): MainDatabase =>
+export const mainDb = (env: RuntimeEnv): MainDatabase =>
     drizzle(env.MAIN_DB, { schema });
 
 export interface RegisteredRevision {

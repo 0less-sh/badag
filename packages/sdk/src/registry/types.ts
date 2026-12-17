@@ -22,10 +22,10 @@ export interface DagMeta {
 }
 
 /**
- * A DAG builder the engine can compile.
+ * A DAG builder the runtime can compile.
  *
  * Structural on purpose: dialects and hosts may expose their own builder
- * class. The engine needs only the key, the immutable build result, and the
+ * class. The runtime needs only the key, the immutable build result, and the
  * optional metadata the builder was declared with.
  */
 export interface DagBuilder {

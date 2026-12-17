@@ -40,10 +40,10 @@ const databaseBinding = (options: BadagWorkerOptions) => {
 };
 
 /**
- * Build the Worker config the engine needs.
+ * Build the Worker config the runtime needs.
  *
  * The host owns its routes, domains, assets, and extra bindings; this helper
- * only fills the engine contract: D1 and the DO export.
+ * only fills the runtime contract: D1 and the DO export.
  */
 export function badagWorker(options: BadagWorkerOptions) {
     const compatibilityDate =

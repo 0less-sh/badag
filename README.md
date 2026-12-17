@@ -132,7 +132,7 @@ The SDK has one authoring layer: the `dag(key, meta)` builder, with presets and 
 
 ## Status
 
-Pre-release (`0.0.0`). `@badag/sdk`, `@badag/runtime`, and `@badag/vite` are publishable; `@badag/core` is private and bundled, and `@badag/dashboard` is private and bundled into `@badag/vite`. Badag ships one dialect, inside the SDK. The SDK authors, builds, and registers DAGs; execution lives in the headless engine behind an oRPC contract, and the optional dashboard is a static SPA that consumes that contract.
+Pre-release (`0.0.0`). `@badag/sdk`, `@badag/runtime`, and `@badag/vite` are publishable; `@badag/core` is private and bundled, and `@badag/dashboard` is private and bundled into `@badag/vite`. Badag ships one dialect, inside the SDK. The SDK authors, builds, and registers DAGs; execution lives in the headless runtime behind an oRPC contract, and the optional dashboard is a static SPA that consumes that contract.
 
 ## Releasing
 

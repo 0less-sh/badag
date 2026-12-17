@@ -4,16 +4,16 @@ import { getDoStub, handlers } from "@cffn/cffn";
 
 import { apiHandler, openApiHandler } from "./api/handler.ts";
 import { API_PREFIX } from "./constants.ts";
-import type { EngineEnv } from "./env.ts";
+import type { RuntimeEnv } from "./env.ts";
 import { workflowNamespace } from "./runtime/namespace.ts";
 import { runName, WorkflowOrchestrator } from "./runtime/orchestrator.ts";
 import { runIdFromEventsPath } from "./stream/protocol.ts";
 import { validateRegistry } from "./validate.ts";
 
 /** The interface the starter Worker exports as its default handler. */
-export type EngineHandler = ExportedHandler<EngineEnv>;
+export type RuntimeHandler = ExportedHandler<RuntimeEnv>;
 
-export interface EngineOptions {
+export interface RuntimeOptions {
     readonly dags: DagsInput;
 }
 
@@ -21,13 +21,13 @@ export interface EngineOptions {
  * Compile the host's DAG registry, prove it can run, install it for the
  * statically exported Durable Objects, and return the Worker handler.
  */
-export function runtime({ dags }: EngineOptions): EngineHandler {
+export function runtime({ dags }: RuntimeOptions): RuntimeHandler {
     const registry = compileDags(dags);
 
     validateRegistry(registry);
     installRegistry(registry);
 
-    return handlers<EngineEnv>({
+    return handlers<RuntimeEnv>({
         fetch: async (request, env, executionCtx) => {
             const { pathname } = new URL(request.url);
 

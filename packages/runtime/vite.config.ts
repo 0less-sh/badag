@@ -38,7 +38,7 @@ export default defineConfig({
         },
         // `@badag/sdk` is the published authoring API and a runtime
         // dependency. `@badag/core` is private, so it is bundled for runtime
-        // and kept external only in the declaration graph (engine's public
+        // and kept external only in the declaration graph (runtime's public
         // types reference the SDK, never core).
         deps: {
             alwaysBundle: ["@badag/core"],

@@ -1,5 +1,5 @@
 export { runtime } from "./runtime.ts";
 
-export type { EngineHandler, EngineOptions } from "./runtime.ts";
+export type { RuntimeHandler, RuntimeOptions } from "./runtime.ts";
 
-export type { EngineEnv } from "./env.ts";
+export type { RuntimeEnv } from "./env.ts";

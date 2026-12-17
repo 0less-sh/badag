@@ -73,7 +73,7 @@ A call is transactional: a rejected operand, label, edge, or duplicate leaves th
 
 ## Building
 
-Presets register nodes; notation registers edges; `build()` returns the `GraphSpec` and implementation map the engine consumes.
+Presets register nodes; notation registers edges; `build()` returns the `GraphSpec` and implementation map the runtime consumes.
 
 ```ts
 import { dag, task } from "@badag/sdk";
@@ -88,7 +88,7 @@ built.spec; // frozen GraphSpec
 built.implementations; // node key -> implementation
 ```
 
-`check(spec)` returns the structural and dialect findings together; `checkDialect(spec)` returns only the dialect rules. The engine rejects a DAG that reports any.
+`check(spec)` returns the structural and dialect findings together; `checkDialect(spec)` returns only the dialect rules. The runtime rejects a DAG that reports any.
 
 Bitshift notation:
 

@@ -6,7 +6,7 @@
 
 `@badag/runtime` is headless: it supplies the Worker handler, Durable Object
 exports, D1 access, and an oRPC/REST contract under `/api`. The dashboard was
-removed when the engine went headless, and the starter Worker now owns its
+removed when the runtime went headless, and the starter Worker now owns its
 static assets.
 
 A dashboard should ship again without putting browser code, UI build tooling,
@@ -36,18 +36,18 @@ event WebSocket.
 
 ## Consequences
 
-- The engine Worker bundle and dependency graph are unchanged for API-only
+- The runtime Worker bundle and dependency graph are unchanged for API-only
   hosts.
 - The dashboard build must exist before the host dev server or build starts;
   workspace dependency ordering handles recursive builds, and the playground's
   `dev` script builds it first.
-- The dashboard source and engine contract are released from the same
+- The dashboard source and runtime contract are released from the same
   repository; the browser is a pure static bundle with no server runtime, and
   its third-party libraries stay out of the Worker bundle.
 - The dashboard stack carries more browser code than a minimal hand-rolled SPA;
   that is an accepted tradeoff for the requested component, routing, data, and
   graph libraries.
-- `/api` is reserved by the engine; the dashboard owns the remaining paths of
+- `/api` is reserved by the runtime; the dashboard owns the remaining paths of
   the host root unless the host supplies its own client entry.
 - Live run detail uses the existing `/api/runs/{id}/events` stream; list views
   poll only while an active run exists.
@@ -63,13 +63,13 @@ event WebSocket.
 - **Deploy the dashboard as a separate app.** Rejected for the default
   experience: it adds CORS/preflight, cross-origin WebSockets, a second deploy,
   and contract version skew. Revisit if one dashboard must manage multiple
-  engines or use independent auth.
+  runtimes or use independent auth.
 - **Iframe or remote-hosted dashboard.** Rejected: cross-origin, auth, and
   layout coupling for no benefit.
 
 ## Revisit triggers
 
-- One dashboard must manage multiple engines, or auth is separated from the
+- One dashboard must manage multiple runtimes, or auth is separated from the
   host Worker.
 -- The dashboard bundle size becomes a measured problem; route-level code
   splitting is the next step.

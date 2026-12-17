@@ -1,8 +1,8 @@
 /**
- * Registration-time checks: what the engine needs beyond a valid graph.
+ * Registration-time checks: what the runtime needs beyond a valid graph.
  *
  * `check()` in `@badag/sdk` proves the spec is well-formed. This proves the
- * engine can execute it: every node that needs code has it, the preset keys the
+ * runtime can execute it: every node that needs code has it, the preset keys the
  * runtime reads are present and well-typed, and every trigger targets a DAG
  * this Worker registers. Without this pass each problem surfaces only as a
  * failed node inside a live run.
@@ -96,7 +96,7 @@ function configProblems(
         default: {
             if (!built.implementations.has(key)) {
                 problems.push(
-                    "has no implementation; the engine has no code to run it"
+                    "has no implementation; the runtime has no code to run it"
                 );
             }
         }

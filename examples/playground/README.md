@@ -1,12 +1,12 @@
 # Playground
 
-A Badag starter Worker. It contains DAG definitions, a Worker entrypoint, and config; the engine runtime, API, and persistence come from `@badag/runtime`, and the dashboard comes from `@badag/dashboard` as static assets served by the Worker.
+A Badag starter Worker. It contains DAG definitions, a Worker entrypoint, and config; the runtime, API, and persistence come from `@badag/runtime`, and the dashboard comes from `@badag/dashboard` as static assets served by the Worker.
 
 ## Layout
 
 ```
 src/
-  index.ts       # export the engine DOs; default-export runtime({ dags })
+  index.ts       # export the runtime DOs; default-export runtime({ dags })
   dags/
     index.ts     # barrel of DAG builders
     daily-pricing.ts
@@ -55,14 +55,14 @@ To iterate on the dashboard with its own Vite HMR server instead, run the host w
 - Scalar reference: <http://localhost:5173/api/docs>
 - OpenAPI document: <http://localhost:5173/api/openapi.json>
 
-The typed contract (and an `EngineClient` type) is exported from `@badag/runtime/contract`.
+The typed contract (and a `RuntimeClient` type) is exported from `@badag/runtime/contract`.
 
 ```ts
-import type { EngineClient } from "@badag/runtime/contract";
+import type { RuntimeClient } from "@badag/runtime/contract";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
-const client: EngineClient = createORPCClient(
+const client: RuntimeClient = createORPCClient(
     new RPCLink({ origin: "http://localhost:5173", url: "/api" })
 );
 
@@ -93,7 +93,7 @@ The DAG set is fixed at compile time. A DAG's implementations are JavaScript in 
 
 The playground config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite` emits the prebuilt `@badag/dashboard` assets into the client asset output on build and serves them with SPA fallback in dev.
 
-Do not share modules between `cloudflare.config.ts` and the Worker runtime. The Cloudflare Vite plugin adds every module imported by the config file to `server.fs.deny`; a runtime module imported by both fails to load in dev. The engine keeps its config constants local to `src/config.ts` for this reason.
+Do not share modules between `cloudflare.config.ts` and the Worker runtime. The Cloudflare Vite plugin adds every module imported by the config file to `server.fs.deny`; a runtime module imported by both fails to load in dev. The runtime keeps its config constants local to `src/config.ts` for this reason.
 
 ## Storage
 

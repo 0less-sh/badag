@@ -33,7 +33,7 @@ const listRunsInput = type({
 const notFound = { NOT_FOUND: {} } as const;
 
 /**
- * The engine's public RPC and REST contract.
+ * The runtime's public RPC and REST contract.
  *
  * Procedures are served under `/api`: RPC paths for typed clients and the
  * `openapi` metadata below for REST, the OpenAPI document, and Scalar.
@@ -127,7 +127,7 @@ export const contract = oc.router({
 });
 
 /** A typed client for this contract. */
-export type EngineClient<
+export type RuntimeClient<
     ClientContext extends Record<never, never> = Record<never, never>,
 > = RouterContractClient<typeof contract, ClientContext>;
 

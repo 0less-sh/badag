@@ -25,7 +25,7 @@ const TERMINAL_RUN_EVENTS = new Set([
 ]);
 
 /**
- * Keep one run's live snapshot in sync with the engine event stream.
+ * Keep one run's live snapshot in sync with the runtime event stream.
  *
  * The TanStack Query result is the initial and authoritative snapshot; stream
  * snapshots replace it, and stream events fold into it incrementally. Terminal

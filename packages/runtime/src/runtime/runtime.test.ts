@@ -8,7 +8,7 @@ import { drizzle } from "drizzle-orm/durable-sqlite";
 import { describe, expect, it } from "vite-plus/test";
 
 import { schema } from "../db/orchestrator/index.ts";
-import { advanceWorkflow, getSnapshot, startWorkflow } from "./engine.ts";
+import { advanceWorkflow, getSnapshot, startWorkflow } from "./runtime.ts";
 import type {
     WorkflowDatabase,
     WorkflowEventRow,

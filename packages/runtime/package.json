@@ -1,7 +1,7 @@
 {
     "name": "@badag/runtime",
     "version": "0.0.0",
-    "description": "Installable DAG engine for Cloudflare Workers: Durable Object orchestration, D1 catalog, typed RPC, and OpenAPI/Scalar docs.",
+    "description": "Installable DAG runtime for Cloudflare Workers: Durable Object orchestration, D1 catalog, typed RPC, and OpenAPI/Scalar docs.",
     "keywords": [
         "badag",
         "cloudflare",

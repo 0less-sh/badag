@@ -1,8 +1,8 @@
 # @badag/runtime
 
-Installable, headless DAG engine for Cloudflare Workers: Durable Object orchestration, D1 catalog, and a contract-first oRPC API.
+Installable, headless DAG runtime for Cloudflare Workers: Durable Object orchestration, D1 catalog, and a contract-first oRPC API.
 
-The host Worker remains the deployment unit. The engine supplies its handler, Durable Object exports, config helper, and RPC contract. It does not ship a dashboard or serve static assets.
+The host Worker remains the deployment unit. The runtime supplies its handler, Durable Object exports, config helper, and RPC contract. It does not ship a dashboard or serve static assets.
 
 ## Host integration
 
@@ -53,7 +53,7 @@ export default defineConfig(({ mode }) => ({
 
 ## Agent contract
 
-- Entry `.` exports `runtime()`, `EngineHandler`, `EngineOptions`, and `EngineEnv`. The DAG API (`dag`, `compileDags`, presets, builder types) lives in `@badag/sdk`.
+- Entry `.` exports `runtime()`, `RuntimeHandler`, `RuntimeOptions`, and `RuntimeEnv`. The DAG API (`dag`, `compileDags`, presets, builder types) lives in `@badag/sdk`.
 - Entry `./contract` exports the oRPC contract and response types for typed clients.
 - Entry `./exports` is a pure barrel of Durable Object classes. The host must re-export it with `export *` and the config helper must declare each export.
 - Entry `./config` is the Node-side Worker config helper. Keep it free of Worker runtime imports. It declares `cf` as an optional peer dependency.
@@ -102,11 +102,11 @@ The contract lives in `@badag/runtime/contract` and is served two ways under `/a
 - `runs.cancel({ id })`
 
 ```ts
-import type { EngineClient } from "@badag/runtime/contract";
+import type { RuntimeClient } from "@badag/runtime/contract";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 
-const client: EngineClient = createORPCClient(
+const client: RuntimeClient = createORPCClient(
     new RPCLink({ origin: "https://example.com", url: "/api" })
 );
 
@@ -159,7 +159,7 @@ pnpm run build  # vp pack -> dist/
 
 `vp pack` uses `loader: { ".sql": "text" }` so the packed library contains its migration SQL and consumers need no SQL plugin.
 
-`vp pack` emits one `.d.ts` per entry. The declaration build runs `tsrs`, the repo's compiler, through tsdown's native generator because TypeScript 7 no longer ships the compiler API the default generator needs. Engine's public types reference `@badag/sdk`, a runtime dependency, so its declarations stay external; `@badag/core` is bundled for runtime and excluded from the declaration graph.
+`vp pack` emits one `.d.ts` per entry. The declaration build runs `tsrs`, the repo's compiler, through tsdown's native generator because TypeScript 7 no longer ships the compiler API the default generator needs. Runtime's public types reference `@badag/sdk`, a runtime dependency, so its declarations stay external; `@badag/core` is bundled for runtime and excluded from the declaration graph.
 
 `pnpm publish` (or `npm publish`) runs `prepack`, which builds the library. `publishConfig.access` is `public` for the scoped name.
 
