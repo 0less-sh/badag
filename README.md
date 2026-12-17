@@ -124,19 +124,28 @@ The SDK has one authoring layer: the `dag(key, meta)` builder, with presets and 
 
 | Package | Role |
 | --- | --- |
+| `create-badag` | starter generator for `bun create badag` |
 | `@badag/sdk` | published authoring API and the dialect: builder, presets, notation, checks, DAG registry |
 | `@badag/core` | internal graph model, spec, builder, and checks |
 | `@badag/runtime` | headless runtime: Durable Object orchestrator, D1 catalog, oRPC contract, REST/OpenAPI, and Scalar docs |
 | `@badag/dashboard` | private static React SPA: DAG catalog, graph view, runs, and live run detail |
 | `@badag/vite` | host Vite plugin that bundles, serves, and emits the prebuilt dashboard assets from a Worker |
 
+## Create a project
+
+```sh
+bun create badag my-dag-worker
+```
+
+The generated starter mirrors `examples/playground`: DAG definitions in `src/dags/`, a Worker entrypoint, `cloudflare.config.ts`, `vite.config.ts`, and local D1 migrations. Its `@badag/runtime`, `@badag/sdk`, and `@badag/vite` dependencies are pinned to `latest`.
+
 ## Status
 
-Pre-release (`0.0.0`). `@badag/sdk`, `@badag/runtime`, and `@badag/vite` are publishable; `@badag/core` is private and bundled, and `@badag/dashboard` is private and bundled into `@badag/vite`. Badag ships one dialect, inside the SDK. The SDK authors, builds, and registers DAGs; execution lives in the headless runtime behind an oRPC contract, and the optional dashboard is a static SPA that consumes that contract.
+Pre-release (`0.0.0`). `create-badag`, `@badag/sdk`, `@badag/runtime`, and `@badag/vite` are publishable; `@badag/core` is private and bundled, and `@badag/dashboard` is private and bundled into `@badag/vite`. Badag ships one dialect, inside the SDK. The SDK authors, builds, and registers DAGs; execution lives in the headless runtime behind an oRPC contract, and the optional dashboard is a static SPA that consumes that contract.
 
 ## Releasing
 
-Publishing uses [Changesets](https://changesets.dev). `@badag/sdk`, `@badag/runtime`, and `@badag/vite` are versioned and published; `@badag/core`, `@badag/dashboard`, and `examples/*` are private and never versioned.
+Publishing uses [Changesets](https://changesets.dev). `create-badag`, `@badag/sdk`, `@badag/runtime`, and `@badag/vite` are versioned and published; `@badag/core`, `@badag/dashboard`, and `examples/*` are private and never versioned.
 
 1. Run `pnpm exec changeset` in the branch that changes a package and commit the generated `.changeset/*.md` file.
 2. On `main`, `.github/workflows/release.yml` opens or updates a **Version Packages** PR with the bumps and `CHANGELOG.md` entries.
