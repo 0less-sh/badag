@@ -147,10 +147,20 @@ export function badag(options: BadagDashboardOptions = {}): Plugin {
         },
 
         async configureServer(server: ViteDevServer) {
-            await applyLocalMigrations(
+            const applied = await applyLocalMigrations(
                 server.config.root,
                 options.localDatabaseId
             );
+
+            if (applied.length === 0) {
+                server.config.logger.info(
+                    "badag: local D1 migrations are up to date"
+                );
+            } else {
+                server.config.logger.info(
+                    `badag: applied ${String(applied.length)} local D1 migration(s): ${applied.join(", ")}`
+                );
+            }
 
             if (!ownsClient) {
                 return;
