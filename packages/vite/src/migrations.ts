@@ -81,14 +81,23 @@ const loadLocalMigrations = async (
     });
 };
 
-const runCf = async (root: string, args: readonly string[]): Promise<void> => {
+const runCf = async (
+    root: string,
+    args: readonly string[]
+): Promise<string> => {
     const binary = resolveCfBinary(root);
 
     try {
-        await execFileAsync(process.execPath, [binary, ...args], {
-            cwd: root,
-            encoding: "utf-8",
-        });
+        const { stdout } = await execFileAsync(
+            process.execPath,
+            [binary, ...args],
+            {
+                cwd: root,
+                encoding: "utf-8",
+            }
+        );
+
+        return stdout;
     } catch (error) {
         const details = error instanceof Error ? error.message : String(error);
 
@@ -98,14 +107,32 @@ const runCf = async (root: string, args: readonly string[]): Promise<void> => {
     }
 };
 
+const parseAppliedMigrations = (stdout: string): readonly string[] => {
+    try {
+        // SAFETY: `cf d1 migrations apply` prints a JSON array of applied
+        // migration rows; only each row's `name` is read.
+        const parsed = JSON.parse(stdout) as readonly {
+            readonly name?: unknown;
+        }[];
+
+        if (!Array.isArray(parsed)) {
+            return [];
+        }
+
+        return parsed.flatMap((row) => (isString(row.name) ? [row.name] : []));
+    } catch {
+        return [];
+    }
+};
+
 export const applyLocalMigrations = async (
     root: string,
     localDatabaseId?: string
-): Promise<void> => {
+): Promise<readonly string[]> => {
     const migrations = await loadLocalMigrations(root);
 
     if (migrations.length === 0) {
-        return;
+        return [];
     }
 
     const directory = mkdtempSync(path.join(tmpdir(), "badag-migrations-"));
@@ -115,7 +142,7 @@ export const applyLocalMigrations = async (
             writeFileSync(path.join(directory, migration.name), migration.sql);
         }
 
-        await runCf(root, [
+        const stdout = await runCf(root, [
             "d1",
             "migrations",
             "apply",
@@ -124,6 +151,8 @@ export const applyLocalMigrations = async (
             "--dir",
             directory,
         ]);
+
+        return parseAppliedMigrations(stdout);
     } finally {
         rmSync(directory, { force: true, recursive: true });
     }
