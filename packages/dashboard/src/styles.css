@@ -1,16 +1,52 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+    color-scheme: light;
+    --ui-background: #ffffff;
+    --ui-foreground: #0f172a;
+    --ui-muted: #f1f5f9;
+    --ui-muted-foreground: #475569;
+    --ui-border: #e2e8f0;
+    --ui-input: #64748b;
+    --ui-primary: #0f172a;
+    --ui-primary-foreground: #ffffff;
+    --ui-destructive: #b91c1c;
+    --ui-ring: #2563eb;
+    --ui-ring-border: #2563eb;
+    --ui-overlay: rgb(15 23 42 / 0.45);
+    --ui-shadow:
+        0 1px 2px rgb(15 23 42 / 0.06), 0 12px 32px -12px rgb(15 23 42 / 0.24);
+    --ui-radius: 0.5rem;
+    --ui-spacing: 0.25rem;
+    --ui-font-size: 0.8125rem;
+    --ui-line-height: 1.5;
+    --ui-font-sans:
+        ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --ui-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+:root.dark {
+    color-scheme: dark;
+    --ui-background: #0f172a;
+    --ui-foreground: #f8fafc;
+    --ui-muted: #1e293b;
+    --ui-muted-foreground: #94a3b8;
+    --ui-border: #1e293b;
+    --ui-input: #94a3b8;
+    --ui-primary: #f8fafc;
+    --ui-primary-foreground: #0f172a;
+    --ui-destructive: #fca5a5;
+    --ui-ring: #60a5fa;
+    --ui-ring-border: #60a5fa;
+    --ui-overlay: rgb(2 6 23 / 0.72);
+    --ui-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+}
+
 @layer base {
-    :root {
-        color-scheme: light;
-    }
-
-    :root.dark {
-        color-scheme: dark;
-    }
-
     body {
         font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
@@ -26,54 +62,42 @@
 }
 
 @layer components {
-    .badag-flow.react-flow {
-        color-scheme: light;
-        --xy-edge-stroke-default: #94a3b8;
-        --xy-edge-stroke-width-default: 1.25;
-        --xy-edge-stroke-selected-default: #475569;
-        --xy-background-color-default: transparent;
-        --xy-background-pattern-dots-color-default: #cbd5e1;
-        --xy-edge-label-background-color-default: #ffffff;
-        --xy-edge-label-color-default: #475569;
-        --xy-controls-box-shadow-default: 0 1px 2px rgb(15 23 42 / 0.08);
-        --xy-controls-button-background-color-default: #ffffff;
-        --xy-controls-button-background-color-hover-default: #f8fafc;
-        --xy-controls-button-color-default: #475569;
-        --xy-controls-button-color-hover-default: #0f172a;
-        --xy-controls-button-border-color-default: #e2e8f0;
-        --xy-handle-background-color-default: #94a3b8;
-        --xy-handle-border-color-default: #ffffff;
+    code {
+        padding: 0;
+        border-radius: 0;
+        background: transparent;
+        font-size: inherit;
     }
 
-    .dark .badag-flow.react-flow {
-        color-scheme: dark;
-        --xy-edge-stroke-default: #475569;
-        --xy-edge-stroke-selected-default: #cbd5e1;
-        --xy-background-pattern-dots-color-default: #334155;
-        --xy-edge-label-background-color-default: #0f172a;
-        --xy-edge-label-color-default: #cbd5e1;
-        --xy-controls-box-shadow-default: 0 1px 2px rgb(0 0 0 / 0.4);
-        --xy-controls-button-background-color-default: #0f172a;
-        --xy-controls-button-background-color-hover-default: #1e293b;
-        --xy-controls-button-color-default: #94a3b8;
-        --xy-controls-button-color-hover-default: #f1f5f9;
-        --xy-controls-button-border-color-default: #1e293b;
-        --xy-handle-background-color-default: #64748b;
-        --xy-handle-border-color-default: #0f172a;
+    [data-slot="alert-dialog-backdrop"] {
+        transition: opacity 150ms ease;
     }
 
-    .badag-flow .react-flow__controls {
-        border: 1px solid var(--xy-controls-button-border-color-default);
-        border-radius: 6px;
-        overflow: hidden;
+    [data-slot="alert-dialog-backdrop"]:is(
+        [data-starting-style],
+        [data-ending-style]
+    ) {
+        opacity: 0;
     }
 
-    .badag-flow .react-flow__edge-text {
-        font-family:
-            ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    [data-slot="alert-dialog-content"] {
+        transition:
+            opacity 160ms ease,
+            transform 160ms ease;
     }
 
-    .badag-flow .react-flow__attribution {
-        display: none;
+    [data-slot="alert-dialog-content"]:is(
+        [data-starting-style],
+        [data-ending-style]
+    ) {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-slot="alert-dialog-backdrop"],
+        [data-slot="alert-dialog-content"] {
+            transition: none;
+        }
     }
 }

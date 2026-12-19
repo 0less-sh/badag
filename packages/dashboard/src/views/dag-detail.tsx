@@ -1,32 +1,30 @@
 import type { DagDetail } from "@badag/runtime/contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
+import { Button } from "@ui-sdk/react/button";
 
-import { DagGraph } from "../components/dag-graph.tsx";
+import { NextRuns } from "../components/next-runs.tsx";
 import {
-    BACK_LINK_CLASS,
+    Breadcrumbs,
     EmptyState,
     ErrorBanner,
     PageHeader,
     Panel,
-    PanelHeader,
-    PRIMARY_BUTTON_CLASS,
     StatGrid,
 } from "../components/ui.tsx";
 import { errorMessage, scheduleLabel } from "../format.ts";
 import { orpc } from "../orpc.ts";
 import { RUNS_LIST_INPUT } from "../queries.ts";
+import { schedulesOf } from "../schedule.ts";
 
 function DagDetailBody({
-    busy,
     dag,
     isPending,
     onRun,
 }: {
-    readonly busy: boolean;
     readonly dag: DagDetail | undefined;
     readonly isPending: boolean;
-    readonly onRun: () => void;
+    readonly onRun: () => Promise<void>;
 }) {
     if (isPending) {
         return (
@@ -40,62 +38,55 @@ function DagDetailBody({
         return null;
     }
 
+    const scheduled = schedulesOf(dag.schedule).length > 0;
+
+    const revision = (
+        <code className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+            {dag.spec.revision}
+        </code>
+    );
+
     return (
         <>
             <PageHeader
                 action={
-                    <button
-                        className={PRIMARY_BUTTON_CLASS}
-                        disabled={busy}
+                    <Button
+                        aria-label={`Run ${dag.key}`}
+                        data-variant="solid"
                         onClick={onRun}
-                        type="button"
                     >
-                        {busy ? "Starting..." : "Run"}
-                    </button>
+                        Run
+                    </Button>
                 }
                 description={dag.description || "No description"}
                 title={dag.key}
             />
-            <div className="mt-5 grid gap-5">
+            <div className="mt-5">
                 <StatGrid
-                    items={[
-                        {
-                            label: "Revision",
-                            value: (
-                                <code className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                                    {dag.spec.revision}
-                                </code>
-                            ),
-                        },
-                        {
-                            label: "Schedule",
-                            value: scheduleLabel(dag.schedule),
-                        },
-                        {
-                            label: "Nodes",
-                            value: (
-                                <span className="font-mono text-[12px] tabular-nums">
-                                    {dag.spec.nodes.length}
-                                </span>
-                            ),
-                        },
-                        {
-                            label: "Edges",
-                            value: (
-                                <span className="font-mono text-[12px] tabular-nums">
-                                    {dag.spec.edges.length}
-                                </span>
-                            ),
-                        },
-                    ]}
+                    items={
+                        scheduled
+                            ? [
+                                  { label: "Revision", value: revision },
+                                  {
+                                      label: "Schedule",
+                                      value: scheduleLabel(dag.schedule),
+                                  },
+                                  {
+                                      label: "Next planned run",
+                                      value: (
+                                          <NextRuns schedule={dag.schedule} />
+                                      ),
+                                  },
+                              ]
+                            : [
+                                  { label: "Revision", value: revision },
+                                  {
+                                      label: "Schedule",
+                                      value: scheduleLabel(dag.schedule),
+                                  },
+                              ]
+                    }
                 />
-                <Panel>
-                    <PanelHeader
-                        meta={`${dag.spec.nodes.length} nodes · ${dag.spec.edges.length} edges`}
-                        title="Workflow graph"
-                    />
-                    <DagGraph spec={dag.spec} />
-                </Panel>
             </div>
         </>
     );
@@ -126,32 +117,15 @@ export function DagDetailView({ dagKey }: { readonly dagKey: string }) {
 
     return (
         <section>
-            <nav
-                aria-label="Breadcrumb"
-                className="mb-4 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
-            >
-                <Link className={BACK_LINK_CLASS} to="/">
-                    DAGs
-                </Link>
-                <span
-                    aria-hidden="true"
-                    className="text-slate-300 dark:text-slate-600"
-                >
-                    /
-                </span>
-                <span className="text-slate-700 dark:text-slate-200">
-                    {dagKey}
-                </span>
-            </nav>
+            <Breadcrumbs current={dagKey} parentLabel="DAGs" parentTo="/" />
             <ErrorBanner
                 message={error === null ? null : errorMessage(error)}
             />
             <DagDetailBody
-                busy={createRun.isPending}
                 dag={dagQuery.data}
                 isPending={dagQuery.isPending}
-                onRun={() => {
-                    createRun.mutate({ key: dagKey });
+                onRun={async () => {
+                    await createRun.mutateAsync({ key: dagKey });
                 }}
             />
         </section>

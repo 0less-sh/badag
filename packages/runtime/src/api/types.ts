@@ -81,6 +81,7 @@ export const dagRunRecordSchema = type({
     parentTaskKey: nullableString,
     revisionId: nullableInteger,
     runKey: nullableString,
+    "schedule?": scheduleValue,
     startedAt: nullableDate,
     status: type.enumerated(...LIST_DAG_RUN_STATUS),
     triggerType: type.enumerated(...LIST_DAG_RUN_TRIGGER),

@@ -1,4 +1,5 @@
-import type { GraphSpec, RegisteredDag } from "@badag/sdk";
+import { getRegistry } from "@badag/sdk";
+import type { DagSchedule, GraphSpec, RegisteredDag } from "@badag/sdk";
 import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
@@ -193,6 +194,7 @@ export async function createRun(
 export type DagRunRecord = typeof schema.dagRuns.$inferSelect & {
     readonly dagKey: string;
     readonly description: string | null;
+    readonly schedule?: DagSchedule | readonly DagSchedule[];
 };
 
 const runSelection = {
@@ -207,11 +209,23 @@ interface RunRow {
     description: string | null;
 }
 
-const toDagRunRecord = (row: RunRow): DagRunRecord => ({
-    ...row.run,
-    dagKey: row.dagKey,
-    description: row.description,
-});
+const scheduleForDag = (key: string) => {
+    const entry = getRegistry().byKey.get(key);
+
+    return entry === undefined ? undefined : entry.schedule;
+};
+
+const toDagRunRecord = (row: RunRow): DagRunRecord => {
+    const schedule = scheduleForDag(row.dagKey);
+
+    const record = {
+        ...row.run,
+        dagKey: row.dagKey,
+        description: row.description,
+    };
+
+    return schedule === undefined ? record : { ...record, schedule };
+};
 
 export async function findRun(
     db: MainDatabase,

@@ -1,5 +1,6 @@
 import type { DagRunRecord } from "@badag/runtime/contract";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@ui-sdk/react/button";
 
 import { RunsTable } from "../components/runs-table.tsx";
 import {
@@ -8,7 +9,6 @@ import {
     PageHeader,
     Panel,
     PanelHeader,
-    SECONDARY_BUTTON_CLASS,
 } from "../components/ui.tsx";
 import { errorMessage } from "../format.ts";
 import { orpc } from "../orpc.ts";
@@ -73,15 +73,12 @@ export function RunsListView() {
         <section>
             <PageHeader
                 action={
-                    <button
-                        className={SECONDARY_BUTTON_CLASS}
-                        onClick={() => {
-                            void runsQuery.refetch();
-                        }}
-                        type="button"
+                    <Button
+                        aria-label="Refresh runs"
+                        onClick={() => runsQuery.refetch()}
                     >
                         Refresh
-                    </button>
+                    </Button>
                 }
                 description="Execution history and live status across all DAG revisions."
                 title="Runs"
