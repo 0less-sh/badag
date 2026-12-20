@@ -9,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@ui-sdk/react/button";
 import { useMemo } from "react";
 
-import { NextRuns } from "../components/next-runs.tsx";
 import { RunEventsPanel } from "../components/run-events-panel.tsx";
 import { RunHeader } from "../components/run-header.tsx";
 import { RunNodesPanel } from "../components/run-nodes-panel.tsx";
@@ -24,7 +23,6 @@ import { errorMessage, formatDuration, formatTime } from "../format.ts";
 import { orpc } from "../orpc.ts";
 import { RUNS_LIST_INPUT } from "../queries.ts";
 import type { LiveRun } from "../run-state.ts";
-import { schedulesOf } from "../schedule.ts";
 import { useLiveRun } from "../use-live-run.ts";
 
 interface RunDetailData {
@@ -41,7 +39,6 @@ interface RunDetailData {
     readonly onRetry: () => Promise<void>;
     readonly runError: string | null;
     readonly runId: number;
-    readonly schedule: DagRunRecord["schedule"];
     readonly startedAt: Date | null;
     readonly status: string;
     readonly streamEnabled: boolean;
@@ -60,7 +57,6 @@ function RunDetailContent({
     onCancel,
     onRetry,
     runId,
-    schedule,
     startedAt,
     status,
     streamEnabled,
@@ -80,8 +76,6 @@ function RunDetailContent({
 
         return <Button onClick={onRetry}>Retry</Button>;
     }
-
-    const scheduled = schedulesOf(schedule).length > 0;
 
     const statItems = [
         {
@@ -117,13 +111,6 @@ function RunDetailContent({
             ),
         },
     ];
-
-    if (scheduled) {
-        statItems.push({
-            label: "Next planned run",
-            value: <NextRuns schedule={schedule} />,
-        });
-    }
 
     return (
         <div className="mt-5 grid gap-5">
@@ -194,7 +181,6 @@ const selectRunFields = (
         ...selectRunMeta(run, catalogRun),
         ...selectRunTiming(run, catalogRun),
         ...selectRunCollections(data, live),
-        schedule: catalogRun?.schedule,
         streamEnabled: status === "running" && data !== undefined,
     };
 };

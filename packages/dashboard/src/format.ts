@@ -1,6 +1,6 @@
 // oxlint-disable anti-slop/no-unknown-parameters, anti-slop/no-runtime-typeof -- API display values are untrusted at this boundary and parsed for display only.
 
-import type { DagSchedule, WorkflowEvent } from "@badag/runtime/contract";
+import type { WorkflowEvent } from "@badag/runtime/contract";
 
 export const errorMessage = (error: Error | null | undefined): string => {
     if (error === null || error === undefined) {
@@ -67,24 +67,6 @@ export const preview = (value: unknown): string => {
     } catch {
         return String(value);
     }
-};
-
-export const scheduleLabel = (
-    schedule: DagSchedule | readonly DagSchedule[] | undefined
-): string => {
-    if (schedule === undefined) {
-        return "manual";
-    }
-
-    const items = Array.isArray(schedule) ? schedule : [schedule];
-
-    return items
-        .map((item) =>
-            item.timezone === undefined
-                ? item.cron
-                : `${item.cron} (${item.timezone})`
-        )
-        .join(", ");
 };
 
 export const eventText = (event: WorkflowEvent): string => {

@@ -47,11 +47,13 @@ The runtime compiles every registered DAG once, checks duplicate keys and graph 
   - `./exports` — Durable Object classes, re-exported by the host.
   - `./config` — `badagWorker()`.
   - `./stream/protocol` — WebSocket frame definitions.
-- RPC procedures: `dags.list`, `dags.get`, `runs.create`, `runs.list`, `runs.get`, `runs.cancel`.
-- REST endpoints: `GET /api/dags`, `GET /api/dags/{key}`, `POST /api/dags/{key}/runs`, `GET /api/runs`, `GET /api/runs/{id}`, `POST /api/runs/{id}/cancel`.
+- RPC procedures: `dags.list`, `dags.get`, `runs.create`, `runs.list`, `runs.get`, `runs.cancel`, `schedules.create`, `schedules.list`, `schedules.delete`.
+- REST endpoints: `GET /api/dags`, `GET /api/dags/{key}`, `POST /api/dags/{key}/runs`, `GET /api/runs`, `GET /api/runs/{id}`, `POST /api/runs/{id}/cancel`, `POST /api/dags/{key}/schedules`, `GET /api/schedules`, `DELETE /api/schedules/{id}`.
+- `schedules.create` accepts `cron`, optional `timezone` (default `UTC`), and optional `input`. Cron validation uses five-field expressions and IANA timezones. The `Scheduler` Durable Object owns a single alarm and starts one run per occurrence with an idempotent run key.
 - Docs: Scalar at `/api/docs`; OpenAPI 3.2 at `/api/openapi.json`.
 - Events: `GET /api/runs/{id}/events` is a WebSocket stream with `snapshot`, `event`, and `pong` frames.
 - `WorkflowOrchestrator` is the per-run SQLite Durable Object; node callbacks can call `ctx.log(message, data?)`.
+- `Scheduler` is the singleton SQLite Durable Object that manages cron schedules.
 
 ## Contributing
 

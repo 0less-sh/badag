@@ -1,12 +1,21 @@
-import type { DagSummary } from "@badag/runtime/contract";
-import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import type { ScheduleRecord } from "@badag/runtime/contract";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import {
+    AlertDialog,
+    AlertDialogBackdrop,
+    AlertDialogClose,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 
-import { NextRuns } from "../components/next-runs.tsx";
 import {
     EmptyState,
     ErrorBanner,
+    LINK_CLASS,
     PageHeader,
     Panel,
     PanelHeader,
@@ -17,85 +26,113 @@ import {
     TABLE_TH_CLASS,
     TABLE_WRAPPER_CLASS,
 } from "../components/ui.tsx";
-import { errorMessage } from "../format.ts";
+import { errorMessage, formatTime } from "../format.ts";
 import { orpc } from "../orpc.ts";
-import { schedulesOf } from "../schedule.ts";
+import { SCHEDULES_LIST_INPUT } from "../queries.ts";
 
-const isScheduled = (dag: DagSummary): boolean =>
-    schedulesOf(dag.schedule).length > 0;
+function DeleteScheduleDialog({
+    onDelete,
+    schedule,
+}: {
+    readonly onDelete: () => Promise<void>;
+    readonly schedule: ScheduleRecord;
+}) {
+    return (
+        <AlertDialog>
+            <AlertDialogTrigger
+                aria-label={`Delete schedule ${schedule.id}`}
+                data-variant="destructive"
+            >
+                Delete schedule
+            </AlertDialogTrigger>
+            <AlertDialogBackdrop />
+            <AlertDialogContent>
+                <div className="grid gap-1.5">
+                    <AlertDialogTitle>
+                        Delete schedule #{schedule.id}?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="mt-0">
+                        Future runs from {schedule.cron} in {schedule.timezone}{" "}
+                        will stop.
+                    </AlertDialogDescription>
+                </div>
+                <div className="flex flex-wrap justify-end gap-2">
+                    <AlertDialogClose>Keep schedule</AlertDialogClose>
+                    <AlertDialogClose
+                        action={onDelete}
+                        data-agent-confirm={`Deletes schedule #${schedule.id} for ${schedule.dagKey}`}
+                        data-variant="destructive"
+                        value="confirm"
+                    >
+                        Delete schedule
+                    </AlertDialogClose>
+                </div>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}
 
-function ScheduledTable({ dags }: { readonly dags: readonly DagSummary[] }) {
-    const navigate = useNavigate();
-
+function SchedulesTable({
+    onDelete,
+    schedules,
+}: {
+    readonly onDelete: (id: number) => Promise<void>;
+    readonly schedules: readonly ScheduleRecord[];
+}) {
     return (
         <Panel>
             <PanelHeader
-                meta={`${dags.length} scheduled ${dags.length === 1 ? "DAG" : "DAGs"}`}
-                title="Scheduled DAGs"
+                meta={`${schedules.length} ${schedules.length === 1 ? "schedule" : "schedules"}`}
+                title="Cron schedules"
             />
             <div className={TABLE_WRAPPER_CLASS}>
                 <table className={`${TABLE_CLASS} min-w-[860px]`}>
                     <thead>
                         <tr>
-                            <th className={`${TABLE_TH_CLASS} w-[38%]`}>DAG</th>
-                            <th className={TABLE_TH_CLASS}>Schedule</th>
-                            <th className={TABLE_TH_CLASS}>
-                                Next planned runs
-                            </th>
-                            <th className={TABLE_TH_CLASS}>Revision</th>
+                            <th className={TABLE_TH_CLASS}>DAG</th>
+                            <th className={TABLE_TH_CLASS}>Cron</th>
+                            <th className={TABLE_TH_CLASS}>Timezone</th>
+                            <th className={TABLE_TH_CLASS}>Next run</th>
                             <th className={`${TABLE_TH_CLASS} text-right`}>
                                 Actions
                             </th>
                         </tr>
                     </thead>
                     <tbody className={TABLE_BODY_CLASS}>
-                        {dags.map((dag) => (
-                            <tr className={TABLE_ROW_CLASS} key={dag.key}>
+                        {schedules.map((schedule) => (
+                            <tr className={TABLE_ROW_CLASS} key={schedule.id}>
                                 <td className={TABLE_TD_CLASS}>
                                     <Link
-                                        className="text-[13px] font-semibold text-slate-950 no-underline underline-offset-4 transition-colors hover:text-blue-700 hover:underline dark:text-slate-50 dark:hover:text-blue-400"
-                                        params={{ key: dag.key }}
+                                        className={LINK_CLASS}
+                                        params={{ key: schedule.dagKey }}
                                         to="/dags/$key"
                                     >
-                                        {dag.key}
+                                        {schedule.dagKey}
                                     </Link>
-                                    <p className="mt-1 max-w-md text-[12px] leading-5 text-slate-500 dark:text-slate-400">
-                                        {dag.description || "No description"}
-                                    </p>
                                 </td>
-                                <td
-                                    className={`${TABLE_TD_CLASS} max-w-[220px]`}
-                                >
-                                    <span className="block truncate font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                                        {schedulesOf(dag.schedule)
-                                            .map((entry) =>
-                                                entry.timezone === undefined
-                                                    ? entry.cron
-                                                    : `${entry.cron} (${entry.timezone})`
-                                            )
-                                            .join(", ")}
+                                <td className={TABLE_TD_CLASS}>
+                                    <code className="font-mono text-[12px]">
+                                        {schedule.cron}
+                                    </code>
+                                </td>
+                                <td className={TABLE_TD_CLASS}>
+                                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                        {schedule.timezone}
                                     </span>
                                 </td>
                                 <td className={TABLE_TD_CLASS}>
-                                    <NextRuns schedule={dag.schedule} />
-                                </td>
-                                <td className={TABLE_TD_CLASS}>
-                                    <code className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                                        {dag.revision}
-                                    </code>
+                                    <time
+                                        className="text-[12px] whitespace-nowrap text-slate-700 tabular-nums dark:text-slate-300"
+                                        dateTime={schedule.nextRunAt.toISOString()}
+                                    >
+                                        {formatTime(schedule.nextRunAt)}
+                                    </time>
                                 </td>
                                 <td className={`${TABLE_TD_CLASS} text-right`}>
-                                    <Button
-                                        aria-label={`View ${dag.key}`}
-                                        onClick={() =>
-                                            navigate({
-                                                params: { key: dag.key },
-                                                to: "/dags/$key",
-                                            })
-                                        }
-                                    >
-                                        View
-                                    </Button>
+                                    <DeleteScheduleDialog
+                                        onDelete={() => onDelete(schedule.id)}
+                                        schedule={schedule}
+                                    />
                                 </td>
                             </tr>
                         ))}
@@ -106,69 +143,92 @@ function ScheduledTable({ dags }: { readonly dags: readonly DagSummary[] }) {
     );
 }
 
-function ScheduledListBody({
-    dags,
+function SchedulesBody({
     isPending,
+    onDelete,
+    schedules,
 }: {
-    readonly dags: readonly DagSummary[] | undefined;
     readonly isPending: boolean;
+    readonly onDelete: (id: number) => Promise<void>;
+    readonly schedules: readonly ScheduleRecord[] | undefined;
 }) {
     if (isPending) {
         return (
             <Panel>
-                <PanelHeader title="Scheduled DAGs" />
+                <PanelHeader title="Cron schedules" />
                 <EmptyState>Loading schedules...</EmptyState>
             </Panel>
         );
     }
 
-    if (dags === undefined) {
+    if (schedules === undefined) {
         return null;
     }
 
-    const scheduled = dags.filter(isScheduled);
-
-    if (scheduled.length === 0) {
+    if (schedules.length === 0) {
         return (
             <Panel>
-                <PanelHeader meta="0 scheduled DAGs" title="Scheduled DAGs" />
+                <PanelHeader meta="0 schedules" title="Cron schedules" />
                 <EmptyState>
-                    No DAG declares a schedule. Add a `schedule` to a DAG to see
-                    its upcoming runs here.
+                    No cron schedules yet. Use Schedule on a DAG to create one.
                 </EmptyState>
             </Panel>
         );
     }
 
-    return <ScheduledTable dags={scheduled} />;
+    return <SchedulesTable onDelete={onDelete} schedules={schedules} />;
 }
 
 export function ScheduledListView() {
-    const dagsQuery = useQuery(orpc.dags.list.queryOptions());
+    const queryClient = useQueryClient();
 
-    const { error } = dagsQuery;
+    const queryKey = orpc.schedules.list.queryKey({
+        input: SCHEDULES_LIST_INPUT,
+    });
+
+    const schedulesQuery = useQuery({
+        ...orpc.schedules.list.queryOptions({ input: SCHEDULES_LIST_INPUT }),
+        refetchInterval: 30_000,
+    });
+
+    const deleteSchedule = useMutation({
+        ...orpc.schedules.delete.mutationOptions(),
+        onSuccess: (schedule) => {
+            queryClient.setQueryData(
+                queryKey,
+                (current: readonly ScheduleRecord[] | undefined) =>
+                    current?.filter((item) => item.id !== schedule.id)
+            );
+            void queryClient.invalidateQueries({ queryKey });
+        },
+    });
+
+    const error = schedulesQuery.error ?? deleteSchedule.error;
 
     return (
         <section>
             <PageHeader
                 action={
                     <Button
-                        aria-label="Refresh scheduled DAGs"
-                        onClick={() => dagsQuery.refetch()}
+                        aria-label="Refresh schedules"
+                        onClick={() => schedulesQuery.refetch()}
                     >
                         Refresh
                     </Button>
                 }
-                description="DAGs with a recurring cron schedule and their next planned runs."
-                title="Scheduled DAGs"
+                description="Cron schedules and their next run time."
+                title="Schedules"
             />
             <ErrorBanner
                 message={error === null ? null : errorMessage(error)}
             />
             <div className="mt-5">
-                <ScheduledListBody
-                    dags={dagsQuery.data}
-                    isPending={dagsQuery.isPending}
+                <SchedulesBody
+                    isPending={schedulesQuery.isPending}
+                    onDelete={async (id) => {
+                        await deleteSchedule.mutateAsync({ id });
+                    }}
+                    schedules={schedulesQuery.data}
                 />
             </div>
         </section>

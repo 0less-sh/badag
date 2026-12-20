@@ -35,8 +35,9 @@ The host serves the built dashboard as static assets with SPA fallback while `/a
 
 | Path | View |
 | --- | --- |
-| `/` | DAG list and run-now action |
-| `/dags/:key` | DAG metadata, graph, and run-now action |
+| `/` | DAG list with run and schedule actions |
+| `/dags/:key` | DAG metadata with run and schedule actions |
+| `/scheduled` | Cron schedules with next run time and deletion |
 | `/runs` | Recent runs |
 | `/runs/:id` | Live run status, nodes, event log, and cancel |
 

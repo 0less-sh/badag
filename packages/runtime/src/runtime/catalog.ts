@@ -1,6 +1,5 @@
-import { getRegistry } from "@badag/sdk";
-import type { DagSchedule, GraphSpec, RegisteredDag } from "@badag/sdk";
-import { and, desc, eq } from "drizzle-orm";
+import type { GraphSpec, RegisteredDag } from "@badag/sdk";
+import { and, desc, eq, gt, isNotNull, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 
@@ -160,6 +159,7 @@ export interface CreateRunOptions {
     readonly parentDagRunId?: number;
     readonly parentTaskKey?: string;
     readonly depth?: number;
+    readonly runKey?: string;
 }
 
 /** Insert one run row. The returned id is also its orchestrator's name. */
@@ -167,7 +167,7 @@ export async function createRun(
     db: MainDatabase,
     options: CreateRunOptions
 ): Promise<typeof schema.dagRuns.$inferSelect> {
-    const [run] = await db
+    const [inserted] = await db
         .insert(schema.dagRuns)
         .values({
             dagId: options.dagId,
@@ -176,25 +176,43 @@ export async function createRun(
             parentDagRunId: options.parentDagRunId,
             parentTaskKey: options.parentTaskKey,
             revisionId: options.revisionId,
+            runKey: options.runKey,
             startedAt: new Date(),
             triggerType:
                 options.triggerType ??
                 mainConstants.ENUM_DAG_RUN_TRIGGER.Manual,
         })
+        .onConflictDoNothing()
         .returning();
 
-    if (run === undefined) {
-        throw new Error("The run row could not be created");
+    if (inserted !== undefined) {
+        return inserted;
     }
 
-    return run;
+    if (options.runKey !== undefined) {
+        const [existing] = await db
+            .select()
+            .from(schema.dagRuns)
+            .where(
+                and(
+                    eq(schema.dagRuns.dagId, options.dagId),
+                    eq(schema.dagRuns.runKey, options.runKey)
+                )
+            )
+            .limit(1);
+
+        if (existing !== undefined) {
+            return existing;
+        }
+    }
+
+    throw new Error("The run row could not be created");
 }
 
 /** One run joined with the catalog data a caller needs. */
 export type DagRunRecord = typeof schema.dagRuns.$inferSelect & {
     readonly dagKey: string;
     readonly description: string | null;
-    readonly schedule?: DagSchedule | readonly DagSchedule[];
 };
 
 const runSelection = {
@@ -209,23 +227,11 @@ interface RunRow {
     description: string | null;
 }
 
-const scheduleForDag = (key: string) => {
-    const entry = getRegistry().byKey.get(key);
-
-    return entry === undefined ? undefined : entry.schedule;
-};
-
-const toDagRunRecord = (row: RunRow): DagRunRecord => {
-    const schedule = scheduleForDag(row.dagKey);
-
-    const record = {
-        ...row.run,
-        dagKey: row.dagKey,
-        description: row.description,
-    };
-
-    return schedule === undefined ? record : { ...record, schedule };
-};
+const toDagRunRecord = (row: RunRow): DagRunRecord => ({
+    ...row.run,
+    dagKey: row.dagKey,
+    description: row.description,
+});
 
 export async function findRun(
     db: MainDatabase,
@@ -263,6 +269,147 @@ export async function listRuns(
         .offset(offset);
 
     return rows.map(toDagRunRecord);
+}
+
+export type ScheduleRecord = typeof schema.dagSchedules.$inferSelect & {
+    readonly dagKey: string;
+};
+
+const scheduleSelection = {
+    schedule: schema.dagSchedules,
+    dagKey: schema.dags.name,
+};
+
+interface ScheduleRow {
+    schedule: typeof schema.dagSchedules.$inferSelect;
+    dagKey: string;
+}
+
+const toScheduleRecord = (row: ScheduleRow): ScheduleRecord => ({
+    ...row.schedule,
+    dagKey: row.dagKey,
+});
+
+export interface CreateScheduleOptions {
+    readonly cron: string;
+    readonly dagId: number;
+    readonly input?: Record<string, unknown> | null;
+    readonly nextRunAt: Date;
+    readonly timezone: string;
+}
+
+export async function findSchedule(
+    db: MainDatabase,
+    scheduleId: number
+): Promise<ScheduleRecord | undefined> {
+    const [row] = await db
+        .select(scheduleSelection)
+        .from(schema.dagSchedules)
+        .innerJoin(schema.dags, eq(schema.dagSchedules.dagId, schema.dags.id))
+        .where(eq(schema.dagSchedules.id, scheduleId))
+        .limit(1);
+
+    return row === undefined ? undefined : toScheduleRecord(row);
+}
+
+export async function createSchedule(
+    db: MainDatabase,
+    options: CreateScheduleOptions
+): Promise<ScheduleRecord> {
+    const [schedule] = await db
+        .insert(schema.dagSchedules)
+        .values({
+            cron: options.cron,
+            dagId: options.dagId,
+            input: options.input ?? null,
+            nextRunAt: options.nextRunAt,
+            timezone: options.timezone,
+        })
+        .returning();
+
+    if (schedule === undefined) {
+        throw new Error("The schedule row could not be created");
+    }
+
+    const record = await findSchedule(db, schedule.id);
+
+    if (record === undefined) {
+        throw new Error(`Schedule ${schedule.id} disappeared after insert`);
+    }
+
+    return record;
+}
+
+export async function listSchedules(
+    db: MainDatabase,
+    dagKey?: string
+): Promise<readonly ScheduleRecord[]> {
+    const rows = await db
+        .select(scheduleSelection)
+        .from(schema.dagSchedules)
+        .innerJoin(schema.dags, eq(schema.dagSchedules.dagId, schema.dags.id))
+        .where(dagKey === undefined ? undefined : eq(schema.dags.name, dagKey))
+        .orderBy(schema.dagSchedules.nextRunAt, schema.dagSchedules.id);
+
+    return rows.map(toScheduleRecord);
+}
+
+export async function deleteSchedule(
+    db: MainDatabase,
+    scheduleId: number
+): Promise<void> {
+    await db
+        .delete(schema.dagSchedules)
+        .where(eq(schema.dagSchedules.id, scheduleId));
+}
+
+export async function findDueSchedules(
+    db: MainDatabase,
+    now: Date
+): Promise<readonly ScheduleRecord[]> {
+    const rows = await db
+        .select(scheduleSelection)
+        .from(schema.dagSchedules)
+        .innerJoin(schema.dags, eq(schema.dagSchedules.dagId, schema.dags.id))
+        .where(
+            and(
+                isNotNull(schema.dagSchedules.nextRunAt),
+                lte(schema.dagSchedules.nextRunAt, now)
+            )
+        )
+        .orderBy(schema.dagSchedules.nextRunAt, schema.dagSchedules.id);
+
+    return rows.map(toScheduleRecord);
+}
+
+export async function findNextScheduleRun(
+    db: MainDatabase,
+    after: Date
+): Promise<Date | undefined> {
+    const [row] = await db
+        .select({ nextRunAt: schema.dagSchedules.nextRunAt })
+        .from(schema.dagSchedules)
+        .where(
+            and(
+                isNotNull(schema.dagSchedules.nextRunAt),
+                gt(schema.dagSchedules.nextRunAt, after)
+            )
+        )
+        .orderBy(schema.dagSchedules.nextRunAt)
+        .limit(1);
+
+    return row?.nextRunAt ?? undefined;
+}
+
+export async function advanceSchedule(
+    db: MainDatabase,
+    scheduleId: number,
+    nextRunAt: Date
+): Promise<void> {
+    await db
+        .update(schema.dagSchedules)
+        .set({ nextRunAt, updatedAt: new Date() })
+        .where(eq(schema.dagSchedules.id, scheduleId));
 }
 
 /** The stored spec for a run's revision, or `undefined` when it is missing. */

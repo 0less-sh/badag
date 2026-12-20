@@ -132,14 +132,12 @@ describe(validateRegistry, () => {
     it("accepts a builder declaration and its metadata", () => {
         const source = dag("etl", {
             description: "One node",
-            schedule: { cron: "0 * * * *" },
         }).parse`${task("run", { run: () => 1 })}`;
 
         const registry = compileDags({ etl: source });
 
         expect(registry.list[0]?.built.spec).toStrictEqual(source.spec());
         expect(registry.list[0]?.description).toBe("One node");
-        expect(registry.list[0]?.schedule).toStrictEqual({ cron: "0 * * * *" });
         expect(() => {
             validateRegistry(registry);
         }).not.toThrow();

@@ -8,11 +8,14 @@ import {
     dagRunRecordSchema,
     dagSummarySchema,
     runViewSchema,
+    scheduleRecordSchema,
 } from "./types.ts";
 
 const dagKeyInput = type({ key: "string" });
 
 const runIdInput = type({ id: "number.integer" });
+
+const scheduleIdInput = type({ id: "number.integer" });
 
 const runSnapshotInput = type({
     "after?": "number.integer >= 0",
@@ -24,11 +27,24 @@ const createRunInput = type({
     key: "string",
 });
 
+const createScheduleInput = type({
+    cron: "string",
+    "input?": "Record<string, unknown>",
+    key: "string",
+    "timezone?": "string",
+});
+
+const listSchedulesInput = type({
+    "dagKey?": "string",
+});
+
 const listRunsInput = type({
     "dagKey?": "string",
     "limit?": "1 <= number.integer <= 200",
     "offset?": "number.integer >= 0",
 });
+
+const badRequest = { BAD_REQUEST: {} } as const;
 
 const notFound = { NOT_FOUND: {} } as const;
 
@@ -124,6 +140,53 @@ export const contract = oc.router({
             .input(listRunsInput)
             .output(dagRunRecordSchema.array()),
     },
+    schedules: {
+        create: oc
+            .meta(
+                openapi({
+                    method: "POST",
+                    operationId: "createSchedule",
+                    path: "/dags/{key}/schedules",
+                    successStatus: 201,
+                    summary: "Create a cron schedule for a DAG",
+                    tags: ["schedules"],
+                })
+            )
+            .input(createScheduleInput)
+            .output(scheduleRecordSchema)
+            .errors({
+                INTERNAL_SERVER_ERROR: {
+                    data: type({ scheduleId: "number.integer" }),
+                },
+                ...badRequest,
+                ...notFound,
+            }),
+        delete: oc
+            .meta(
+                openapi({
+                    method: "DELETE",
+                    operationId: "deleteSchedule",
+                    path: "/schedules/{id}",
+                    summary: "Delete a cron schedule",
+                    tags: ["schedules"],
+                })
+            )
+            .input(scheduleIdInput)
+            .output(scheduleRecordSchema)
+            .errors(notFound),
+        list: oc
+            .meta(
+                openapi({
+                    method: "GET",
+                    operationId: "listSchedules",
+                    path: "/schedules",
+                    summary: "List cron schedules",
+                    tags: ["schedules"],
+                })
+            )
+            .input(listSchedulesInput)
+            .output(scheduleRecordSchema.array()),
+    },
 });
 
 /** A typed client for this contract. */
@@ -136,10 +199,11 @@ export type {
     DagRunRecord,
     DagSummary,
     RunView,
+    ScheduleRecord,
     WorkflowEvent,
     WorkflowNode,
     WorkflowRun,
     WorkflowSnapshot,
 } from "./types.ts";
 
-export type { DagSchedule, GraphSpec } from "@badag/sdk";
+export type { GraphSpec } from "@badag/sdk";

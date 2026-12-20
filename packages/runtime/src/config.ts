@@ -7,6 +7,7 @@ import { bindings, defineWorker, exports } from "cf/config";
 // `constants.ts`.
 const MAIN_DB_BINDING = "MAIN_DB";
 const ORCHESTRATOR_EXPORT = "WorkflowOrchestrator";
+const SCHEDULER_EXPORT = "Scheduler";
 
 export interface BadagWorkerOptions {
     readonly name: string;
@@ -63,6 +64,9 @@ export function badagWorker(options: BadagWorkerOptions) {
         },
         exports: {
             [ORCHESTRATOR_EXPORT]: exports.durableObject({
+                storage: "sqlite",
+            }),
+            [SCHEDULER_EXPORT]: exports.durableObject({
                 storage: "sqlite",
             }),
         },

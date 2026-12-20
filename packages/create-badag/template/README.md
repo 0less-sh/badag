@@ -42,6 +42,9 @@ bun run dev
 | `dags.list` | `GET /api/dags` | none |
 | `dags.get` | `GET /api/dags/{key}` | `{ key }` |
 | `runs.create` | `POST /api/dags/{key}/runs` | `{ input? }` |
+| `schedules.create` | `POST /api/dags/{key}/schedules` | `{ cron, timezone?, input? }` |
+| `schedules.list` | `GET /api/schedules` | `{ dagKey? }` |
+| `schedules.delete` | `DELETE /api/schedules/{id}` | `{ id }` |
 | `runs.list` | `GET /api/runs` | `{ dagKey?, limit?, offset? }` |
 | `runs.get` | `GET /api/runs/{id}` | `{ id, after? }` |
 | `runs.cancel` | `POST /api/runs/{id}/cancel` | `{ id }` |
@@ -64,7 +67,8 @@ The DAG set is fixed at compile time. A DAG's implementations are JavaScript in 
 `badagWorker()` from `@badag/runtime/config` owns:
 
 - `MAIN_DB`: auto-provisioned in production; fixed zero-UUID id locally.
-- `WorkflowOrchestrator`: the SQLite Durable Object export.
+- `WorkflowOrchestrator`: the per-run SQLite Durable Object export.
+- `Scheduler`: the cron scheduler Durable Object export.
 
 The starter config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite` applies `@badag/runtime`'s main D1 migrations on dev startup and serves the prebuilt dashboard assets in dev; on build it emits those assets into the client asset output.
 

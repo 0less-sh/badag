@@ -39,12 +39,10 @@ describe("@badag/sdk", () => {
 
         const etl = sdk.dag("etl", {
             description: "Nightly load",
-            schedule: { cron: "0 3 * * *" },
         }).parse`${extract} >> ${load}`;
 
         expect(etl.key).toBe("etl");
         expect(etl.description).toBe("Nightly load");
-        expect(etl.schedule).toStrictEqual({ cron: "0 3 * * *" });
         expect(etl.spec().edges).toStrictEqual([
             { from: "extract", to: "load" },
         ]);
@@ -54,17 +52,13 @@ describe("@badag/sdk", () => {
         const etl = sdk.dag("etl");
 
         expect(etl.description).toBeUndefined();
-        expect(etl.schedule).toBeUndefined();
         expect(etl.defaultInput).toBeUndefined();
     });
 
-    it("rejects an empty description and a blank cron", () => {
+    it("rejects an empty description", () => {
         expect(
             sdk.dag("etl", { description: "  " }).description
         ).toBeUndefined();
-        expect(() => sdk.dag("etl", { schedule: { cron: " " } })).toThrow(
-            /non-empty cron/u
-        );
     });
 
     it("rejects an id outside the key convention", () => {

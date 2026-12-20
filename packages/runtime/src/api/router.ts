@@ -1,21 +1,28 @@
 import { getRegistry } from "@badag/sdk";
-import type { DagSchedule, GraphSpec } from "@badag/sdk";
+import type { GraphSpec } from "@badag/sdk";
 import { getDoStub } from "@cffn/cffn";
 import { implement } from "@orpc/server";
 
+import { SCHEDULER_NAME } from "../constants.ts";
 import { constants as mainConstants } from "../db/main/index.ts";
 import type { RuntimeEnv } from "../env.ts";
 import {
     createRun,
+    createSchedule as createScheduleRecord,
+    deleteSchedule as deleteScheduleRecord,
     findRun,
+    findSchedule,
     finishRunRecord,
     listRuns,
+    listSchedules,
     mainDb,
     registerDag,
 } from "../runtime/catalog.ts";
 import type { DagRunRecord } from "../runtime/catalog.ts";
-import { workflowNamespace } from "../runtime/namespace.ts";
+import { validateCronSchedule } from "../runtime/cron.ts";
+import { schedulerNamespace, workflowNamespace } from "../runtime/namespace.ts";
 import { runName, WorkflowOrchestrator } from "../runtime/orchestrator.ts";
+import { Scheduler } from "../runtime/scheduler.ts";
 import type { WorkflowSnapshot } from "../runtime/types.ts";
 import { contract } from "./contract.ts";
 import type { DagDetail, RunView } from "./types.ts";
@@ -27,55 +34,6 @@ export interface ApiContext {
 }
 
 const os = implement(contract).$context<ApiContext>();
-
-const isScheduleList = (
-    value: DagSchedule | readonly DagSchedule[]
-): value is readonly DagSchedule[] => Array.isArray(value);
-
-interface ScheduleCopy {
-    catchUp?: DagSchedule["catchUp"];
-    cron: string;
-    input?: Record<string, unknown>;
-    timezone?: string;
-}
-
-const copySchedule = (schedule: DagSchedule) => {
-    const copy: ScheduleCopy = { cron: schedule.cron };
-
-    if (schedule.catchUp !== undefined) {
-        copy.catchUp = schedule.catchUp;
-    }
-
-    if (schedule.input !== undefined) {
-        copy.input = { ...schedule.input };
-    }
-
-    if (schedule.timezone !== undefined) {
-        copy.timezone = schedule.timezone;
-    }
-
-    return copy;
-};
-
-const toSchedule = (
-    schedule: DagSchedule | readonly DagSchedule[] | undefined
-) => {
-    if (schedule === undefined) {
-        return;
-    }
-
-    return isScheduleList(schedule)
-        ? schedule.map(copySchedule)
-        : copySchedule(schedule);
-};
-
-const toScheduleFields = (
-    schedule: DagSchedule | readonly DagSchedule[] | undefined
-) => {
-    const value = toSchedule(schedule);
-
-    return value === undefined ? {} : { schedule: value };
-};
 
 const toSpec = (spec: GraphSpec): DagDetail["spec"] => ({
     ...spec,
@@ -90,21 +48,24 @@ const toSpec = (spec: GraphSpec): DagDetail["spec"] => ({
 const toRunView = (
     run: DagRunRecord,
     workflow: WorkflowSnapshot | null
-): RunView => {
-    const { schedule, ...runFields } = run;
+): RunView => ({
+    run: { ...run },
+    workflow:
+        workflow === null
+            ? null
+            : {
+                  events: workflow.events.map((event) => ({ ...event })),
+                  nodes: workflow.nodes.map((node) => ({ ...node })),
+                  run: { ...workflow.run },
+              },
+});
 
-    return {
-        run: { ...runFields, ...toScheduleFields(schedule) },
-        workflow:
-            workflow === null
-                ? null
-                : {
-                      events: workflow.events.map((event) => ({ ...event })),
-                      nodes: workflow.nodes.map((node) => ({ ...node })),
-                      run: { ...workflow.run },
-                  },
-    };
-};
+const schedulerStub = (context: ApiContext) =>
+    getDoStub(
+        Scheduler,
+        schedulerNamespace(context.executionCtx),
+        SCHEDULER_NAME
+    );
 
 /** The runtime's RPC router, bound to the contract. */
 export const apiRouter = os.router({
@@ -121,19 +82,17 @@ export const apiRouter = os.router({
             return {
                 description: entry.description,
                 key: entry.key,
-                ...toScheduleFields(entry.schedule),
                 spec: toSpec(entry.built.spec),
             };
         }),
 
         list: os.dags.list.handler(() =>
-            getRegistry().list.map(({ built, description, key, schedule }) => ({
+            getRegistry().list.map(({ built, description, key }) => ({
                 description,
                 edges: built.spec.edges.length,
                 key,
                 nodes: built.spec.nodes.length,
                 revision: built.spec.revision,
-                ...toScheduleFields(schedule),
             }))
         ),
     },
@@ -254,11 +213,82 @@ export const apiRouter = os.router({
                 offset: input.offset,
             });
 
-            return runs.map((run) => {
-                const { schedule, ...runFields } = run;
+            return runs.map((run) => ({ ...run }));
+        }),
+    },
 
-                return { ...runFields, ...toScheduleFields(schedule) };
-            });
+    schedules: {
+        create: os.schedules.create.handler(
+            async ({ context, errors, input }) => {
+                const entry = getRegistry().byKey.get(input.key);
+
+                if (entry === undefined) {
+                    throw errors.NOT_FOUND({
+                        message: `Unknown DAG "${input.key}"`,
+                    });
+                }
+
+                const timezone = input.timezone?.trim() ?? "UTC";
+                const cron = input.cron.trim();
+                const validation = validateCronSchedule(cron, timezone);
+
+                if (!validation.ok) {
+                    throw errors.BAD_REQUEST({ message: validation.error });
+                }
+
+                const db = mainDb(context.env);
+                const revision = await registerDag(db, entry);
+
+                const schedule = await createScheduleRecord(db, {
+                    cron,
+                    dagId: revision.dagId,
+                    input: input.input ?? null,
+                    nextRunAt: validation.nextRunAt,
+                    timezone,
+                });
+
+                try {
+                    const stub = schedulerStub(context);
+                    await stub.wake();
+                } catch (error) {
+                    await deleteScheduleRecord(db, schedule.id);
+
+                    throw errors.INTERNAL_SERVER_ERROR({
+                        data: { scheduleId: schedule.id },
+                        message:
+                            error instanceof Error
+                                ? error.message
+                                : String(error),
+                    });
+                }
+
+                return { ...schedule };
+            }
+        ),
+        delete: os.schedules.delete.handler(
+            async ({ context, errors, input }) => {
+                const db = mainDb(context.env);
+                const existing = await findSchedule(db, input.id);
+
+                if (existing === undefined) {
+                    throw errors.NOT_FOUND({
+                        message: `Unknown schedule "${input.id}"`,
+                    });
+                }
+
+                await deleteScheduleRecord(db, input.id);
+                await schedulerStub(context).wake();
+
+                return { ...existing };
+            }
+        ),
+        list: os.schedules.list.handler(async ({ context, input }) => {
+            const schedules = await listSchedules(
+                mainDb(context.env),
+                input.dagKey
+            );
+
+            return schedules.map((schedule) => ({ ...schedule }));
         }),
     },
 });

@@ -111,7 +111,7 @@ function RootLayout() {
                                 }}
                                 to="/scheduled"
                             >
-                                Scheduled
+                                Schedules
                             </Link>
                             <Link
                                 activeProps={{ className: NAV_ACTIVE_CLASS }}
