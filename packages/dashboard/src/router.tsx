@@ -13,21 +13,22 @@ import { DagDetailView } from "./views/dag-detail.tsx";
 import { DagListView } from "./views/dag-list.tsx";
 import { RunDetailView } from "./views/run-detail.tsx";
 import { RunsListView } from "./views/runs-list.tsx";
+import { ScheduledListView } from "./views/scheduled-list.tsx";
 
 const NAV_LINK_CLASS =
-    "inline-flex items-center border-b-2 px-1 text-[13px] font-medium transition-colors";
+    "inline-flex items-center rounded-md px-3 py-1.5 text-[13px] font-medium no-underline transition-colors";
 
 const NAV_ACTIVE_CLASS =
-    "border-slate-900 text-slate-950 dark:border-slate-100 dark:text-slate-50";
+    "bg-slate-100 text-slate-950 dark:bg-slate-800 dark:text-slate-50";
 
 const NAV_INACTIVE_CLASS =
-    "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-100";
+    "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100";
 
 function BrandMark() {
     return (
         <span
             aria-hidden="true"
-            className="inline-flex size-7 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950"
+            className="inline-flex size-7 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950"
         >
             <svg
                 fill="none"
@@ -54,7 +55,7 @@ function NotFoundView() {
             <p className="text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase dark:text-slate-400">
                 404
             </p>
-            <h1 className="mt-1.5 text-[22px] leading-7 font-semibold tracking-[-0.02em] text-slate-950 dark:text-slate-50">
+            <h1 className="mt-1.5 text-2xl leading-8 font-semibold tracking-[-0.025em] text-slate-950 dark:text-slate-50">
                 Page not found
             </h1>
             <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
@@ -69,12 +70,12 @@ function NotFoundView() {
 
 function RootLayout() {
     return (
-        <div className="min-h-screen">
-            <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-[#0b1220]/95">
-                <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-6 px-6">
-                    <div className="flex h-full items-center gap-8">
+        <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+            <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
+                <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+                    <div className="flex h-full items-center gap-6">
                         <Link
-                            className="flex items-center gap-2.5 rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+                            className="flex items-center gap-2.5 rounded-md no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
                             to="/"
                         >
                             <BrandMark />
@@ -89,7 +90,7 @@ function RootLayout() {
                         </Link>
                         <nav
                             aria-label="Main"
-                            className="flex h-full items-stretch gap-6"
+                            className="flex items-center gap-1"
                         >
                             <Link
                                 activeOptions={{ exact: true }}
@@ -108,6 +109,16 @@ function RootLayout() {
                                 inactiveProps={{
                                     className: NAV_INACTIVE_CLASS,
                                 }}
+                                to="/scheduled"
+                            >
+                                Scheduled
+                            </Link>
+                            <Link
+                                activeProps={{ className: NAV_ACTIVE_CLASS }}
+                                className={NAV_LINK_CLASS}
+                                inactiveProps={{
+                                    className: NAV_INACTIVE_CLASS,
+                                }}
                                 to="/runs"
                             >
                                 Runs
@@ -117,7 +128,7 @@ function RootLayout() {
                     <ThemeToggle />
                 </div>
             </header>
-            <main className="mx-auto w-full max-w-[1320px] px-6 py-8 pb-16">
+            <main className="mx-auto w-full max-w-7xl px-4 py-8 pb-16 sm:px-6">
                 <Outlet />
             </main>
         </div>
@@ -158,6 +169,12 @@ const dagDetailRoute = createRoute({
     path: "/dags/$key",
 });
 
+const scheduledRoute = createRoute({
+    component: ScheduledListView,
+    getParentRoute: () => rootRoute,
+    path: "/scheduled",
+});
+
 const runsRoute = createRoute({
     component: RunsListView,
     getParentRoute: () => rootRoute,
@@ -173,6 +190,7 @@ const runDetailRoute = createRoute({
 const routeTree = rootRoute.addChildren([
     dagsRoute,
     dagDetailRoute,
+    scheduledRoute,
     runsRoute,
     runDetailRoute,
 ]);

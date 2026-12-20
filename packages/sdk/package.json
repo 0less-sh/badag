@@ -34,7 +34,7 @@
     "devDependencies": {
         "@badag/core": "workspace:*",
         "@standard-schema/spec": "^1.1.0",
-        "tsrs": "^7.1.0-rc.5"
+        "tsrs": "^7.1.0"
     },
     "inlinedDependencies": {
         "@standard-schema/spec": "1.1.0"

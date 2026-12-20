@@ -99,9 +99,7 @@ export function badag(options: BadagDashboardOptions = {}): Plugin {
 
             const { build } = config;
 
-            const hasInput =
-                build?.rolldownOptions?.input !== undefined ||
-                build?.rollupOptions?.input !== undefined;
+            const hasInput = build?.rolldownOptions?.input !== undefined;
 
             const hasHtml = existsSync(path.join(root, "index.html"));
 
@@ -158,7 +156,7 @@ export function badag(options: BadagDashboardOptions = {}): Plugin {
                 );
             } else {
                 server.config.logger.info(
-                    `badag: applied ${String(applied.length)} local D1 migration(s): ${applied.join(", ")}`
+                    `badag: applied local D1 migration(s)`
                 );
             }
 

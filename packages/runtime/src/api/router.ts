@@ -13,11 +13,12 @@ import {
     mainDb,
     registerDag,
 } from "../runtime/catalog.ts";
+import type { DagRunRecord } from "../runtime/catalog.ts";
 import { workflowNamespace } from "../runtime/namespace.ts";
 import { runName, WorkflowOrchestrator } from "../runtime/orchestrator.ts";
 import type { WorkflowSnapshot } from "../runtime/types.ts";
 import { contract } from "./contract.ts";
-import type { DagDetail, DagRunRecord, RunView } from "./types.ts";
+import type { DagDetail, RunView } from "./types.ts";
 
 /** Bindings and execution context every procedure receives. */
 export interface ApiContext {
@@ -89,17 +90,21 @@ const toSpec = (spec: GraphSpec): DagDetail["spec"] => ({
 const toRunView = (
     run: DagRunRecord,
     workflow: WorkflowSnapshot | null
-): RunView => ({
-    run: { ...run },
-    workflow:
-        workflow === null
-            ? null
-            : {
-                  events: workflow.events.map((event) => ({ ...event })),
-                  nodes: workflow.nodes.map((node) => ({ ...node })),
-                  run: { ...workflow.run },
-              },
-});
+): RunView => {
+    const { schedule, ...runFields } = run;
+
+    return {
+        run: { ...runFields, ...toScheduleFields(schedule) },
+        workflow:
+            workflow === null
+                ? null
+                : {
+                      events: workflow.events.map((event) => ({ ...event })),
+                      nodes: workflow.nodes.map((node) => ({ ...node })),
+                      run: { ...workflow.run },
+                  },
+    };
+};
 
 /** The runtime's RPC router, bound to the contract. */
 export const apiRouter = os.router({
@@ -249,7 +254,11 @@ export const apiRouter = os.router({
                 offset: input.offset,
             });
 
-            return runs.map((run) => ({ ...run }));
+            return runs.map((run) => {
+                const { schedule, ...runFields } = run;
+
+                return { ...runFields, ...toScheduleFields(schedule) };
+            });
         }),
     },
 });

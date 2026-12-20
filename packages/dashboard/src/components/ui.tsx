@@ -1,22 +1,16 @@
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-const FOCUS_RING_CLASS =
-    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
-
-export const PRIMARY_BUTTON_CLASS = `inline-flex items-center justify-center rounded-md bg-slate-900 px-3 py-1.5 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] transition-colors hover:bg-slate-700 disabled:cursor-wait disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white ${FOCUS_RING_CLASS}`;
-
-export const SECONDARY_BUTTON_CLASS = `inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-950 disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-50 ${FOCUS_RING_CLASS}`;
-
-export const DANGER_BUTTON_CLASS = `inline-flex items-center justify-center rounded-md border border-red-200 bg-white px-3 py-1.5 text-[13px] font-medium text-red-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-red-300 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60 dark:border-red-900/70 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/40 ${FOCUS_RING_CLASS}`;
+type BreadcrumbParent = "/" | "/runs" | "/scheduled";
 
 export const LINK_CLASS =
-    "font-medium text-blue-700 underline-offset-4 transition-colors hover:text-blue-900 hover:underline dark:text-blue-400 dark:hover:text-blue-300";
+    "font-medium text-blue-700 no-underline underline-offset-4 transition-colors hover:text-blue-900 hover:underline dark:text-blue-400 dark:hover:text-blue-300";
 
 export const BACK_LINK_CLASS =
-    "font-medium text-slate-500 underline-offset-4 transition-colors hover:text-slate-900 hover:underline dark:text-slate-400 dark:hover:text-slate-100";
+    "font-medium text-slate-500 no-underline underline-offset-4 transition-colors hover:text-slate-900 hover:underline dark:text-slate-400 dark:hover:text-slate-100";
 
 export const PANEL_CLASS =
-    "overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900";
+    "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900";
 
 export const TABLE_WRAPPER_CLASS = "overflow-x-auto";
 
@@ -58,7 +52,7 @@ export function PanelHeader({
 }) {
     return (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-            <div className="flex items-baseline gap-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-2">
                 <h2 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
                     {title}
                 </h2>
@@ -82,16 +76,16 @@ export function StatGrid({
     }[];
 }) {
     return (
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:grid-cols-4 dark:border-slate-800 dark:bg-slate-800">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
             {items.map((item) => (
                 <div
-                    className="min-w-0 bg-white px-4 py-3.5 dark:bg-slate-900"
+                    className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900"
                     key={item.label}
                 >
                     <dt className="text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase dark:text-slate-400">
                         {item.label}
                     </dt>
-                    <dd className="mt-1 text-[13px] break-words text-slate-800 dark:text-slate-200">
+                    <dd className="mt-1.5 text-[13px] break-words text-slate-800 dark:text-slate-200">
                         {item.value}
                     </dd>
                 </div>
@@ -107,7 +101,7 @@ export function ErrorBanner({ message }: { readonly message: string | null }) {
 
     return (
         <div
-            className="my-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[13px] leading-5 text-red-800 dark:border-red-900/70 dark:bg-red-950/30 dark:text-red-200"
+            className="my-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] leading-5 text-red-800 dark:border-red-900/70 dark:bg-red-950/30 dark:text-red-200"
             role="alert"
         >
             {message}
@@ -135,7 +129,7 @@ export function PageHeader({
     return (
         <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-                <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-slate-950 dark:text-slate-50">
+                <h1 className="text-2xl leading-8 font-semibold tracking-[-0.025em] text-slate-950 dark:text-slate-50">
                     {title}
                 </h1>
                 {description === undefined ? null : (
@@ -146,5 +140,35 @@ export function PageHeader({
             </div>
             {action}
         </div>
+    );
+}
+
+export function Breadcrumbs({
+    current,
+    parentLabel,
+    parentTo,
+}: {
+    readonly current: string;
+    readonly parentLabel: string;
+    readonly parentTo: BreadcrumbParent;
+}) {
+    return (
+        <nav
+            aria-label="Breadcrumb"
+            className="mb-4 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
+        >
+            <Link className={BACK_LINK_CLASS} to={parentTo}>
+                {parentLabel}
+            </Link>
+            <span
+                aria-hidden="true"
+                className="text-slate-300 dark:text-slate-600"
+            >
+                /
+            </span>
+            <span className="text-slate-700 dark:text-slate-200">
+                {current}
+            </span>
+        </nav>
     );
 }

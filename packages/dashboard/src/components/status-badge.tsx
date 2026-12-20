@@ -36,7 +36,7 @@ export function StatusBadge({ status }: { readonly status: string }) {
 
     return (
         <span
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] leading-4 font-medium capitalize ${tone.badge}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium capitalize ${tone.badge}`}
         >
             <span
                 aria-hidden="true"

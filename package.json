@@ -25,8 +25,8 @@
     "devDependencies": {
         "@changesets/changelog-github": "^2.0.1",
         "@changesets/cli": "^3.1.0",
-        "tsrs": "^7.1.0-rc.5",
-        "typescript": "rc",
+        "tsrs": "^7.1.0",
+        "typescript": "^7.1.2",
         "ultracite": "8.3.1",
         "vite": "catalog:",
         "vite-plus": "catalog:"

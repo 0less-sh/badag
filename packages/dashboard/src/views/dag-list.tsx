@@ -1,6 +1,7 @@
 import type { DagSummary } from "@badag/runtime/contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { Button } from "@ui-sdk/react/button";
 
 import {
     EmptyState,
@@ -8,8 +9,6 @@ import {
     PageHeader,
     Panel,
     PanelHeader,
-    PRIMARY_BUTTON_CLASS,
-    SECONDARY_BUTTON_CLASS,
     TABLE_BODY_CLASS,
     TABLE_CLASS,
     TABLE_ROW_CLASS,
@@ -22,13 +21,11 @@ import { orpc } from "../orpc.ts";
 import { RUNS_LIST_INPUT } from "../queries.ts";
 
 function DagCatalog({
-    busyKey,
     dags,
     onRun,
 }: {
-    readonly busyKey: string | null;
     readonly dags: readonly DagSummary[];
-    readonly onRun: (key: string) => void;
+    readonly onRun: (key: string) => Promise<void>;
 }) {
     return (
         <Panel>
@@ -56,7 +53,7 @@ function DagCatalog({
                                 <tr className={TABLE_ROW_CLASS} key={dag.key}>
                                     <td className={TABLE_TD_CLASS}>
                                         <Link
-                                            className="text-[13px] font-semibold text-slate-950 underline-offset-4 transition-colors hover:text-blue-700 hover:underline dark:text-slate-50 dark:hover:text-blue-400"
+                                            className="text-[13px] font-semibold text-slate-950 no-underline underline-offset-4 transition-colors hover:text-blue-700 hover:underline dark:text-slate-50 dark:hover:text-blue-400"
                                             params={{ key: dag.key }}
                                             to="/dags/$key"
                                         >
@@ -85,19 +82,13 @@ function DagCatalog({
                                     <td
                                         className={`${TABLE_TD_CLASS} text-right`}
                                     >
-                                        <button
+                                        <Button
                                             aria-label={`Run ${dag.key}`}
-                                            className={PRIMARY_BUTTON_CLASS}
-                                            disabled={busyKey === dag.key}
-                                            onClick={() => {
-                                                onRun(dag.key);
-                                            }}
-                                            type="button"
+                                            data-variant="solid"
+                                            onClick={() => onRun(dag.key)}
                                         >
-                                            {busyKey === dag.key
-                                                ? "Starting..."
-                                                : "Run"}
-                                        </button>
+                                            Run
+                                        </Button>
                                     </td>
                                 </tr>
                             );
@@ -110,15 +101,13 @@ function DagCatalog({
 }
 
 function DagListBody({
-    busyKey,
     dags,
     isPending,
     onRun,
 }: {
-    readonly busyKey: string | null;
     readonly dags: readonly DagSummary[] | undefined;
     readonly isPending: boolean;
-    readonly onRun: (key: string) => void;
+    readonly onRun: (key: string) => Promise<void>;
 }) {
     if (isPending) {
         return (
@@ -142,7 +131,7 @@ function DagListBody({
         );
     }
 
-    return <DagCatalog busyKey={busyKey} dags={dags} onRun={onRun} />;
+    return <DagCatalog dags={dags} onRun={onRun} />;
 }
 
 export function DagListView() {
@@ -165,24 +154,16 @@ export function DagListView() {
 
     const error = dagsQuery.error ?? createRun.error;
 
-    const busyKey =
-        createRun.isPending && createRun.variables?.key !== undefined
-            ? createRun.variables.key
-            : null;
-
     return (
         <section>
             <PageHeader
                 action={
-                    <button
-                        className={SECONDARY_BUTTON_CLASS}
-                        onClick={() => {
-                            void dagsQuery.refetch();
-                        }}
-                        type="button"
+                    <Button
+                        aria-label="Refresh DAG catalog"
+                        onClick={() => dagsQuery.refetch()}
                     >
                         Refresh
-                    </button>
+                    </Button>
                 }
                 description="DAG revisions compiled into this Worker, ready to inspect and run."
                 title="DAG catalog"
@@ -192,11 +173,10 @@ export function DagListView() {
             />
             <div className="mt-5">
                 <DagListBody
-                    busyKey={busyKey}
                     dags={dagsQuery.data}
                     isPending={dagsQuery.isPending}
-                    onRun={(key) => {
-                        createRun.mutate({ key });
+                    onRun={async (key) => {
+                        await createRun.mutateAsync({ key });
                     }}
                 />
             </div>

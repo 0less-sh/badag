@@ -8,6 +8,7 @@ import {
     useReactTable,
 } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
+import { Button } from "@ui-sdk/react/button";
 import { useMemo, useState } from "react";
 
 import { formatDuration, formatTime } from "../format.ts";
@@ -25,7 +26,10 @@ import {
 const columnHelper = createColumnHelper<DagRunRecord>();
 
 const runLinkClass =
-    "font-mono text-[12px] font-medium text-blue-700 underline-offset-4 transition-colors hover:text-blue-900 hover:underline dark:text-blue-400 dark:hover:text-blue-300";
+    "font-mono text-[12px] font-medium text-blue-700 no-underline underline-offset-4 transition-colors hover:text-blue-900 hover:underline dark:text-blue-400 dark:hover:text-blue-300";
+
+const SORT_BUTTON_CLASS =
+    "h-auto w-full justify-start gap-1 rounded-none border-0 bg-transparent px-0 py-0 text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase hover:bg-transparent hover:text-slate-900 disabled:cursor-default dark:text-slate-400 dark:hover:text-slate-100";
 
 const runsColumns = [
     columnHelper.accessor("id", {
@@ -113,25 +117,32 @@ export function RunsTable({
                                 let sortArrow: string | null = null;
                                 const sorted = header.column.getIsSorted();
 
+                                let ariaSort:
+                                    | "ascending"
+                                    | "descending"
+                                    | undefined;
+
                                 if (sorted === "asc") {
                                     sortArrow = "↑";
+                                    ariaSort = "ascending";
                                 } else if (sorted === "desc") {
                                     sortArrow = "↓";
+                                    ariaSort = "descending";
                                 }
 
                                 return (
                                     <th
+                                        aria-sort={ariaSort}
                                         className={TABLE_TH_CLASS}
                                         key={header.id}
                                     >
                                         {header.isPlaceholder ? null : (
-                                            <button
-                                                className="inline-flex items-center gap-1.5 uppercase disabled:cursor-default"
+                                            <Button
+                                                className={SORT_BUTTON_CLASS}
                                                 disabled={
                                                     !header.column.getCanSort()
                                                 }
                                                 onClick={header.column.getToggleSortingHandler()}
-                                                type="button"
                                             >
                                                 {flexRender(
                                                     header.column.columnDef
@@ -146,7 +157,7 @@ export function RunsTable({
                                                         {sortArrow}
                                                     </span>
                                                 )}
-                                            </button>
+                                            </Button>
                                         )}
                                     </th>
                                 );

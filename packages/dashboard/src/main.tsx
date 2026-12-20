@@ -3,9 +3,9 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import "@xyflow/react/style.css";
 import "./styles.css";
 
+import "./agent.ts";
 import { queryClient } from "./query-client.ts";
 import { router } from "./router.tsx";
 
