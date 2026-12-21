@@ -11,25 +11,22 @@ import type { SortingState } from "@tanstack/react-table";
 import { Button } from "@ui-sdk/react/button";
 import { useMemo, useState } from "react";
 
-import { formatDuration, formatTime } from "../format.ts";
-import { StatusBadge } from "./status-badge.tsx";
+import { formatDuration, formatTime } from "../lib/format.ts";
 import {
     LINK_CLASS,
+    RUN_LINK_CLASS,
+    SORT_BUTTON_CLASS,
     TABLE_BODY_CLASS,
     TABLE_CLASS,
+    TABLE_MIN_WIDTH_CLASS,
     TABLE_ROW_CLASS,
     TABLE_TD_CLASS,
     TABLE_TH_CLASS,
     TABLE_WRAPPER_CLASS,
-} from "./ui.tsx";
+} from "./constants.ts";
+import { StatusBadge } from "./status-badge.tsx";
 
 const columnHelper = createColumnHelper<DagRunRecord>();
-
-const runLinkClass =
-    "font-mono text-[12px] font-medium text-blue-700 no-underline underline-offset-4 transition-colors hover:text-blue-900 hover:underline dark:text-blue-400 dark:hover:text-blue-300";
-
-const SORT_BUTTON_CLASS =
-    "h-auto w-full justify-start gap-1 rounded-none border-0 bg-transparent px-0 py-0 text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase hover:bg-transparent hover:text-slate-900 disabled:cursor-default dark:text-slate-400 dark:hover:text-slate-100";
 
 const runsColumns = [
     columnHelper.accessor("id", {
@@ -47,7 +44,7 @@ const runsColumns = [
     columnHelper.accessor("dagKey", {
         cell: (info) => (
             <Link
-                className={runLinkClass}
+                className={RUN_LINK_CLASS}
                 params={{ key: info.getValue() }}
                 to="/dags/$key"
             >
@@ -109,7 +106,7 @@ export function RunsTable({
 
     return (
         <div className={TABLE_WRAPPER_CLASS}>
-            <table className={`${TABLE_CLASS} min-w-[760px]`}>
+            <table className={`${TABLE_CLASS} ${TABLE_MIN_WIDTH_CLASS}`}>
                 <thead>
                     {table.getHeaderGroups().map((headerGroup) => (
                         <tr key={headerGroup.id}>

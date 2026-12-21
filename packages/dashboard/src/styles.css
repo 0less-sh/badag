@@ -31,19 +31,33 @@
 
 :root.dark {
     color-scheme: dark;
-    --ui-background: #0f172a;
-    --ui-foreground: #f8fafc;
-    --ui-muted: #1e293b;
-    --ui-muted-foreground: #94a3b8;
-    --ui-border: #1e293b;
-    --ui-input: #94a3b8;
-    --ui-primary: #f8fafc;
-    --ui-primary-foreground: #0f172a;
+    --ui-background: #121d33;
+    --ui-foreground: #eef4ff;
+    --ui-muted: #1a2942;
+    --ui-muted-foreground: #a6b7d1;
+    --ui-border: #243654;
+    --ui-input: #6f85a8;
+    --ui-primary: #f2f7ff;
+    --ui-primary-foreground: #0d1728;
     --ui-destructive: #fca5a5;
-    --ui-ring: #60a5fa;
-    --ui-ring-border: #60a5fa;
-    --ui-overlay: rgb(2 6 23 / 0.72);
-    --ui-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+    --ui-ring: #67e8f9;
+    --ui-ring-border: #67e8f9;
+    --ui-overlay: rgb(4 9 18 / 0.72);
+    --ui-shadow:
+        0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px -12px rgb(0 0 0 / 0.6);
+
+    /* A deeper blue-slate scale for dark surfaces, borders, and muted text. */
+    --color-slate-950: #0a1424;
+    --color-slate-900: #121d33;
+    --color-slate-800: #1c2b46;
+    --color-slate-700: #2a3d5e;
+    --color-slate-600: #4a6186;
+    --color-slate-500: #7a91b5;
+    --color-slate-400: #9fb2d1;
+    --color-slate-300: #c9d7ec;
+    --color-slate-200: #dfe9f8;
+    --color-slate-100: #eff5fe;
+    --color-slate-50: #f7faff;
 }
 
 @layer base {

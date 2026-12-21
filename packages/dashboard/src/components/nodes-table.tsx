@@ -7,16 +7,17 @@ import {
 } from "@tanstack/react-table";
 import { useMemo } from "react";
 
-import { preview } from "../format.ts";
-import { StatusBadge } from "./status-badge.tsx";
+import { preview } from "../lib/format.ts";
 import {
     TABLE_BODY_CLASS,
     TABLE_CLASS,
+    TABLE_MIN_WIDTH_CLASS,
     TABLE_ROW_CLASS,
     TABLE_TD_CLASS,
     TABLE_TH_CLASS,
     TABLE_WRAPPER_CLASS,
-} from "./ui.tsx";
+} from "./constants.ts";
+import { StatusBadge } from "./status-badge.tsx";
 
 const columnHelper = createColumnHelper<WorkflowNode>();
 
@@ -111,7 +112,7 @@ export function NodesTable({
 
     return (
         <div className={TABLE_WRAPPER_CLASS}>
-            <table className={`${TABLE_CLASS} min-w-[760px]`}>
+            <table className={`${TABLE_CLASS} ${TABLE_MIN_WIDTH_CLASS}`}>
                 <thead>
                     {table.getHeaderGroups().map((headerGroup) => (
                         <tr key={headerGroup.id}>

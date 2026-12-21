@@ -5,8 +5,8 @@ import { createRoot } from "react-dom/client";
 
 import "./styles.css";
 
-import "./agent.ts";
-import { queryClient } from "./query-client.ts";
+import "./lib/agent.ts";
+import { queryClient } from "./lib/query-client.ts";
 import { router } from "./router.tsx";
 
 const rootElement = document.querySelector("#root");

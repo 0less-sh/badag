@@ -12,9 +12,9 @@ import {
     Panel,
     StatGrid,
 } from "../components/ui.tsx";
-import { errorMessage } from "../format.ts";
-import { orpc } from "../orpc.ts";
-import { RUNS_LIST_INPUT, SCHEDULES_LIST_INPUT } from "../queries.ts";
+import { RUNS_LIST_INPUT, SCHEDULES_LIST_INPUT } from "../lib/constants.ts";
+import { errorMessage } from "../lib/format.ts";
+import { orpc } from "../lib/orpc.ts";
 
 function DagDetailBody({
     dag,

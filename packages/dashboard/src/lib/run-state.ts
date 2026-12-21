@@ -5,6 +5,12 @@ import type {
     WorkflowSnapshot,
 } from "@badag/runtime/contract";
 
+import {
+    RUN_STATUS_FAILED,
+    RUN_STATUS_RUNNING,
+    RUN_STATUS_SUCCEEDED,
+} from "./constants.ts";
+
 type NodeStatus = WorkflowSnapshot["nodes"][number]["status"];
 
 type RunStatus = WorkflowSnapshot["run"]["status"];
@@ -23,7 +29,7 @@ const nodeStatusForEvent = (
 ): NodeStatus | undefined => {
     switch (type) {
         case "node-failed": {
-            return "failed";
+            return RUN_STATUS_FAILED;
         }
 
         case "node-skipped": {
@@ -31,15 +37,15 @@ const nodeStatusForEvent = (
         }
 
         case "node-started": {
-            return "running";
+            return RUN_STATUS_RUNNING;
         }
 
         case "node-succeeded": {
-            return "succeeded";
+            return RUN_STATUS_SUCCEEDED;
         }
 
         case "node-waiting": {
-            return "running";
+            return RUN_STATUS_RUNNING;
         }
 
         default: {
@@ -57,15 +63,15 @@ const runStatusForEvent = (
         }
 
         case "run-failed": {
-            return "failed";
+            return RUN_STATUS_FAILED;
         }
 
         case "run-started": {
-            return "running";
+            return RUN_STATUS_RUNNING;
         }
 
         case "run-succeeded": {
-            return "succeeded";
+            return RUN_STATUS_SUCCEEDED;
         }
 
         default: {

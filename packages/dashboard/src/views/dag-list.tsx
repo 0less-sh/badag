@@ -3,6 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 
+import {
+    TABLE_BODY_CLASS,
+    TABLE_CLASS,
+    TABLE_MIN_WIDTH_CLASS,
+    TABLE_ROW_CLASS,
+    TABLE_TD_CLASS,
+    TABLE_TH_CLASS,
+    TABLE_WRAPPER_CLASS,
+} from "../components/constants.ts";
 import { SplitRunButton } from "../components/split-run-button.tsx";
 import {
     EmptyState,
@@ -10,16 +19,10 @@ import {
     PageHeader,
     Panel,
     PanelHeader,
-    TABLE_BODY_CLASS,
-    TABLE_CLASS,
-    TABLE_ROW_CLASS,
-    TABLE_TD_CLASS,
-    TABLE_TH_CLASS,
-    TABLE_WRAPPER_CLASS,
 } from "../components/ui.tsx";
-import { errorMessage } from "../format.ts";
-import { orpc } from "../orpc.ts";
-import { RUNS_LIST_INPUT, SCHEDULES_LIST_INPUT } from "../queries.ts";
+import { RUNS_LIST_INPUT, SCHEDULES_LIST_INPUT } from "../lib/constants.ts";
+import { errorMessage } from "../lib/format.ts";
+import { orpc } from "../lib/orpc.ts";
 
 function DagCatalog({
     dags,
@@ -41,7 +44,7 @@ function DagCatalog({
                 title="Registered DAGs"
             />
             <div className={TABLE_WRAPPER_CLASS}>
-                <table className={`${TABLE_CLASS} min-w-[760px]`}>
+                <table className={`${TABLE_CLASS} ${TABLE_MIN_WIDTH_CLASS}`}>
                     <thead>
                         <tr>
                             <th className={`${TABLE_TH_CLASS} w-[42%]`}>DAG</th>

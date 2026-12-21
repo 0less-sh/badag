@@ -13,22 +13,25 @@ import {
 import { Button } from "@ui-sdk/react/button";
 
 import {
-    EmptyState,
-    ErrorBanner,
     LINK_CLASS,
-    PageHeader,
-    Panel,
-    PanelHeader,
+    SCHEDULES_TABLE_MIN_WIDTH_CLASS,
     TABLE_BODY_CLASS,
     TABLE_CLASS,
     TABLE_ROW_CLASS,
     TABLE_TD_CLASS,
     TABLE_TH_CLASS,
     TABLE_WRAPPER_CLASS,
+} from "../components/constants.ts";
+import {
+    EmptyState,
+    ErrorBanner,
+    PageHeader,
+    Panel,
+    PanelHeader,
 } from "../components/ui.tsx";
-import { errorMessage, formatTime } from "../format.ts";
-import { orpc } from "../orpc.ts";
-import { SCHEDULES_LIST_INPUT } from "../queries.ts";
+import { SCHEDULES_LIST_INPUT, SCHEDULES_POLL_MS } from "../lib/constants.ts";
+import { errorMessage, formatTime } from "../lib/format.ts";
+import { orpc } from "../lib/orpc.ts";
 
 function DeleteScheduleDialog({
     onDelete,
@@ -86,7 +89,9 @@ function SchedulesTable({
                 title="Cron schedules"
             />
             <div className={TABLE_WRAPPER_CLASS}>
-                <table className={`${TABLE_CLASS} min-w-[860px]`}>
+                <table
+                    className={`${TABLE_CLASS} ${SCHEDULES_TABLE_MIN_WIDTH_CLASS}`}
+                >
                     <thead>
                         <tr>
                             <th className={TABLE_TH_CLASS}>DAG</th>
@@ -188,7 +193,7 @@ export function ScheduledListView() {
 
     const schedulesQuery = useQuery({
         ...orpc.schedules.list.queryOptions({ input: SCHEDULES_LIST_INPUT }),
-        refetchInterval: 30_000,
+        refetchInterval: SCHEDULES_POLL_MS,
     });
 
     const deleteSchedule = useMutation({

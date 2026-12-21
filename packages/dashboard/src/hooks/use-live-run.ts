@@ -4,25 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { mergeStreamEvent } from "./run-state.ts";
-import type { LiveRun } from "./run-state.ts";
-import { fromWireEvent, fromWireSnapshot } from "./stream-wire.ts";
+import { LIVE_REFRESH_DELAY_MS, RUN_STATUS_RUNNING } from "../lib/constants.ts";
+import { mergeStreamEvent } from "../lib/run-state.ts";
+import type { LiveRun } from "../lib/run-state.ts";
+import { fromWireEvent, fromWireSnapshot } from "../lib/stream-wire.ts";
+import type { RunStreamEvent } from "../lib/stream-wire.ts";
+import { TERMINAL_NODE_EVENTS, TERMINAL_RUN_EVENTS } from "./constants.ts";
 import { useRunStream } from "./use-run-stream.ts";
-import type { RunStreamEvent } from "./use-run-stream.ts";
-
-const REFRESH_DELAY_MS = 150;
-
-const TERMINAL_NODE_EVENTS = new Set([
-    "node-failed",
-    "node-skipped",
-    "node-succeeded",
-]);
-
-const TERMINAL_RUN_EVENTS = new Set([
-    "run-cancelled",
-    "run-failed",
-    "run-succeeded",
-]);
 
 /**
  * Keep one run's live snapshot in sync with the runtime event stream.
@@ -73,7 +61,7 @@ export const useLiveRun = (
         refreshTimer.current = window.setTimeout(() => {
             refreshTimer.current = undefined;
             void queryClient.invalidateQueries({ queryKey });
-        }, REFRESH_DELAY_MS);
+        }, LIVE_REFRESH_DELAY_MS);
     }, [queryClient, queryKey]);
 
     const handleSnapshot = useCallback((snapshot: StreamSnapshot) => {
@@ -107,7 +95,7 @@ export const useLiveRun = (
     );
 
     const status = live?.run.status ?? workflow?.run.status ?? "unknown";
-    const streamEnabled = ready && status === "running";
+    const streamEnabled = ready && status === RUN_STATUS_RUNNING;
 
     const connected = useRunStream(streamEnabled ? runId : null, {
         onEvent: handleEvent,

@@ -26,6 +26,7 @@ export default defineConfig({
         entry: {
             contract: "./src/api/contract.ts",
             config: "./src/config.ts",
+            cron: "./src/runtime/cron.ts",
             "db/main/index": "./src/db/main/index.ts",
             "db/main/migrations/migrations":
                 "./src/db/main/migrations/migrations.ts",

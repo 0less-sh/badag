@@ -19,11 +19,11 @@ import {
     Panel,
     StatGrid,
 } from "../components/ui.tsx";
-import { errorMessage, formatDuration, formatTime } from "../format.ts";
-import { orpc } from "../orpc.ts";
-import { RUNS_LIST_INPUT } from "../queries.ts";
-import type { LiveRun } from "../run-state.ts";
-import { useLiveRun } from "../use-live-run.ts";
+import { useLiveRun } from "../hooks/use-live-run.ts";
+import { RUN_STATUS_RUNNING, RUNS_LIST_INPUT } from "../lib/constants.ts";
+import { errorMessage, formatDuration, formatTime } from "../lib/format.ts";
+import { orpc } from "../lib/orpc.ts";
+import type { LiveRun } from "../lib/run-state.ts";
 
 interface RunDetailData {
     readonly connected: boolean;
@@ -181,7 +181,7 @@ const selectRunFields = (
         ...selectRunMeta(run, catalogRun),
         ...selectRunTiming(run, catalogRun),
         ...selectRunCollections(data, live),
-        streamEnabled: status === "running" && data !== undefined,
+        streamEnabled: status === RUN_STATUS_RUNNING && data !== undefined,
     };
 };
 

@@ -1,3 +1,4 @@
+import { cronExpressionError, isValidTimezone } from "@badag/runtime/cron";
 import { Button } from "@ui-sdk/react/button";
 import {
     Dialog,
@@ -17,7 +18,17 @@ import {
 import { Input } from "@ui-sdk/react/input";
 import { useState } from "react";
 
-import { errorMessage } from "../format.ts";
+import { errorMessage } from "../lib/format.ts";
+
+const timezoneMessage = (value: string): string | null => {
+    const zone = value.trim();
+
+    if (zone.length === 0) {
+        return "Enter a timezone.";
+    }
+
+    return isValidTimezone(zone) ? null : "Enter a valid timezone.";
+};
 
 export function ScheduleRunDialog({
     dagKey,
@@ -50,7 +61,9 @@ export function ScheduleRunDialog({
     );
 
     const [pending, setPending] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [cronError, setCronError] = useState<string | null>(null);
+    const [timezoneError, setTimezoneError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<string | null>(null);
 
     const submit = async (event: React.SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -61,28 +74,25 @@ export function ScheduleRunDialog({
 
         const expression = cron.trim();
         const zone = timezone.trim();
+        const nextCronError = cronExpressionError(expression);
+        const nextTimezoneError = timezoneMessage(zone);
 
-        if (expression.length === 0) {
-            setError("Enter a cron expression.");
+        setCronError(nextCronError);
+        setTimezoneError(nextTimezoneError);
+        setSubmitError(null);
 
-            return;
-        }
-
-        if (zone.length === 0) {
-            setError("Enter a timezone.");
-
+        if (nextCronError !== null || nextTimezoneError !== null) {
             return;
         }
 
         setPending(true);
-        setError(null);
 
         try {
             await onSchedule(expression, zone);
             setOpen(false);
             setCron("");
         } catch (scheduleError) {
-            setError(
+            setSubmitError(
                 scheduleError instanceof Error
                     ? errorMessage(scheduleError)
                     : String(scheduleError)
@@ -102,7 +112,9 @@ export function ScheduleRunDialog({
                 }
 
                 setOpen(nextOpen);
-                setError(null);
+                setCronError(null);
+                setTimezoneError(null);
+                setSubmitError(null);
             }}
             open={open}
         >
@@ -118,14 +130,19 @@ export function ScheduleRunDialog({
                     </DialogDescription>
                 </div>
                 <form className="mt-5 grid gap-5" noValidate onSubmit={submit}>
-                    <Field invalid={error === null ? undefined : true}>
+                    <Field invalid={cronError === null ? undefined : true}>
                         <FieldLabel>Cron expression</FieldLabel>
                         <Input
                             disabled={pending}
                             name="cron"
                             onValueChange={(value) => {
                                 setCron(value);
-                                setError(null);
+
+                                if (cronError !== null) {
+                                    setCronError(cronExpressionError(value));
+                                }
+
+                                setSubmitError(null);
                             }}
                             placeholder="0 6 * * *"
                             required
@@ -134,18 +151,23 @@ export function ScheduleRunDialog({
                         <FieldDescription>
                             Five fields: minute, hour, day, month, and weekday.
                         </FieldDescription>
-                        {error === null ? null : (
-                            <FieldError match>{error}</FieldError>
+                        {cronError === null ? null : (
+                            <FieldError match>{cronError}</FieldError>
                         )}
                     </Field>
-                    <Field>
+                    <Field invalid={timezoneError === null ? undefined : true}>
                         <FieldLabel>Timezone</FieldLabel>
                         <Input
                             disabled={pending}
                             name="timezone"
                             onValueChange={(value) => {
                                 setTimezone(value);
-                                setError(null);
+
+                                if (timezoneError !== null) {
+                                    setTimezoneError(timezoneMessage(value));
+                                }
+
+                                setSubmitError(null);
                             }}
                             required
                             value={timezone}
@@ -153,7 +175,18 @@ export function ScheduleRunDialog({
                         <FieldDescription>
                             IANA timezone, such as UTC or Asia/Jakarta.
                         </FieldDescription>
+                        {timezoneError === null ? null : (
+                            <FieldError match>{timezoneError}</FieldError>
+                        )}
                     </Field>
+                    {submitError === null ? null : (
+                        <p
+                            className="text-[12px] text-red-700 dark:text-red-300"
+                            role="alert"
+                        >
+                            {submitError}
+                        </p>
+                    )}
                     <div className="flex flex-wrap justify-end gap-2">
                         <DialogClose disabled={pending}>Cancel</DialogClose>
                         <Button

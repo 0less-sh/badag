@@ -1,6 +1,7 @@
 import { Toggle, ToggleIcon } from "@ui-sdk/react/toggle";
 
-import { setTheme, useTheme } from "../theme.ts";
+import { useTheme } from "../hooks/use-theme.ts";
+import { setTheme } from "../lib/theme.ts";
 
 export function ThemeToggle() {
     const theme = useTheme();

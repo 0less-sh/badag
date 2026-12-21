@@ -34,6 +34,7 @@
         ".": "./dist/index.js",
         "./config": "./dist/config.js",
         "./contract": "./dist/contract.js",
+        "./cron": "./dist/cron.js",
         "./db/main": "./dist/db/main/index.js",
         "./db/main/migrations/migrations": "./dist/db/main/migrations/migrations.js",
         "./db/orchestrator": "./dist/db/orchestrator/index.js",

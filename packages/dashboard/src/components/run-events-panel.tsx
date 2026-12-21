@@ -6,28 +6,19 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { useMemo, useState } from "react";
 
-import { eventText, formatTime } from "../format.ts";
+import { eventText, formatTime } from "../lib/format.ts";
 import {
-    EmptyState,
-    Panel,
-    PanelHeader,
+    EVENT_ORDER_OPTIONS,
     TABLE_BODY_CLASS,
     TABLE_CLASS,
+    TABLE_MIN_WIDTH_CLASS,
     TABLE_ROW_CLASS,
     TABLE_TD_CLASS,
     TABLE_TH_CLASS,
     TABLE_WRAPPER_CLASS,
-} from "./ui.tsx";
-
-type EventOrder = "latest" | "oldest";
-
-const EVENT_ORDER_OPTIONS = [
-    { label: "Latest first", value: "latest" },
-    { label: "Oldest first", value: "oldest" },
-] as const satisfies readonly {
-    readonly label: string;
-    readonly value: EventOrder;
-}[];
+} from "./constants.ts";
+import type { EventOrder } from "./constants.ts";
+import { EmptyState, Panel, PanelHeader } from "./ui.tsx";
 
 export function RunEventsPanel({
     events,
@@ -75,7 +66,9 @@ export function RunEventsPanel({
                 <EmptyState>No events recorded yet.</EmptyState>
             ) : (
                 <div className={TABLE_WRAPPER_CLASS}>
-                    <table className={`${TABLE_CLASS} min-w-[760px]`}>
+                    <table
+                        className={`${TABLE_CLASS} ${TABLE_MIN_WIDTH_CLASS}`}
+                    >
                         <thead>
                             <tr>
                                 <th className={`${TABLE_TH_CLASS} w-[180px]`}>

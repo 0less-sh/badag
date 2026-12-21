@@ -113,6 +113,32 @@ describe(ScheduleRunDialog, () => {
         expect(screen.getByRole("dialog")).toBeTruthy();
     });
 
+    it("rejects an invalid cron expression before calling the schedule action", async () => {
+        let submissions = 0;
+        render(
+            <ScheduleRunDialog
+                dagKey="alpha"
+                onSchedule={() => {
+                    submissions += 1;
+
+                    return Promise.resolve();
+                }}
+            />
+        );
+
+        const user = await openDialog();
+        await setValues("0 6 * * * *");
+        await user.click(
+            screen.getByRole("button", { name: "Create schedule" })
+        );
+
+        await expect(
+            screen.findByText("Enter a valid cron expression.")
+        ).resolves.toBeTruthy();
+        expect(submissions).toBe(0);
+        expect(screen.getByRole("dialog")).toBeTruthy();
+    });
+
     it("keeps a failed submission open", async () => {
         render(
             <ScheduleRunDialog
@@ -124,7 +150,7 @@ describe(ScheduleRunDialog, () => {
         );
 
         const user = await openDialog();
-        await setValues("not a cron");
+        await setValues("0 6 * * *");
         await user.click(
             screen.getByRole("button", { name: "Create schedule" })
         );
