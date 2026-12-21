@@ -1,6 +1,6 @@
 {
     "name": "@badag/sdk",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "description": "SDK for defining Badag DAGs: dialect builder, presets, notation, and DAG registry.",
     "homepage": "https://github.com/get-badag/badag/tree/main/packages/sdk#readme",
     "bugs": {
