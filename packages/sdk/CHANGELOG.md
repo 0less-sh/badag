@@ -1,5 +1,11 @@
 # @badag/sdk
 
+## 0.2.0
+
+### Minor Changes
+
+- [#59](https://github.com/get-badag/badag/pull/59) [`b7e3712`](https://github.com/get-badag/badag/commit/b7e3712110a6d473c3deb6e5c9e173102b0a68b3) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Remove schedule metadata from DAG definitions. Add user-created cron schedules through the API and dashboard. The runtime validates cron expressions and timezones, stores schedules in D1, and starts one run per occurrence through the `Scheduler` Durable Object.
+
 ## 0.1.1
 
 ### Patch Changes

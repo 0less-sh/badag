@@ -1,6 +1,6 @@
 {
     "name": "@badag/vite",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "description": "Vite plugin for Badag: migrates the local D1 database in development and serves and emits the prebuilt dashboard in a host Worker.",
     "homepage": "https://github.com/get-badag/badag/tree/main/packages/vite#readme",
     "bugs": {

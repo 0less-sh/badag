@@ -1,5 +1,17 @@
 # @badag/vite
 
+## 0.2.0
+
+### Minor Changes
+
+- [#57](https://github.com/get-badag/badag/pull/57) [`51c62f2`](https://github.com/get-badag/badag/commit/51c62f2e3324fc1457f0f226e82e3698f0acf87e) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - add notice for local db migration on vite
+
+- [#55](https://github.com/get-badag/badag/pull/55) [`2beea49`](https://github.com/get-badag/badag/commit/2beea49d875dd0de876a477ea444a9018670ab8a) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Apply `@badag/runtime`'s main D1 migrations automatically when `badag()` starts a Vite dev server, removing the need for template migration copies and manual `db:migrate` scripts. `@badag/vite` now accepts `localDatabaseId` for overriding the local D1 database id.
+
+### Patch Changes
+
+- [#60](https://github.com/get-badag/badag/pull/60) [`f2d69f2`](https://github.com/get-badag/badag/commit/f2d69f24b33105a0632e1ca7f523cc54c5c64629) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Update `vite-plus` to `1.11.1`.
+
 ## 0.1.1
 
 ### Patch Changes
