@@ -1,5 +1,11 @@
 # create-badag
 
+## 0.1.3
+
+### Patch Changes
+
+- [#62](https://github.com/get-badag/badag/pull/62) [`4667576`](https://github.com/get-badag/badag/commit/46675768f2abec6ecd202f90152d4a2acfba6cad) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Update starter template dependencies to current releases, including `vite-plus` `1.11.1`, `@voidzero-dev/vite-plus-core` `8.4.4001`, `@cloudflare/vite-plugin` `^2.2.0`, `@cloudflare/workers-types` `^5.20261217.1`, and `arktype` `^3.0.11`.
+
 ## 0.1.2
 
 ### Patch Changes
