@@ -7,22 +7,18 @@ import {
     useParams,
 } from "@tanstack/react-router";
 
+import {
+    LINK_CLASS,
+    NAV_ACTIVE_CLASS,
+    NAV_INACTIVE_CLASS,
+    NAV_LINK_CLASS,
+} from "./components/constants.ts";
 import { ThemeToggle } from "./components/theme-toggle.tsx";
-import { LINK_CLASS } from "./components/ui.tsx";
 import { DagDetailView } from "./views/dag-detail.tsx";
 import { DagListView } from "./views/dag-list.tsx";
 import { RunDetailView } from "./views/run-detail.tsx";
 import { RunsListView } from "./views/runs-list.tsx";
 import { ScheduledListView } from "./views/scheduled-list.tsx";
-
-const NAV_LINK_CLASS =
-    "inline-flex items-center rounded-md px-3 py-1.5 text-[13px] font-medium no-underline transition-colors";
-
-const NAV_ACTIVE_CLASS =
-    "bg-slate-100 text-slate-950 dark:bg-slate-800 dark:text-slate-50";
-
-const NAV_INACTIVE_CLASS =
-    "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100";
 
 function BrandMark() {
     return (
@@ -70,66 +66,63 @@ function NotFoundView() {
 
 function RootLayout() {
     return (
-        <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-            <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
-                <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-                    <div className="flex h-full items-center gap-6">
-                        <Link
-                            className="flex items-center gap-2.5 rounded-md no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
-                            to="/"
-                        >
-                            <BrandMark />
-                            <span className="flex items-baseline gap-2">
-                                <strong className="text-sm font-semibold tracking-[-0.01em] text-slate-950 dark:text-slate-50">
-                                    Badag
-                                </strong>
-                                <span className="hidden border-l border-slate-200 pl-2 text-[11px] font-medium text-slate-500 sm:inline dark:border-slate-700 dark:text-slate-400">
-                                    DAG Runtime
-                                </span>
-                            </span>
-                        </Link>
-                        <nav
-                            aria-label="Main"
-                            className="flex items-center gap-1"
-                        >
-                            <Link
-                                activeOptions={{ exact: true }}
-                                activeProps={{ className: NAV_ACTIVE_CLASS }}
-                                className={NAV_LINK_CLASS}
-                                inactiveProps={{
-                                    className: NAV_INACTIVE_CLASS,
-                                }}
-                                to="/"
-                            >
-                                DAGs
-                            </Link>
-                            <Link
-                                activeProps={{ className: NAV_ACTIVE_CLASS }}
-                                className={NAV_LINK_CLASS}
-                                inactiveProps={{
-                                    className: NAV_INACTIVE_CLASS,
-                                }}
-                                to="/scheduled"
-                            >
-                                Scheduled
-                            </Link>
-                            <Link
-                                activeProps={{ className: NAV_ACTIVE_CLASS }}
-                                className={NAV_LINK_CLASS}
-                                inactiveProps={{
-                                    className: NAV_INACTIVE_CLASS,
-                                }}
-                                to="/runs"
-                            >
-                                Runs
-                            </Link>
-                        </nav>
-                    </div>
+        <div className="flex min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+            <aside className="sticky top-0 z-20 flex h-dvh w-52 shrink-0 flex-col border-r border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
+                <Link
+                    className="flex items-center gap-2.5 px-4 py-4 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+                    to="/"
+                >
+                    <BrandMark />
+                    <span className="flex min-w-0 flex-col">
+                        <strong className="text-sm leading-5 font-semibold tracking-[-0.01em] text-slate-950 dark:text-slate-50">
+                            Badag
+                        </strong>
+                        <span className="text-[10px] leading-4 font-medium text-slate-500 dark:text-slate-400">
+                            DAG Runtime
+                        </span>
+                    </span>
+                </Link>
+                <nav
+                    aria-label="Main"
+                    className="flex flex-1 flex-col gap-1 px-2"
+                >
+                    <Link
+                        activeOptions={{ exact: true }}
+                        activeProps={{ className: NAV_ACTIVE_CLASS }}
+                        className={NAV_LINK_CLASS}
+                        inactiveProps={{ className: NAV_INACTIVE_CLASS }}
+                        to="/"
+                    >
+                        DAGs
+                    </Link>
+                    <Link
+                        activeProps={{ className: NAV_ACTIVE_CLASS }}
+                        className={NAV_LINK_CLASS}
+                        inactiveProps={{ className: NAV_INACTIVE_CLASS }}
+                        to="/scheduled"
+                    >
+                        Schedules
+                    </Link>
+                    <Link
+                        activeProps={{ className: NAV_ACTIVE_CLASS }}
+                        className={NAV_LINK_CLASS}
+                        inactiveProps={{ className: NAV_INACTIVE_CLASS }}
+                        to="/runs"
+                    >
+                        Runs
+                    </Link>
+                </nav>
+                <div className="flex items-center justify-between border-t border-slate-200 px-3 py-3 dark:border-slate-800">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        Theme
+                    </span>
                     <ThemeToggle />
                 </div>
-            </header>
-            <main className="mx-auto w-full max-w-7xl px-4 py-8 pb-16 sm:px-6">
-                <Outlet />
+            </aside>
+            <main className="min-w-0 flex-1">
+                <div className="mx-auto w-full max-w-7xl px-4 py-8 pb-16 sm:px-6">
+                    <Outlet />
+                </div>
             </main>
         </div>
     );

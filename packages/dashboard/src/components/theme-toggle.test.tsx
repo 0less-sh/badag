@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { setTheme } from "../theme.ts";
+import { setTheme } from "../lib/theme.ts";
 import { ThemeToggle } from "./theme-toggle.tsx";
 
 const agent = createAgent();

@@ -1,17 +1,19 @@
 import { Link } from "@tanstack/react-router";
 
+import { RUN_STATUS_RUNNING } from "../lib/constants.ts";
 import { CancelRunDialog } from "./cancel-run-dialog.tsx";
+import { STATUS_TONES } from "./constants.ts";
 import { StatusBadge } from "./status-badge.tsx";
 import { PageHeader } from "./ui.tsx";
 
 function LivePill({ connected }: { readonly connected: boolean }) {
     const tone = connected
-        ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-        : "border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300";
+        ? STATUS_TONES.succeeded.badge
+        : STATUS_TONES.neutral.badge;
 
     const dot = connected
-        ? "bg-emerald-500 dark:bg-emerald-400"
-        : "bg-slate-400 dark:bg-slate-500";
+        ? STATUS_TONES.succeeded.dot
+        : STATUS_TONES.neutral.dot;
 
     return (
         <span
@@ -47,7 +49,7 @@ export function RunHeader({
         <div>
             <PageHeader
                 action={
-                    status === "running" ? (
+                    status === RUN_STATUS_RUNNING ? (
                         <CancelRunDialog onCancel={onCancel} runId={runId} />
                     ) : undefined
                 }

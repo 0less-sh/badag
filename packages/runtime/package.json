@@ -34,6 +34,7 @@
         ".": "./dist/index.js",
         "./config": "./dist/config.js",
         "./contract": "./dist/contract.js",
+        "./cron": "./dist/cron.js",
         "./db/main": "./dist/db/main/index.js",
         "./db/main/migrations/migrations": "./dist/db/main/migrations/migrations.js",
         "./db/orchestrator": "./dist/db/orchestrator/index.js",
@@ -64,6 +65,7 @@
         "@orpc/openapi": "2.0.0-beta.55",
         "@orpc/server": "2.0.0-beta.55",
         "arktype": "^3.0.4",
+        "cron-parser": "^5.10.7",
         "drizzle-orm": "^0.45.4"
     },
     "devDependencies": {

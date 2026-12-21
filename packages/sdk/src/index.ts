@@ -15,7 +15,6 @@ export type {
     DagExport,
     DagMeta,
     DagRegistry,
-    DagSchedule,
     DagsInput,
     RegisteredDag,
 } from "./registry/types";

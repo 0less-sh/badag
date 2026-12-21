@@ -4,10 +4,11 @@ import type {
 } from "@badag/runtime/stream/protocol";
 import { useEffect, useRef, useState } from "react";
 
-export type RunStreamEvent = Extract<
-    RunStreamMessage,
-    { type: "event" }
->["event"];
+import {
+    STREAM_RECONNECT_BASE_MS,
+    STREAM_RECONNECT_MAX_MS,
+} from "../lib/constants.ts";
+import type { RunStreamEvent } from "../lib/stream-wire.ts";
 
 export interface RunStreamHandlers {
     readonly onEvent: (event: RunStreamEvent) => void;
@@ -48,9 +49,6 @@ const parseFrame = (raw: unknown): RunStreamMessage | null => {
 
     return null;
 };
-
-const RECONNECT_BASE_MS = 1000;
-const RECONNECT_MAX_MS = 8000;
 
 /**
  * Subscribe to one run's event stream.
@@ -129,8 +127,8 @@ export const useRunStream = (
                 setConnected(false);
 
                 const delay = Math.min(
-                    RECONNECT_BASE_MS * 2 ** attempt,
-                    RECONNECT_MAX_MS
+                    STREAM_RECONNECT_BASE_MS * 2 ** attempt,
+                    STREAM_RECONNECT_MAX_MS
                 );
 
                 attempt += 1;

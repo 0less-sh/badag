@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 
-import { NextRuns } from "../components/next-runs.tsx";
+import { ScheduleRunDialog } from "../components/schedule-run-dialog.tsx";
 import {
     Breadcrumbs,
     EmptyState,
@@ -12,19 +12,20 @@ import {
     Panel,
     StatGrid,
 } from "../components/ui.tsx";
-import { errorMessage, scheduleLabel } from "../format.ts";
-import { orpc } from "../orpc.ts";
-import { RUNS_LIST_INPUT } from "../queries.ts";
-import { schedulesOf } from "../schedule.ts";
+import { RUNS_LIST_INPUT, SCHEDULES_LIST_INPUT } from "../lib/constants.ts";
+import { errorMessage } from "../lib/format.ts";
+import { orpc } from "../lib/orpc.ts";
 
 function DagDetailBody({
     dag,
     isPending,
     onRun,
+    onSchedule,
 }: {
     readonly dag: DagDetail | undefined;
     readonly isPending: boolean;
     readonly onRun: () => Promise<void>;
+    readonly onSchedule: (cron: string, timezone: string) => Promise<void>;
 }) {
     if (isPending) {
         return (
@@ -38,8 +39,6 @@ function DagDetailBody({
         return null;
     }
 
-    const scheduled = schedulesOf(dag.schedule).length > 0;
-
     const revision = (
         <code className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
             {dag.spec.revision}
@@ -50,42 +49,30 @@ function DagDetailBody({
         <>
             <PageHeader
                 action={
-                    <Button
-                        aria-label={`Run ${dag.key}`}
-                        data-variant="solid"
-                        onClick={onRun}
-                    >
-                        Run
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            aria-label={`Run ${dag.key}`}
+                            data-variant="solid"
+                            onClick={onRun}
+                        >
+                            Run
+                        </Button>
+                        <ScheduleRunDialog
+                            dagKey={dag.key}
+                            onSchedule={onSchedule}
+                        />
+                    </div>
                 }
                 description={dag.description || "No description"}
                 title={dag.key}
             />
             <div className="mt-5">
                 <StatGrid
-                    items={
-                        scheduled
-                            ? [
-                                  { label: "Revision", value: revision },
-                                  {
-                                      label: "Schedule",
-                                      value: scheduleLabel(dag.schedule),
-                                  },
-                                  {
-                                      label: "Next planned run",
-                                      value: (
-                                          <NextRuns schedule={dag.schedule} />
-                                      ),
-                                  },
-                              ]
-                            : [
-                                  { label: "Revision", value: revision },
-                                  {
-                                      label: "Schedule",
-                                      value: scheduleLabel(dag.schedule),
-                                  },
-                              ]
-                    }
+                    items={[
+                        { label: "Revision", value: revision },
+                        { label: "Nodes", value: dag.spec.nodes.length },
+                        { label: "Edges", value: dag.spec.edges.length },
+                    ]}
                 />
             </div>
         </>
@@ -113,7 +100,19 @@ export function DagDetailView({ dagKey }: { readonly dagKey: string }) {
         },
     });
 
-    const error = dagQuery.error ?? createRun.error;
+    const createSchedule = useMutation({
+        ...orpc.schedules.create.mutationOptions(),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: orpc.schedules.list.queryKey({
+                    input: SCHEDULES_LIST_INPUT,
+                }),
+            });
+            void navigate({ to: "/scheduled" });
+        },
+    });
+
+    const error = dagQuery.error ?? createRun.error ?? createSchedule.error;
 
     return (
         <section>
@@ -126,6 +125,13 @@ export function DagDetailView({ dagKey }: { readonly dagKey: string }) {
                 isPending={dagQuery.isPending}
                 onRun={async () => {
                     await createRun.mutateAsync({ key: dagKey });
+                }}
+                onSchedule={async (cron, timezone) => {
+                    await createSchedule.mutateAsync({
+                        cron,
+                        key: dagKey,
+                        timezone,
+                    });
                 }}
             />
         </section>

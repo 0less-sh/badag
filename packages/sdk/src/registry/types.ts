@@ -1,23 +1,8 @@
 import type { BuiltDAG } from "@badag/core";
 
-/** A cron-style recurring schedule declared on a DAG. */
-export interface DagSchedule {
-    readonly cron: string;
-    /** IANA timezone. Defaults to UTC. */
-    readonly timezone?: string;
-    /**
-     * What to do when the scheduler wakes after missing slots.
-     * `skip` records the miss without firing, `latest` fires the most recent
-     * missed slot, and `all` fires every missed slot.
-     */
-    readonly catchUp?: "skip" | "latest" | "all";
-    readonly input?: Readonly<Record<string, unknown>>;
-}
-
 /** Registration metadata a DAG declares alongside its id. */
 export interface DagMeta {
     readonly description?: string;
-    readonly schedule?: DagSchedule | readonly DagSchedule[];
     readonly defaultInput?: Readonly<Record<string, unknown>>;
 }
 
@@ -32,7 +17,6 @@ export interface DagBuilder {
     readonly key: string;
     readonly build: () => BuiltDAG;
     readonly description?: string;
-    readonly schedule?: DagSchedule | readonly DagSchedule[];
     readonly defaultInput?: Readonly<Record<string, unknown>>;
 }
 
@@ -40,7 +24,6 @@ export interface DagBuilder {
 export interface RegisteredDag {
     readonly key: string;
     readonly description: string;
-    readonly schedule?: DagSchedule | readonly DagSchedule[];
     readonly defaultInput?: Readonly<Record<string, unknown>>;
     readonly built: BuiltDAG;
 }

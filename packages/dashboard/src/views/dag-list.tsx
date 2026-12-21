@@ -4,28 +4,38 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 
 import {
+    TABLE_BODY_CLASS,
+    TABLE_CLASS,
+    TABLE_MIN_WIDTH_CLASS,
+    TABLE_ROW_CLASS,
+    TABLE_TD_CLASS,
+    TABLE_TH_CLASS,
+    TABLE_WRAPPER_CLASS,
+} from "../components/constants.ts";
+import { SplitRunButton } from "../components/split-run-button.tsx";
+import {
     EmptyState,
     ErrorBanner,
     PageHeader,
     Panel,
     PanelHeader,
-    TABLE_BODY_CLASS,
-    TABLE_CLASS,
-    TABLE_ROW_CLASS,
-    TABLE_TD_CLASS,
-    TABLE_TH_CLASS,
-    TABLE_WRAPPER_CLASS,
 } from "../components/ui.tsx";
-import { errorMessage, scheduleLabel } from "../format.ts";
-import { orpc } from "../orpc.ts";
-import { RUNS_LIST_INPUT } from "../queries.ts";
+import { RUNS_LIST_INPUT, SCHEDULES_LIST_INPUT } from "../lib/constants.ts";
+import { errorMessage } from "../lib/format.ts";
+import { orpc } from "../lib/orpc.ts";
 
 function DagCatalog({
     dags,
     onRun,
+    onSchedule,
 }: {
     readonly dags: readonly DagSummary[];
     readonly onRun: (key: string) => Promise<void>;
+    readonly onSchedule: (
+        key: string,
+        cron: string,
+        timezone: string
+    ) => Promise<void>;
 }) {
     return (
         <Panel>
@@ -34,65 +44,57 @@ function DagCatalog({
                 title="Registered DAGs"
             />
             <div className={TABLE_WRAPPER_CLASS}>
-                <table className={`${TABLE_CLASS} min-w-[760px]`}>
+                <table className={`${TABLE_CLASS} ${TABLE_MIN_WIDTH_CLASS}`}>
                     <thead>
                         <tr>
                             <th className={`${TABLE_TH_CLASS} w-[42%]`}>DAG</th>
                             <th className={TABLE_TH_CLASS}>Revision</th>
-                            <th className={TABLE_TH_CLASS}>Schedule</th>
+                            <th className={TABLE_TH_CLASS}>Nodes</th>
+                            <th className={TABLE_TH_CLASS}>Edges</th>
                             <th className={`${TABLE_TH_CLASS} text-right`}>
                                 Actions
                             </th>
                         </tr>
                     </thead>
                     <tbody className={TABLE_BODY_CLASS}>
-                        {dags.map((dag) => {
-                            const schedule = scheduleLabel(dag.schedule);
-
-                            return (
-                                <tr className={TABLE_ROW_CLASS} key={dag.key}>
-                                    <td className={TABLE_TD_CLASS}>
-                                        <Link
-                                            className="text-[13px] font-semibold text-slate-950 no-underline underline-offset-4 transition-colors hover:text-blue-700 hover:underline dark:text-slate-50 dark:hover:text-blue-400"
-                                            params={{ key: dag.key }}
-                                            to="/dags/$key"
-                                        >
-                                            {dag.key}
-                                        </Link>
-                                        <p className="mt-1 max-w-md text-[12px] leading-5 text-slate-500 dark:text-slate-400">
-                                            {dag.description ||
-                                                "No description"}
-                                        </p>
-                                    </td>
-                                    <td className={TABLE_TD_CLASS}>
-                                        <code className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                                            {dag.revision}
-                                        </code>
-                                    </td>
-                                    <td
-                                        className={`${TABLE_TD_CLASS} max-w-[220px]`}
+                        {dags.map((dag) => (
+                            <tr className={TABLE_ROW_CLASS} key={dag.key}>
+                                <td className={TABLE_TD_CLASS}>
+                                    <Link
+                                        className="text-[13px] font-semibold text-slate-950 no-underline underline-offset-4 transition-colors hover:text-blue-700 hover:underline dark:text-slate-50 dark:hover:text-blue-400"
+                                        params={{ key: dag.key }}
+                                        to="/dags/$key"
                                     >
-                                        <span
-                                            className="block truncate text-[12px]"
-                                            title={schedule}
-                                        >
-                                            {schedule}
-                                        </span>
-                                    </td>
-                                    <td
-                                        className={`${TABLE_TD_CLASS} text-right`}
-                                    >
-                                        <Button
-                                            aria-label={`Run ${dag.key}`}
-                                            data-variant="solid"
-                                            onClick={() => onRun(dag.key)}
-                                        >
-                                            Run
-                                        </Button>
-                                    </td>
-                                </tr>
-                            );
-                        })}
+                                        {dag.key}
+                                    </Link>
+                                    <p className="mt-1 max-w-md text-[12px] leading-5 text-slate-500 dark:text-slate-400">
+                                        {dag.description || "No description"}
+                                    </p>
+                                </td>
+                                <td className={TABLE_TD_CLASS}>
+                                    <code className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                        {dag.revision}
+                                    </code>
+                                </td>
+                                <td className={TABLE_TD_CLASS}>{dag.nodes}</td>
+                                <td className={TABLE_TD_CLASS}>{dag.edges}</td>
+                                <td className={`${TABLE_TD_CLASS} text-right`}>
+                                    <div className="flex justify-end">
+                                        <SplitRunButton
+                                            dagKey={dag.key}
+                                            onRun={() => onRun(dag.key)}
+                                            onSchedule={(cron, timezone) =>
+                                                onSchedule(
+                                                    dag.key,
+                                                    cron,
+                                                    timezone
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
                     </tbody>
                 </table>
             </div>
@@ -104,10 +106,16 @@ function DagListBody({
     dags,
     isPending,
     onRun,
+    onSchedule,
 }: {
     readonly dags: readonly DagSummary[] | undefined;
     readonly isPending: boolean;
     readonly onRun: (key: string) => Promise<void>;
+    readonly onSchedule: (
+        key: string,
+        cron: string,
+        timezone: string
+    ) => Promise<void>;
 }) {
     if (isPending) {
         return (
@@ -131,7 +139,7 @@ function DagListBody({
         );
     }
 
-    return <DagCatalog dags={dags} onRun={onRun} />;
+    return <DagCatalog dags={dags} onRun={onRun} onSchedule={onSchedule} />;
 }
 
 export function DagListView() {
@@ -152,7 +160,19 @@ export function DagListView() {
         },
     });
 
-    const error = dagsQuery.error ?? createRun.error;
+    const createSchedule = useMutation({
+        ...orpc.schedules.create.mutationOptions(),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({
+                queryKey: orpc.schedules.list.queryKey({
+                    input: SCHEDULES_LIST_INPUT,
+                }),
+            });
+            void navigate({ to: "/scheduled" });
+        },
+    });
+
+    const error = dagsQuery.error ?? createRun.error ?? createSchedule.error;
 
     return (
         <section>
@@ -165,7 +185,7 @@ export function DagListView() {
                         Refresh
                     </Button>
                 }
-                description="DAG revisions compiled into this Worker, ready to inspect and run."
+                description="DAG revisions compiled into this Worker."
                 title="DAG catalog"
             />
             <ErrorBanner
@@ -177,6 +197,13 @@ export function DagListView() {
                     isPending={dagsQuery.isPending}
                     onRun={async (key) => {
                         await createRun.mutateAsync({ key });
+                    }}
+                    onSchedule={async (key, cron, timezone) => {
+                        await createSchedule.mutateAsync({
+                            cron,
+                            key,
+                            timezone,
+                        });
                     }}
                 />
             </div>

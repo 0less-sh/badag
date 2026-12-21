@@ -216,11 +216,39 @@ export const dagRuns = sqliteTable(
     ]
 );
 
+// One recurring cron schedule for a DAG. `nextRunAt` is advanced by the
+// scheduler after each due alarm so delayed alarms still fire one slot.
+export const dagSchedules = sqliteTable(
+    "dag_schedules",
+    {
+        id: int("id").primaryKey({ autoIncrement: true }),
+
+        dagId: int("dag_id")
+            .notNull()
+            .references(() => dags.id, { onDelete: "cascade" }),
+
+        cron: text("cron").notNull(),
+
+        timezone: text("timezone").notNull().default("UTC"),
+
+        input: text("input", { mode: "json" }).$type<Record<string, unknown>>(),
+
+        nextRunAt: int("next_run_at", { mode: "timestamp_ms" }).notNull(),
+
+        ...COMMON_COLUMNS,
+    },
+    (t) => [
+        index("dag_schedules_dag_idx").on(t.dagId),
+        index("dag_schedules_next_run_idx").on(t.nextRunAt),
+    ]
+);
+
 // Relational query metadata. `task_id` is a globally unique primary key, so a
 // relation on that column alone is exact even though the graph edges are
 // enforced by the composite `(dag_id, revision_id, task_id)` foreign keys.
 export const dagsRelations = relations(dags, ({ many }) => ({
     revisions: many(dagRevisions),
+    schedules: many(dagSchedules),
     tasks: many(dagTasks),
     runs: many(dagRuns),
 }));
@@ -279,5 +307,12 @@ export const dagRunsRelations = relations(dagRuns, ({ one }) => ({
     revision: one(dagRevisions, {
         fields: [dagRuns.revisionId],
         references: [dagRevisions.id],
+    }),
+}));
+
+export const dagSchedulesRelations = relations(dagSchedules, ({ one }) => ({
+    dag: one(dags, {
+        fields: [dagSchedules.dagId],
+        references: [dags.id],
     }),
 }));

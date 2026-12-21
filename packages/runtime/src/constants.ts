@@ -11,3 +11,8 @@ export const RUNTIME_VERSION = "0.0.0";
  * namespace migration, not a code refactor. Keep these values stable.
  */
 export const ORCHESTRATOR_EXPORT = "WorkflowOrchestrator";
+
+export const SCHEDULER_EXPORT = "Scheduler";
+
+/** Name of the singleton Scheduler Durable Object. */
+export const SCHEDULER_NAME = "scheduler";

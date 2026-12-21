@@ -1,31 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { BACK_LINK_CLASS, PANEL_CLASS } from "./constants.ts";
+
 type BreadcrumbParent = "/" | "/runs" | "/scheduled";
-
-export const LINK_CLASS =
-    "font-medium text-blue-700 no-underline underline-offset-4 transition-colors hover:text-blue-900 hover:underline dark:text-blue-400 dark:hover:text-blue-300";
-
-export const BACK_LINK_CLASS =
-    "font-medium text-slate-500 no-underline underline-offset-4 transition-colors hover:text-slate-900 hover:underline dark:text-slate-400 dark:hover:text-slate-100";
-
-export const PANEL_CLASS =
-    "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900";
-
-export const TABLE_WRAPPER_CLASS = "overflow-x-auto";
-
-export const TABLE_CLASS = "w-full border-collapse text-left text-[13px]";
-
-export const TABLE_BODY_CLASS = "[&>tr:last-child>td]:border-b-0";
-
-export const TABLE_ROW_CLASS =
-    "transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/30";
-
-export const TABLE_TH_CLASS =
-    "border-b border-slate-200 bg-slate-50/70 px-4 py-2.5 text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase dark:border-slate-800 dark:bg-slate-950/30 dark:text-slate-400";
-
-export const TABLE_TD_CLASS =
-    "border-b border-slate-200 px-4 py-3 align-top text-slate-700 dark:border-slate-800 dark:text-slate-300";
 
 export function Panel({
     children,

@@ -3,9 +3,15 @@ import type {
     WorkflowNode,
     WorkflowRun,
 } from "@badag/runtime/contract";
-import type { StreamSnapshot } from "@badag/runtime/stream/protocol";
+import type {
+    RunStreamMessage,
+    StreamSnapshot,
+} from "@badag/runtime/stream/protocol";
 
-import type { RunStreamEvent } from "./use-run-stream.ts";
+export type RunStreamEvent = Extract<
+    RunStreamMessage,
+    { type: "event" }
+>["event"];
 
 export interface WireSnapshot {
     readonly nodes: readonly WorkflowNode[];

@@ -208,7 +208,7 @@ const finalizeSettlement = task("finalize-settlement", {
 /**
  * End-to-end settlement showcase covering every preset and option surface.
  *
- * - metadata: description, default input, and two schedules (timezone, catchUp, input)
+ * - metadata: description and default input
  * - presets: task, branch, sensor, delay, shortCircuit, trigger
  * - routing: multi-select branch, deliberately empty branch, short-circuit run/skip
  * - activation: all_success, one_success, one_failed, all_skipped, none_failed,
@@ -225,20 +225,6 @@ export const ledgerSettlement = dag("ledger-settlement", {
     },
     description:
         "Settle regional ledgers end to end: wait, route, reconcile, publish, trigger children, and finalize.",
-    schedule: [
-        {
-            catchUp: "latest",
-            cron: "0 2 * * *",
-            input: { mode: "nightly" },
-            timezone: "UTC",
-        },
-        {
-            catchUp: "skip",
-            cron: "0 14 * * 1-5",
-            input: { mode: "intraday" },
-            timezone: "Asia/Jakarta",
-        },
-    ],
 }).parse`${ledgerReady} >> ${settlementWindow}`
     .parse`${settlementWindow} >> ${[fetchInvoices, archiveGate]}`
     .parse`${fetchInvoices} >> ${routeRegion}`

@@ -105,7 +105,6 @@ const toRegistered = (candidate: Candidate): RegisteredDag => {
             defaultInput: undefined,
             description: "",
             key: value.spec.key,
-            schedule: undefined,
         });
     }
 
@@ -118,7 +117,6 @@ const toRegistered = (candidate: Candidate): RegisteredDag => {
         defaultInput: value.defaultInput,
         description: value.description ?? "",
         key: built.spec.key,
-        schedule: value.schedule,
     });
 };
 

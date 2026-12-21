@@ -10,11 +10,13 @@ import {
     Panel,
     PanelHeader,
 } from "../components/ui.tsx";
-import { errorMessage } from "../format.ts";
-import { orpc } from "../orpc.ts";
-import { RUNS_LIST_INPUT } from "../queries.ts";
-
-const RUNNING_POLL_MS = 3000;
+import {
+    RUNNING_POLL_MS,
+    RUN_STATUS_RUNNING,
+    RUNS_LIST_INPUT,
+} from "../lib/constants.ts";
+import { errorMessage } from "../lib/format.ts";
+import { orpc } from "../lib/orpc.ts";
 
 function RunsListBody({
     isPending,
@@ -62,7 +64,7 @@ export function RunsListView() {
     const runsQuery = useQuery({
         ...orpc.runs.list.queryOptions({ input: RUNS_LIST_INPUT }),
         refetchInterval: (query) =>
-            query.state.data?.some((run) => run.status === "running")
+            query.state.data?.some((run) => run.status === RUN_STATUS_RUNNING)
                 ? RUNNING_POLL_MS
                 : false,
     });

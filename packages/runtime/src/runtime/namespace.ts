@@ -10,32 +10,36 @@ export interface WorkflowNamespace {
     readonly get: (id: DurableObjectId) => unknown;
 }
 
-/**
- * Read the same-Worker orchestrator export.
- *
- * `ctx.exports` only contains classes declared in the Worker's `exports`
- * config. The error here is intentional: a missing export is a deployment
- * configuration bug, not a recoverable runtime state.
- */
-export const workflowNamespace = (host: {
-    readonly exports?: unknown;
-}): WorkflowNamespace => {
+const exportedNamespace = (
+    host: { readonly exports?: unknown },
+    exportName: "Scheduler" | "WorkflowOrchestrator"
+): WorkflowNamespace => {
     // SAFETY: the Worker config is the only producer of this record, and only
     // the named DO export is read.
     const namespace = (
         host.exports as
-            | { readonly WorkflowOrchestrator?: WorkflowNamespace }
+            | Partial<Record<typeof exportName, WorkflowNamespace>>
             | undefined
-    )?.WorkflowOrchestrator;
+    )?.[exportName];
 
     if (namespace === undefined) {
         throw new Error(
-            'WorkflowOrchestrator is not exported. Add `export * from "@badag/runtime/exports"` to the Worker entrypoint and declare it in the Worker config.'
+            `${exportName} is not exported. Add \`export * from "@badag/runtime/exports"\` to the Worker entrypoint and declare it in the Worker config.`
         );
     }
 
     return namespace;
 };
+
+/** Read the same-Worker orchestrator export. */
+export const workflowNamespace = (host: {
+    readonly exports?: unknown;
+}): WorkflowNamespace => exportedNamespace(host, "WorkflowOrchestrator");
+
+/** Read the same-Worker scheduler export. */
+export const schedulerNamespace = (host: {
+    readonly exports?: unknown;
+}): WorkflowNamespace => exportedNamespace(host, "Scheduler");
 
 /** Serializes work inside the object: storage has one writer at a time. */
 export type Exclusive = <Result>(

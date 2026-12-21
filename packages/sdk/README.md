@@ -36,7 +36,7 @@ Wiring notation:
 
 ## API
 
-- `dag(key, meta?)` returns a `DialectDAG`. `meta` supports `description`, `schedule`, and `defaultInput`.
+- `dag(key, meta?)` returns a `DialectDAG`. `meta` supports `description` and `defaultInput`.
 - `DialectDAG` methods: `parse`, `add`, `addAll`, `link`, `build`, `spec`.
 - Presets:
   - `task` — compute node.

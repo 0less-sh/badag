@@ -11,7 +11,7 @@
 import { canonicalStringify, DAG } from "@badag/core";
 import type { AnyNodeDefinition, GraphEdge } from "@badag/core";
 
-import type { DagMeta, DagSchedule } from "../registry/types";
+import type { DagMeta } from "../registry/types";
 import { assertDagKey } from "./keys";
 import { parseNotation } from "./notation";
 import type { WiringOperand } from "./notation";
@@ -26,7 +26,6 @@ const ROUTER_TYPES: ReadonlySet<string> = new Set(["branch", "short_circuit"]);
  */
 export class DialectDAG<Key extends string = string> extends DAG<Key> {
     readonly #description: string | undefined;
-    readonly #schedule: DagSchedule | readonly DagSchedule[] | undefined;
     readonly #defaultInput: Readonly<Record<string, unknown>> | undefined;
 
     constructor(key: Key, meta: DagMeta = {}) {
@@ -34,33 +33,13 @@ export class DialectDAG<Key extends string = string> extends DAG<Key> {
 
         assertDagKey("DAG id", key);
 
-        const { schedule } = meta;
-
-        if (schedule !== undefined) {
-            for (const entry of Array.isArray(schedule)
-                ? schedule
-                : [schedule]) {
-                if (entry.cron.trim().length === 0) {
-                    throw new Error(
-                        "A DAG schedule must declare a non-empty cron expression"
-                    );
-                }
-            }
-        }
-
         this.#description = meta.description?.trim() || undefined;
-        this.#schedule = schedule;
         this.#defaultInput = meta.defaultInput;
     }
 
     /** The declared description, when one was given. */
     get description(): string | undefined {
         return this.#description;
-    }
-
-    /** The declared recurring schedule, when one was given. */
-    get schedule(): DagSchedule | readonly DagSchedule[] | undefined {
-        return this.#schedule;
     }
 
     /** Input the catalog falls back to when a run declares none. */

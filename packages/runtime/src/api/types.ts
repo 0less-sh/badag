@@ -18,15 +18,6 @@ const nullableInteger = type("number.integer | null");
 
 const nullableString = type("string | null");
 
-const dagSchedule = type({
-    "catchUp?": type.enumerated("skip", "latest", "all"),
-    cron: "string",
-    "input?": jsonObject,
-    "timezone?": "string",
-});
-
-const scheduleValue = dagSchedule.or(dagSchedule.array());
-
 const graphNode = type({
     config: jsonObject,
     key: "string",
@@ -54,15 +45,26 @@ export const dagSummarySchema = type({
     key: "string",
     nodes: "number.integer",
     revision: "string",
-    "schedule?": scheduleValue,
 });
 
 /** One runnable DAG plus its compiled spec. */
 export const dagDetailSchema = type({
     description: "string",
     key: "string",
-    "schedule?": scheduleValue,
     spec: graphSpec,
+});
+
+/** One user-created cron schedule for a DAG. */
+export const scheduleRecordSchema = type({
+    createdAt: "Date",
+    cron: "string",
+    dagId: "number.integer",
+    dagKey: "string",
+    id: "number.integer",
+    input: jsonObject.or("null"),
+    nextRunAt: "Date",
+    timezone: "string",
+    updatedAt: "Date",
 });
 
 /** One catalog run joined with its DAG metadata. */
@@ -81,7 +83,6 @@ export const dagRunRecordSchema = type({
     parentTaskKey: nullableString,
     revisionId: nullableInteger,
     runKey: nullableString,
-    "schedule?": scheduleValue,
     startedAt: nullableDate,
     status: type.enumerated(...LIST_DAG_RUN_STATUS),
     triggerType: type.enumerated(...LIST_DAG_RUN_TRIGGER),
@@ -151,6 +152,8 @@ export type DagDetail = typeof dagDetailSchema.infer;
 export type DagRunRecord = typeof dagRunRecordSchema.infer;
 
 export type DagSummary = typeof dagSummarySchema.infer;
+
+export type ScheduleRecord = typeof scheduleRecordSchema.infer;
 
 export type RunView = typeof runViewSchema.infer;
 

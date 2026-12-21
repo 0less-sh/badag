@@ -45,7 +45,10 @@ To iterate on the dashboard with its own Vite HMR server instead, run the host w
 | `dags.list` | `GET /api/dags` | none |
 | `dags.get` | `GET /api/dags/{key}` | `{ key }` |
 | `runs.create` | `POST /api/dags/{key}/runs` | `{ input? }` |
-| `runs.list` | `GET /api/runs` | `{ dagKey?, limit?, offset? }` |
+| `schedules.create` | `POST /api/dags/{key}/schedules` | `{ cron, timezone?, input? }` |
+| `schedules.list` | `GET /api/schedules` | `{ dagKey? }` |
+| `schedules.delete` | `DELETE /api/schedules/{id}` | `{ id }` |
+| `runs.list` | `GET /api/runs` | `{ dagKey?, limit?, offset?, status? }` |
 | `runs.get` | `GET /api/runs/{id}` | `{ id, after? }` |
 | `runs.cancel` | `POST /api/runs/{id}/cancel` | `{ id }` |
 
@@ -69,7 +72,15 @@ const { run, workflow } = await client.runs.create({
 });
 ```
 
-`runs.create` returns `{ run, workflow }`; `workflow` is the per-run snapshot (run, nodes, events).
+`runs.create` returns `{ run, workflow }`; `workflow` is the per-run snapshot (run, nodes, events). Runs start immediately.
+
+Create recurring schedules with cron expressions through the API or dashboard:
+
+```sh
+curl -X POST http://localhost:5173/api/dags/daily-pricing/schedules \
+  -H 'content-type: application/json' \
+  -d '{"cron":"0 9 * * *","timezone":"Asia/Jakarta","input":{"region":"us"}}'
+```
 
 ## DAGs
 
@@ -77,7 +88,7 @@ Each module in `src/dags/` exports one DAG builder from `@badag/sdk`, written as
 
 Sample DAGs cover sensors, delays, branches, short-circuit gates, fan-out/fan-in, trigger rules, retries, and cross-DAG triggers. They are compiled with `@badag/sdk`.
 
-`src/dags/ledger-settlement.ts` is the full-capability tour: DAG metadata (`description`, `defaultInput`, two `schedule` entries with `timezone`, `catchUp`, and `input`), all six presets, async callbacks and `ctx.log`, custom node config plus retries, a Standard Schema output, both trigger modes (`waitForCompletion: false` and `true`), every trigger rule, multi-select and empty-selection branches, and `>>` / `<<` / group notation. Run `ledger-settlement` to watch it settle in a few seconds; child runs are created for `feature-rollout` and `nightly-reports`.
+`src/dags/ledger-settlement.ts` is the full-capability tour: DAG metadata (`description` and `defaultInput`), all six presets, async callbacks and `ctx.log`, custom node config plus retries, a Standard Schema output, both trigger modes (`waitForCompletion: false` and `true`), every trigger rule, multi-select and empty-selection branches, and `>>` / `<<` / group notation. Run `ledger-settlement` to watch it settle in a few seconds; child runs are created for `feature-rollout` and `nightly-reports`.
 
 The DAG set is fixed at compile time. A DAG's implementations are JavaScript in this Worker's bundle, so adding or changing a DAG requires a deploy; D1 stores the spec and revision, not executable code.
 

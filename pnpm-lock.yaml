@@ -298,9 +298,6 @@ importers:
       '@ui-sdk/react':
         specifier: 0.1.0-beta.25
         version: 0.1.0-beta.25(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.25)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      cron-parser:
-        specifier: ^5.10.7
-        version: 5.10.7
       react:
         specifier: ^19.2.0
         version: 19.3.1
@@ -377,6 +374,9 @@ importers:
       arktype:
         specifier: ^3.0.4
         version: 3.0.6
+      cron-parser:
+        specifier: ^5.10.7
+        version: 5.10.7
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(@cloudflare/workers-types@5.20261209.1)
