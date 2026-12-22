@@ -10,15 +10,15 @@
         "template",
         "workers"
     ],
-    "homepage": "https://github.com/get-badag/badag/tree/main/packages/create-badag#readme",
+    "homepage": "https://github.com/0less-sh/badag/tree/main/packages/create-badag#readme",
     "bugs": {
-        "url": "https://github.com/get-badag/badag/issues"
+        "url": "https://github.com/0less-sh/badag/issues"
     },
     "license": "Apache-2.0",
     "author": "Rayhan Hamada <rayhanhamada1999@gmail.com>",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/get-badag/badag.git",
+        "url": "git+https://github.com/0less-sh/badag.git",
         "directory": "packages/create-badag"
     },
     "bin": {
