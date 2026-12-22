@@ -59,7 +59,7 @@ const runsColumns = [
     }),
     columnHelper.accessor("triggerType", {
         cell: (info) => (
-            <span className="font-mono text-[11px] tracking-wide text-slate-500 uppercase dark:text-slate-400">
+            <span className="text-muted-ink font-mono text-[11px] tracking-wide uppercase">
                 {info.getValue()}
             </span>
         ),
@@ -67,7 +67,7 @@ const runsColumns = [
     }),
     columnHelper.accessor("startedAt", {
         cell: (info) => (
-            <span className="text-[12px] whitespace-nowrap text-slate-600 tabular-nums dark:text-slate-400">
+            <span className="text-muted-ink text-[12px] whitespace-nowrap tabular-nums">
                 {formatTime(info.getValue())}
             </span>
         ),
@@ -75,7 +75,7 @@ const runsColumns = [
     }),
     columnHelper.display({
         cell: ({ row }) => (
-            <span className="font-mono text-[11px] text-slate-600 tabular-nums dark:text-slate-400">
+            <span className="text-muted-ink font-mono text-[11px] tabular-nums">
                 {formatDuration(
                     row.original.startedAt,
                     row.original.finishedAt
@@ -149,7 +149,7 @@ export function RunsTable({
                                                 {sortArrow === null ? null : (
                                                     <span
                                                         aria-hidden="true"
-                                                        className="text-[10px] leading-none text-slate-400 dark:text-slate-500"
+                                                        className="text-accent text-[10px] leading-none"
                                                     >
                                                         {sortArrow}
                                                     </span>

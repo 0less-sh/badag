@@ -121,13 +121,13 @@ function SchedulesTable({
                                     </code>
                                 </td>
                                 <td className={TABLE_TD_CLASS}>
-                                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                    <span className="text-muted-ink font-mono text-[11px]">
                                         {schedule.timezone}
                                     </span>
                                 </td>
                                 <td className={TABLE_TD_CLASS}>
                                     <time
-                                        className="text-[12px] whitespace-nowrap text-slate-700 tabular-nums dark:text-slate-300"
+                                        className="text-ink text-[12px] whitespace-nowrap tabular-nums"
                                         dateTime={schedule.nextRunAt.toISOString()}
                                     >
                                         {formatTime(schedule.nextRunAt)}

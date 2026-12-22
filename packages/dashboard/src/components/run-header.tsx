@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { RUN_STATUS_RUNNING } from "../lib/constants.ts";
 import { CancelRunDialog } from "./cancel-run-dialog.tsx";
-import { STATUS_TONES } from "./constants.ts";
+import { RUN_LINK_CLASS, STATUS_TONES } from "./constants.ts";
 import { StatusBadge } from "./status-badge.tsx";
 import { PageHeader } from "./ui.tsx";
 
@@ -59,7 +59,7 @@ export function RunHeader({
                         <span>Run #{runId}</span>
                         {dagKey === "" ? null : (
                             <Link
-                                className="font-mono text-[15px] font-medium text-blue-700 no-underline underline-offset-4 transition-colors hover:text-blue-900 hover:underline dark:text-blue-400 dark:hover:text-blue-300"
+                                className={`${RUN_LINK_CLASS} text-[15px]`}
                                 params={{ key: dagKey }}
                                 to="/dags/$key"
                             >

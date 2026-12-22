@@ -181,7 +181,7 @@ export function ScheduleRunDialog({
                     </Field>
                     {submitError === null ? null : (
                         <p
-                            className="text-[12px] text-red-700 dark:text-red-300"
+                            className="text-status-failed-ink text-[12px]"
                             role="alert"
                         >
                             {submitError}

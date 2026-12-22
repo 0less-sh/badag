@@ -10,7 +10,7 @@ export function ThemeToggle() {
     return (
         <Toggle
             aria-label="Dark theme"
-            className="size-9 text-slate-600 dark:text-slate-300"
+            className="text-muted-ink hover:text-ink size-9"
             onPressedChange={(pressed) => {
                 setTheme(pressed ? "dark" : "light");
             }}

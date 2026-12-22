@@ -29,13 +29,11 @@ export function PanelHeader({
     readonly title: string;
 }) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+        <div className="border-line flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
             <div className="flex min-w-0 flex-wrap items-baseline gap-2">
-                <h2 className="text-[13px] font-semibold text-slate-900 dark:text-slate-100">
-                    {title}
-                </h2>
+                <h2 className="text-ink text-[13px] font-semibold">{title}</h2>
                 {meta === undefined ? null : (
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-muted-ink font-mono text-[10px] tracking-[0.06em] uppercase">
                         {meta}
                     </span>
                 )}
@@ -57,13 +55,13 @@ export function StatGrid({
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(180px,1fr))]">
             {items.map((item) => (
                 <div
-                    className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900"
+                    className="border-line bg-surface min-w-0 rounded-lg border px-4 py-3 shadow-[var(--panel-shadow)]"
                     key={item.label}
                 >
-                    <dt className="text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase dark:text-slate-400">
+                    <dt className="text-muted-ink font-mono text-[10px] font-semibold tracking-[0.08em] uppercase">
                         {item.label}
                     </dt>
-                    <dd className="mt-1.5 text-[13px] break-words text-slate-800 dark:text-slate-200">
+                    <dd className="text-ink mt-1.5 text-[13px] break-words">
                         {item.value}
                     </dd>
                 </div>
@@ -79,7 +77,7 @@ export function ErrorBanner({ message }: { readonly message: string | null }) {
 
     return (
         <div
-            className="my-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] leading-5 text-red-800 dark:border-red-900/70 dark:bg-red-950/30 dark:text-red-200"
+            className="border-status-failed-line bg-status-failed-bg text-status-failed-ink my-4 rounded-lg border px-4 py-3 text-[13px] leading-5"
             role="alert"
         >
             {message}
@@ -89,7 +87,7 @@ export function ErrorBanner({ message }: { readonly message: string | null }) {
 
 export function EmptyState({ children }: { readonly children: ReactNode }) {
     return (
-        <p className="px-6 py-12 text-center text-[13px] text-slate-500 dark:text-slate-400">
+        <p className="text-muted-ink px-6 py-12 text-center text-[13px]">
             {children}
         </p>
     );
@@ -107,11 +105,11 @@ export function PageHeader({
     return (
         <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-                <h1 className="text-2xl leading-8 font-semibold tracking-[-0.025em] text-slate-950 dark:text-slate-50">
+                <h1 className="text-ink text-2xl leading-8 font-extrabold tracking-[-0.02em] [font-stretch:125%]">
                     {title}
                 </h1>
                 {description === undefined ? null : (
-                    <p className="mt-1.5 max-w-3xl text-[13px] leading-5 text-slate-500 dark:text-slate-400">
+                    <p className="text-muted-ink mt-1.5 max-w-3xl text-[13px] leading-5">
                         {description}
                     </p>
                 )}
@@ -133,20 +131,15 @@ export function Breadcrumbs({
     return (
         <nav
             aria-label="Breadcrumb"
-            className="mb-4 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
+            className="text-muted-ink mb-4 flex items-center gap-1.5 text-xs"
         >
             <Link className={BACK_LINK_CLASS} to={parentTo}>
                 {parentLabel}
             </Link>
-            <span
-                aria-hidden="true"
-                className="text-slate-300 dark:text-slate-600"
-            >
+            <span aria-hidden="true" className="text-line-strong">
                 /
             </span>
-            <span className="text-slate-700 dark:text-slate-200">
-                {current}
-            </span>
+            <span className="text-ink">{current}</span>
         </nav>
     );
 }
