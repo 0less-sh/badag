@@ -1,0 +1,58 @@
+---
+title: Run and schedule DAGs
+description: Start runs, follow live node events, and create cron schedules from the dashboard or API.
+---
+
+Once your Worker is running and you have signed in, the dashboard is the shortest way to exercise new DAGs. The same operations are available through the HTTP API.
+
+## Start a run
+
+Open the dashboard at [http://localhost:5173](http://localhost:5173) and go to the **DAG catalog**. Each registered DAG has a **Run** button. Clicking it starts a run with the DAG's default input and opens the run detail page.
+
+The run detail page shows each node's status and the event log. Messages written with `ctx.log()` appear in the event log as the node runs. Use **Cancel** on a running run to stop its active nodes.
+
+## Follow a run
+
+A running run updates live in the dashboard. Node rows move from `pending` through `running` to a final status, and the event log shows attempts and log lines.
+
+For programmatic access, use the API endpoints listed in the Scalar reference at [http://localhost:5173/api/docs](http://localhost:5173/api/docs). The REST endpoints are also described by the public OpenAPI document at [http://localhost:5173/api/openapi.json](http://localhost:5173/api/openapi.json).
+
+- List DAGs: `GET /api/dags`
+- Start a run: `POST /api/dags/{key}/runs`
+- List runs: `GET /api/runs`
+- Get a run: `GET /api/runs/{id}`
+- Cancel a run: `POST /api/runs/{id}/cancel`
+
+Data endpoints require a signed-in session. Sign in through the dashboard, or use the auth endpoints directly:
+
+```bash
+curl -c cookies.txt -X POST http://localhost:5173/api/auth/sign-in/email \
+  -H 'content-type: application/json' \
+  -H 'origin: http://localhost:5173' \
+  -d '{"email":"admin@example.com","password":"your-password"}'
+```
+
+Then create a run and pass optional input:
+
+```bash
+curl -b cookies.txt -X POST http://localhost:5173/api/dags/daily-pricing/runs \
+  -H 'content-type: application/json' \
+  -d '{"input":{"region":"us"}}'
+```
+
+Replace the email and password with the administrator credentials created during setup. A new run starts immediately.
+
+## Schedule recurring runs
+
+In the dashboard, click **Schedule** beside a DAG. Enter a five-field cron expression and an IANA timezone (for example `0 9 * * *` and `Asia/Jakarta`). The schedule appears on the **Scheduled** page with its next run time. You can delete a schedule from the same page.
+
+The dashboard schedules a DAG with its default input. Use the API when a schedule needs its own input:
+
+```bash
+curl -b cookies.txt -X POST http://localhost:5173/api/dags/daily-pricing/schedules \
+  -H 'content-type: application/json' \
+  -d '{"cron":"0 9 * * *","timezone":"Asia/Jakarta","input":{"region":"us"}}'
+```
+
+- List schedules: `GET /api/schedules`
+- Delete a schedule: `DELETE /api/schedules/{id}`

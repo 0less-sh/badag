@@ -10,10 +10,16 @@ const ignorePatterns = [
     "**/.agents/**",
     "**/.cloudflare/**",
     "**/migrations/**",
-    "**/docs/**",
+    "**/AGENTS.md",
     "**/CHANGELOG.md",
     "**/README.md",
-    "AGENTS.md",
+    "docs/**",
+    "apps/docs/.cache/**",
+    "apps/docs/.next/**",
+    "apps/docs/.source/**",
+    "apps/docs/content/**",
+    "apps/docs/next-env.d.ts",
+    "apps/docs/out/**",
     ...(core.ignorePatterns ?? []),
 ];
 

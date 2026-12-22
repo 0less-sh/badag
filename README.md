@@ -31,6 +31,8 @@ vp create badag my-dag-worker
 
 Then follow the **[create-badag guide](packages/create-badag/README.md)** for installation options with other package managers, database migration, and the dev server.
 
+Read the **[documentation site](apps/docs/README.md)** for guides on writing DAGs with `@badag/sdk` and running or scheduling them. It is published at [get-badag.github.io/badag](https://get-badag.github.io/badag/).
+
 Want just the SDK? Add it and read the **[SDK guide](packages/sdk/README.md)**:
 
 ```sh

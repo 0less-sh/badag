@@ -1,0 +1,103 @@
+---
+title: Wire nodes
+description: Connect steps with bitshift notation, fan out to groups, and route branches.
+---
+
+The SDK uses template expressions after `parse` to wire nodes. Every expression starts and ends with a node or a group of nodes.
+
+## Connect steps in sequence
+
+Use `>>` to make the node on the right downstream of the node on the left:
+
+```ts
+import { dag, task } from '@badag/sdk';
+
+const fetch = task('fetch', { run: () => ['row'] });
+const clean = task('clean', { run: () => ['cleaned'] });
+const load = task('load', { run: () => 'loaded' });
+
+export const pipeline = dag('pipeline').parse`${fetch} >> ${clean} >> ${load}`;
+```
+
+This creates `fetch -> clean` and `clean -> load`.
+
+## Fan out and fan in
+
+Group nodes in an array to wire every node on one side to every node on the other:
+
+```ts
+import { dag, task } from '@badag/sdk';
+
+const extract = task('extract', { run: () => ['rows'] });
+const orders = task('orders', { run: () => 'orders' });
+const customers = task('customers', { run: () => 'customers' });
+const reconcile = task('reconcile', { run: () => 'reconciled' });
+
+export const etl = dag('etl')
+  .parse`${extract} >> ${[orders, customers]}`
+  .parse`${[orders, customers]} >> ${reconcile}`;
+```
+
+`orders` and `customers` both wait for `extract`, and `reconcile` waits for both of them.
+
+## Reverse the direction
+
+Use `<<` when it reads more naturally from right to left:
+
+```ts
+import { dag, task } from '@badag/sdk';
+
+const approve = task('approve', { run: () => 'approved' });
+const publish = task('publish', { run: () => 'published' });
+
+export const flow = dag('flow').parse`${publish} << ${approve}`;
+```
+
+`approve` is upstream of `publish`, exactly as with `${approve} >> ${publish}`.
+
+## Chain multiple expressions
+
+`parse` returns the same builder, so call it once per expression:
+
+```ts
+import { dag, task } from '@badag/sdk';
+
+const plan = task('plan', { run: () => 'planned' });
+const verify = task('verify', { run: () => 'verified' });
+const report = task('report', { run: () => 'reported' });
+const cleanup = task('cleanup', { run: () => 'cleaned' });
+
+export const backfill = dag('backfill')
+  .parse`${plan} >> ${verify}`
+  .parse`${verify} >> ${report}`
+  .parse`${verify} >> ${cleanup}`;
+```
+
+A single template literal can contain only one expression and must stay on one line. Use another `.parse` call for each additional expression.
+
+## Wire branch routes
+
+A branch selects route labels; in this dialect each label is the key of a target node. The router's outgoing edge carries the target node key as its label:
+
+```ts
+import { branch, dag, task } from '@badag/sdk';
+
+const route = branch('route', {
+  branches: ['us', 'eu'] as const,
+  choose: () => 'us',
+});
+
+const us = task('us', { run: () => 'priced-us' });
+const eu = task('eu', { run: () => 'priced-eu' });
+
+export const pricing = dag('pricing').parse`${route} >> ${[us, eu]}`;
+```
+
+Use `branches` to declare the allowed route labels, and return one label, an array of labels, or an empty array to activate none. Every declared label must have a matching target node key, and the target node key must be declared as a branch label.
+
+## Rules for wiring
+
+- A node key must be unique within a DAG; reusing the same definition is allowed.
+- DAG ids and node keys can use Unicode letters and numbers, `.`, `-`, and `_`, up to 250 characters.
+- An empty array is not a valid operand.
+- A rejected expression leaves the DAG unchanged.

@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "index",
+    "create-starter",
+    "---Write DAGs---",
+    "write-a-dag",
+    "wire-nodes",
+    "choose-a-node",
+    "control-execution",
+    "---Operate---",
+    "run-and-schedule",
+    "---Reference---",
+    "reference"
+  ]
+}

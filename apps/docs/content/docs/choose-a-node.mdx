@@ -1,0 +1,139 @@
+---
+title: Choose a node
+description: Use task, delay, sensor, branch, shortCircuit, and trigger presets to describe each step.
+---
+
+The SDK ships six presets. Each one declares a node with the options below plus shared options such as `description`, `config`, `triggerRule`, and `output`.
+
+## `task`
+
+Use `task` for ordinary work. The `run` callback receives the node context and can return a value or a promise.
+
+```ts
+import { task } from '@badag/sdk';
+
+const extract = task('extract', {
+  description: 'Pull the vendor prices.',
+  config: { retries: 2 },
+  run: async (ctx) => {
+    ctx.log('pulled vendor prices');
+    return ['price_1', 'price_2'];
+  },
+});
+```
+
+## `delay`
+
+Use `delay` to wait for a fixed duration in milliseconds. The runtime performs the wait for you.
+
+```ts
+import { delay } from '@badag/sdk';
+
+const cooldown = delay('cooldown', {
+  description: 'Let the upstream export settle.',
+  durationMs: 30_000,
+});
+```
+
+## `sensor`
+
+Use `sensor` when a step should wait until a condition is true. The runtime polls `predicate`; `pollIntervalMs` is optional and must be greater than zero.
+
+```ts
+import { sensor } from '@badag/sdk';
+
+const sourceReady = sensor('source-ready', {
+  description: 'Wait for the vendor price drop.',
+  pollIntervalMs: 60_000,
+  predicate: async () => true,
+});
+```
+
+## `branch`
+
+Use `branch` to choose one or more routes by name. The `choose` callback returns a label, an array of labels, or an empty array.
+
+```ts
+import { branch } from '@badag/sdk';
+
+const route = branch('route', {
+  branches: ['us', 'eu'] as const,
+  choose: () => ['us', 'eu'],
+});
+```
+
+Wire the branch to target nodes whose keys match the labels:
+
+```ts
+import { branch, dag, task } from '@badag/sdk';
+
+const route = branch('route', {
+  branches: ['us', 'eu'] as const,
+  choose: () => ['us', 'eu'],
+});
+
+const us = task('us', { run: () => 'priced-us' });
+const eu = task('eu', { run: () => 'priced-eu' });
+
+export const pricing = dag('pricing').parse`${route} >> ${[us, eu]}`;
+```
+
+## `shortCircuit`
+
+Use `shortCircuit` for a boolean gate with the fixed routes `run` and `skip`. The condition returns `true` for `run` or `false` for `skip`.
+
+```ts
+import { dag, shortCircuit, task } from '@badag/sdk';
+
+const gate = shortCircuit('gate', {
+  description: 'Publish only when the check passes.',
+  condition: () => true,
+});
+
+const run = task('run', { run: () => 'published' });
+const skip = task('skip', { run: () => 'kept-draft' });
+
+export const publishGate = dag('publish-gate').parse`${gate} >> ${[run, skip]}`;
+```
+
+## `trigger`
+
+Use `trigger` to start another DAG registered with the same Worker. The target DAG's id goes in `dagId`. Set `waitForCompletion: true` to keep downstream nodes waiting until the child run finishes; it defaults to `false`.
+
+```ts
+import { trigger } from '@badag/sdk';
+
+const startReports = trigger('start-reports', {
+  description: 'Start the shared report pipeline and wait for it.',
+  dagId: 'nightly-reports',
+  waitForCompletion: true,
+});
+```
+
+A trigger cannot target the DAG that contains it.
+
+## Shared node options
+
+| Option | What it does |
+| --- | --- |
+| `description` | A label shown in the dashboard for the node. |
+| `config` | Extra JSON stored on the node. Use it for runtime options such as `retries` and any custom values you want to keep with the node. |
+| `triggerRule` | Controls when the node runs after its upstream nodes finish. Defaults to `all_success`. |
+| `output` | A Standard Schema that types the callback's return value. Badag does not validate the value at runtime. |
+
+See [Reference](/docs/reference) for the complete option types.
+
+## Logging from a callback
+
+Every `task`, `sensor`, `branch`, `shortCircuit`, and `trigger` callback receives a context with `ctx.log(message, data?)`. The line appears in the run's event stream and in the dashboard:
+
+```ts
+import { task } from '@badag/sdk';
+
+const reconcile = task('reconcile', {
+  run: (ctx) => {
+    ctx.log('reconciled ledgers', { regions: 2 });
+    return 'reconciled';
+  },
+});
+```

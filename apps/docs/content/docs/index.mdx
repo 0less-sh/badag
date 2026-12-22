@@ -1,0 +1,60 @@
+---
+title: Badag
+description: Build and operate task graphs on Cloudflare Workers.
+---
+
+Badag is a TypeScript SDK for declaring task graphs and a runtime that runs them on Cloudflare Workers. Create a starter project, write DAGs in `src/dags/`, and run or schedule them from the included dashboard and API.
+
+```ts
+import { dag, task } from '@badag/sdk';
+
+const extract = task('extract', {
+  run: () => ['order_1', 'order_2'],
+});
+
+const load = task('load', {
+  run: (ctx) => {
+    ctx.log('loading orders');
+    return 'loaded';
+  },
+});
+
+export const nightlyOrders = dag('nightly-orders', {
+  description: 'Extract orders and load them into the warehouse.',
+}).parse`${extract} >> ${load}`;
+```
+
+## Where to go next
+
+<Cards>
+  <Card
+    title="Create a starter project"
+    description="Scaffold a Worker with sample DAGs, dashboard, API, and local development config."
+    href="/docs/create-starter"
+  />
+  <Card
+    title="Write a DAG"
+    description="Install @badag/sdk, declare nodes, and register your DAG with the starter."
+    href="/docs/write-a-dag"
+  />
+  <Card
+    title="Wire nodes"
+    description="Connect steps with >> and <<, fan out to groups, and route branches."
+    href="/docs/wire-nodes"
+  />
+  <Card
+    title="Choose a node"
+    description="Use task, delay, sensor, branch, shortCircuit, and trigger presets."
+    href="/docs/choose-a-node"
+  />
+  <Card
+    title="Run and schedule"
+    description="Start runs, watch live events, and create cron schedules from the dashboard."
+    href="/docs/run-and-schedule"
+  />
+  <Card
+    title="Reference"
+    description="Starter commands, scripts, and the @badag/sdk options at a glance."
+    href="/docs/reference"
+  />
+</Cards>
