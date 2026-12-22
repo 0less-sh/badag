@@ -3,15 +3,15 @@
     "version": "0.0.0",
     "private": true,
     "description": "React dashboard for Badag: DAG catalog, schedules, run history, live run details, and auth.",
-    "homepage": "https://github.com/get-badag/badag/tree/main/packages/dashboard#readme",
+    "homepage": "https://github.com/0less-sh/badag/tree/main/packages/dashboard#readme",
     "bugs": {
-        "url": "https://github.com/get-badag/badag/issues"
+        "url": "https://github.com/0less-sh/badag/issues"
     },
     "license": "Apache-2.0",
     "author": "Rayhan Hamada <rayhanhamada1999@gmail.com>",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/get-badag/badag.git",
+        "url": "git+https://github.com/0less-sh/badag.git",
         "directory": "packages/dashboard"
     },
     "type": "module",

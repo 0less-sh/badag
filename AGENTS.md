@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues and specs live as GitHub issues in `get-badag/badag`, driven through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs live as GitHub issues in `0less-sh/badag`, driven through the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -22,7 +22,7 @@ Drive Cloudflare through the `cf` CLI. A project with a Wrangler configuration f
 
 ## Releasing
 
-Publishing uses npm trusted publishing. On npmjs.com, add a GitHub Actions trusted publisher to each publishable package for repository `get-badag/badag` and workflow `release.yml`, with **`npm publish` allowed** (not just stage). The workflow exchanges the GitHub Actions OIDC token for a short-lived publish credential — no repository secret is needed — and npm attaches provenance automatically. Version Packages PRs still open without npm configuration; publishing a package fails until its trusted publisher is configured.
+Publishing uses npm trusted publishing. On npmjs.com, add a GitHub Actions trusted publisher to each publishable package for repository `0less-sh/badag` and workflow `release.yml`, with **`npm publish` allowed** (not just stage). The workflow exchanges the GitHub Actions OIDC token for a short-lived publish credential — no repository secret is needed — and npm attaches provenance automatically. Version Packages PRs still open without npm configuration; publishing a package fails until its trusted publisher is configured.
 
 ---
 

@@ -1,9 +1,6 @@
 {
     "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
-    "changelog": [
-        "@changesets/changelog-github",
-        { "repo": "get-badag/badag" }
-    ],
+    "changelog": ["@changesets/changelog-github", { "repo": "0less-sh/badag" }],
     "access": "public",
     "baseBranch": "main",
     "bumpVersionsWithWorkspaceProtocolOnly": true,

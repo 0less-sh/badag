@@ -1,6 +1,6 @@
 # Badag Starter
 
-A [Badag](https://github.com/get-badag/badag) starter Worker. It contains DAG definitions, a Worker entrypoint, and config; the runtime, API, and persistence come from `@badag/runtime`, and the dashboard is bundled by `@badag/vite` and served as static assets from the Worker.
+A [Badag](https://github.com/0less-sh/badag) starter Worker. It contains DAG definitions, a Worker entrypoint, and config; the runtime, API, and persistence come from `@badag/runtime`, and the dashboard is bundled by `@badag/vite` and served as static assets from the Worker.
 
 ## Layout
 

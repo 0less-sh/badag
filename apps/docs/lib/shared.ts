@@ -7,7 +7,7 @@ export const docsImageRoute = "/og/docs";
 export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/badag";
 
 export const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://get-badag.github.io"
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://0less-sh.github.io"
 ).replace(/\/$/u, "");
 
 export const siteOrigin = `${siteUrl}${basePath}/`;
@@ -21,7 +21,7 @@ export function absoluteUrl(path: string) {
 }
 
 export const gitConfig = {
-    user: "get-badag",
+    user: "0less-sh",
     repo: "badag",
     branch: "main",
 };

@@ -54,7 +54,7 @@ The SDK defines and builds DAGs; execution lives in `@badag/runtime`. Output sch
 
 ## Contributing
 
-Open an issue or pull request at [get-badag/badag](https://github.com/get-badag/badag). Run `vp install`, `vp check`, and `vp test run` before submitting changes.
+Open an issue or pull request at [0less-sh/badag](https://github.com/0less-sh/badag). Run `vp install`, `vp check`, and `vp test run` before submitting changes.
 
 ## License
 

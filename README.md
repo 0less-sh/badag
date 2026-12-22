@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/get-badag/badag/ci.yml?label=tests" />
+  <img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/0less-sh/badag/ci.yml?label=tests" />
   <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
   <img alt="ESM only" src="https://img.shields.io/badge/module-ESM-F9A03C" />
   <img alt="Apache-2.0 license" src="https://img.shields.io/badge/Apache--2.0-license-blue" />
@@ -31,7 +31,7 @@ vp create badag my-dag-worker
 
 Then follow the **[create-badag guide](packages/create-badag/README.md)** for installation options with other package managers, database migration, and the dev server.
 
-Read the **[documentation site](apps/docs/README.md)** for guides on writing DAGs with `@badag/sdk` and running or scheduling them. It is published at [get-badag.github.io/badag](https://get-badag.github.io/badag/).
+Read the **[documentation site](apps/docs/README.md)** for guides on writing DAGs with `@badag/sdk` and running or scheduling them. It is published at [0less-sh.github.io/badag](https://0less-sh.github.io/badag/).
 
 Want just the SDK? Add it and read the **[SDK guide](packages/sdk/README.md)**:
 
@@ -61,7 +61,7 @@ export const etl = dag("etl").parse`${extract} >> ${load}`;
 
 ## Contributing
 
-Issues and pull requests are welcome at [get-badag/badag](https://github.com/get-badag/badag). Run `vp install`, `vp check`, and `vp test run` before submitting changes.
+Issues and pull requests are welcome at [0less-sh/badag](https://github.com/0less-sh/badag). Run `vp install`, `vp check`, and `vp test run` before submitting changes.
 
 ## License
 
