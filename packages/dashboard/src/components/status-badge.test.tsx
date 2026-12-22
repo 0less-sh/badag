@@ -14,7 +14,7 @@ describe(StatusBadge, () => {
         rerender(<StatusBadge status="succeeded" />);
         expect(screen.getByText("succeeded")).toBeTruthy();
 
-        rerender(<StatusBadge status="queued" />);
-        expect(screen.getByText("queued")).toBeTruthy();
+        rerender(<StatusBadge status="pending" />);
+        expect(screen.getByText("pending")).toBeTruthy();
     });
 });

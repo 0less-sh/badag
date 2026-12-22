@@ -6,7 +6,7 @@
     "bugs": {
         "url": "https://github.com/get-badag/badag/issues"
     },
-    "license": "MIT",
+    "license": "Apache-2.0",
     "author": "Rayhan Hamada <rayhanhamada1999@gmail.com>",
     "repository": {
         "type": "git",

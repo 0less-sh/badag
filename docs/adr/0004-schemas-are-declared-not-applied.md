@@ -1,27 +1,26 @@
 # Schemas are declared, never applied
 
-**Amended by** [ADR 0010](0010-graph-spec-and-implementations-are-separate-channels.md): schemas live on implementations, not on the graph spec. The decision below is unchanged.
+**Status**: Accepted. Amended by [ADR 0010](0010-graph-spec-and-implementations-are-separate-channels.md) and [ADR 0016](0016-node-callbacks-receive-no-payload.md): only output schemas remain, and they live on implementations rather than in the spec.
 
-**Superseded in part by** [ADR 0016](0016-task-callbacks-receive-no-payload.md): input schemas and `ctx.payload` are removed; output schemas remain.
-
-Task definitions accept `input` and `output` Standard Schemas, and the SDK never runs them. A schema types `ctx.payload` and constrains what a callback may return, but nothing validates either value at runtime. The SDK stores the schema object on the definition and passes it to a scheduler through `DAGTask.definition`; the scheduler decides whether, when, and how to validate. This was chosen because the SDK does not execute tasks, and validation is inseparable from execution: a payload is only known once whoever runs the task produces it.
+A task preset accepts an optional output Standard Schema. A schema constrains and types what a callback may return, but neither the SDK nor the runtime applies it to a produced value. The SDK stores the schema on the implementation; the graph spec omits it, and the runtime stores whatever value the callback returns.
 
 ## Consequences
 
-- `ctx.payload` is typed but unverified. A scheduler that assumes the SDK validated a payload will hand a task malformed data.
-- Validation may be asynchronous. Standard Schema's `validate` returns `Result | Promise<Result>`, so a validating scheduler must await it; the SDK's synchronous registration path could not.
-- Schema transforms change the value. `z.coerce.number()` turns `"21"` into `21`, so a validating scheduler must pass the schema's _output_ to the task, not its input. Typing `ctx.payload` as `InferOutput` already reflects this, but the substitution is the scheduler's job.
-- Schemas are excluded from identity and serialization. Declaring one does not change the task ID, and `toJSON()` omits schemas entirely, so a serialized DAG cannot reconstitute validation on its own.
-- Kind-specific default output schemas (`sensor` → `boolean`, `branch` → its branch names) exist only at the type level. No schema object is created, so `"output" in definition` is `false` for those kinds.
+- The produced value is typed but unverified at runtime. A consumer that assumes an output was validated will read malformed data.
+- Validation may be asynchronous. Standard Schema's `validate` returns `Result | Promise<Result>`, while registration and factory construction are synchronous.
+- Schema transforms change the value; a future validator would have to pass the schema's output onward, not its input.
+- Schemas are excluded from the spec and revision. A spec loaded from storage cannot reconstitute validation; implementations are build-local.
+- Presets with fixed produced values (`sensor`, `delay`, `branch`, `shortCircuit`, `trigger`) describe those values at the type level only; no schema object is created for them.
 
 ## Considered options
 
-- **Validate at registration.** Registration is synchronous and has no payload yet; only declarative kinds carry any value at that point.
-- **Validate inside the factories.** Same problem, plus it would reject the `output` constraints of callback kinds whose return value does not exist until execution.
-- **Wrap callbacks so the SDK validates `payload` and the result.** Makes the SDK the executor, which it deliberately is not, and forces every scheduler through the same async validation cost.
+- **Validate at registration.** Rejected: registration is synchronous and no value exists yet.
+- **Validate inside the preset factories.** Rejected: the produced value does not exist until execution.
+- **Wrap callbacks so the SDK validates the result.** Rejected: that makes the SDK the executor and forces its costs onto every host.
+- **Validate in the runtime.** Rejected for now: the runtime executes the implementation but no consumer has asked for output validation, and adding it would make node failure depend on a schema the definition surface treats as optional typing.
 
 ## Revisit triggers
 
-- The SDK gains an executor, making runtime validation its own responsibility.
-- A scheduler is built in-repo and needs a payload contract strong enough that validation must precede `ctx.payload` construction.
-- A DAG is persisted and reloaded with the expectation that validation survives serialization.
+- A runtime consumer needs output validation as a contract, not just a type.
+- The runtime needs to feed produced values into another node and must establish a value contract.
+

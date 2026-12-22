@@ -1,7 +1,8 @@
 # RivetKit actors on Cloudflare Workers
 
 Investigation date: **2026-11-22**. All package versions, doc pages and command
-outputs in this document were observed on that date.
+outputs in this document were observed on that date. This is a historical
+research snapshot; current decisions live in `GLOSSARY.md` and `docs/adr/`.
 
 Scope: this is an evidence report. It answers whether RivetKit actors can run on
 Cloudflare Workers, what the current adapter actually does, and whether one

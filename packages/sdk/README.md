@@ -23,7 +23,7 @@ const load = task("load", { run: () => "stored" });
 export const etl = dag("etl", { description: "Nightly load" })
     .parse`${extract} >> ${load}`;
 
-const { spec, implementations, hash } = etl.build();
+const { spec, implementations } = etl.build();
 ```
 
 Wiring notation:
@@ -37,7 +37,7 @@ Wiring notation:
 ## API
 
 - `dag(key, meta?)` returns a `DialectDAG`. `meta` supports `description` and `defaultInput`.
-- `DialectDAG` methods: `parse`, `add`, `addAll`, `link`, `build`, `spec`.
+- `DialectDAG` methods: `parse`, `add`, `addAll`, `link`, `resolve`, `has`, `nodes`, `build`, `spec`.
 - Presets:
   - `task` — compute node.
   - `branch` — router with `branches`.
@@ -50,8 +50,7 @@ Wiring notation:
 - Trigger rules: `TRIGGER_RULE_ENUM`, `DEFAULT_TRIGGER_RULE`, `TriggerRule`.
 - Registry: `compileDags`, `installRegistry`, `getRegistry`.
 
-The SDK defines and builds DAGs; execution lives in `@badag/runtime`.
-
+The SDK defines and builds DAGs; execution lives in `@badag/runtime`. Output schemas type callbacks only; the SDK and runtime do not apply them. Schedules and runs are runtime data, not DAG metadata.
 
 ## Contributing
 

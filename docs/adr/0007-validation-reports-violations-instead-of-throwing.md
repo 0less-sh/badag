@@ -1,25 +1,25 @@
-# Validation reports violations instead of throwing
+# Graph checks report findings instead of throwing
 
-**Amended by** [ADR 0010](0010-graph-spec-and-implementations-are-separate-channels.md) and [ADR 0011](0011-graph-model-is-task-agnostic.md): validation becomes a pure `check(spec)` composed from a structural layer and a dialect layer. The reporting decision is unchanged.
+**Status**: Accepted. Amended by [ADR 0010](0010-graph-spec-and-implementations-are-separate-channels.md) and [ADR 0011](0011-graph-model-is-task-agnostic.md): checks are pure functions over a spec composed from a structural layer and a dialect layer.
 
-`DAG.validate()` returns a readonly list of violations rather than throwing on the first problem. The wiring methods throw on malformed graphs, while construction stores the DAG id verbatim, so this is a deliberate split: the wiring methods refuse to build a malformed graph, and `validate()` checks the identifier convention and audits a graph that already exists.
+Wiring methods and the DAG builder throw on malformed graphs. Checks are separate read-only passes that return findings rather than throwing on the first problem. Structural checks cover the graph layer; dialect checks cover dialect vocabulary; the dialect's `check` composes both.
 
-The exception is not a convenience. A caller that wants "is this graph fit to execute, and if not, what is wrong" cannot use a throwing API: the first error hides the rest, and catching an error to inspect its message string is not a contract. A list is. Each `DAGViolation` carries a `code` from a closed set, the `subjects` involved, and a `message` worded exactly as the corresponding guard, so one vocabulary serves both paths.
+A caller asking "is this graph fit to execute, and if not, what is wrong" cannot use a throwing API: the first error hides the rest, and catching an error to inspect its message string is not a contract. A list is. Each finding carries a `code` from a closed set, the `subjects` involved, and a message.
 
 ## Consequences
 
-- `validate()` is not redundant with the wiring checks. Four findings are reachable through the public factories today, with no wiring step and no tampering: a branch registered alone is unrouted (`chain()` only checks a branch against the wiring step that adds it), a branch may declare a repeated name, a branch may declare a name that cannot be a task id at all, and a trigger may target the DAG that contains it. None of these are rejected by a mutator, because no mutator inspects them; `validate()` is the only place they can surface. That is what makes "declare now, wire later" safe. The `invalid-dag-id` code is also reachable through construction: `new DAG()` stores the id verbatim, so the convention is checked only by `validate()`. (Today `dag(key, meta)` rejects the id at declaration time.)
-- The edge and cycle codes are unreachable through the public methods, which reject foreign handles, self edges, and cycles as they run. They are kept because `validate()` is the trust boundary for a graph that did not come from those methods — a snapshot, a restored graph, a hand-built one — and a trust boundary that only checks what its own caller already guarantees checks nothing. The declared-name and trigger codes are different: those are reachable through the factories, so their checks are load-bearing rather than defensive.
-- Edge consistency is checked in both directions. `downstream` and `upstream` are separate sets, written together by `#addEdgeSteps`; a half-written pair is invisible to `topologicalSort()` and to the cycle check, both of which walk one direction only, so validation is the only place that can see it. The two walks are not symmetric bookkeeping: each reports a condition the other cannot (missing upstream record vs. missing downstream record), so an edge yields at most one finding without any deduplication.
-- A self edge is reported as `self-edge`, not additionally as `cycle`. Reporting it twice would force every consumer to deduplicate before acting.
-- Each distinct cycle is reported once, at the back edge that closes it. A depth-first walk that closes a task after exploring it emits each cycle exactly once and still finds separate cycles that share tasks, so no deduplication pass is needed; the obvious "skip if any task was already reported" shortcut is wrong, because a figure-eight graph has two real, separate cycles sharing one task.
-- Foreign edge targets are reported but not traversed. Their edges belong to the DAG that owns them, and following them would let one graph's problems leak into another's report.
-- The involved names are called `subjects`, not `tasks`. Branch findings name a declared branch and trigger findings name a DAG, so a field called `tasks` would assert something false about those codes. One name that is always accurate beats a narrower one that matches the majority case.
-- `validate()` is pure and takes no arguments, so it can run at any point without changing state. That also means it always reflects the current graph: there is no validated flag to go stale.
+- Duplicate node keys, unknown edge endpoints, self edges, and cycles are structural findings. They are unreachable through valid builder mutations, but `checkSpec` remains the trust boundary for a spec loaded from storage or built by hand.
+- Dialect findings are reachable through the public factories with no wiring step: a branch may declare a repeated label, an empty label, a label with no outgoing edge, or a branch edge may carry an undeclared label; a labeled edge may not match its target's key; a DAG id or node key may break the key convention; and a trigger may target its own DAG. These checks are why "declare now, wire later" is safe.
+- A self edge is reported as `self-edge`, never additionally as `cycle`.
+- Each distinct cycle is reported once, at the back edge that closes it. A depth-first walk that closes a node after exploring it finds separate cycles sharing a node without a deduplication pass.
+- Edge endpoints that are unknown are reported but not traversed, so one graph's problems do not leak into another's.
+- The involved values are called `subjects`, not nodes, because findings name node keys, route labels, or DAG ids.
+- Checks take the spec, not the builder, and are pure: a spec built in memory and one loaded from storage cross the same seam.
 
 ## Considered options
 
-- **Throw on the first violation**, matching every other method. Rejected: it makes the method pointless for its actual use, since the wiring methods already throw before a bad graph can exist.
-- **Return a boolean.** Rejected: "invalid" without a reason forces the caller to re-derive the cause, and there is no structured way to report several problems.
-- **Make validation part of `topologicalSort()` or `toJSON()`.** Rejected: both are used on graphs that are expected to be valid, and turning them into failable audits would be a breaking change in meaning rather than signature. A separate method can be called where it is wanted.
-- **A static `DAG.validate(json)` that works on an unregistered snapshot.** Rejected for now: it needs a deserializer, which does not exist, and a static form would have to rebuild tasks to reuse the checks. Instance validation covers the reachable case and can be extended without changing this API.
+- **Throw on the first finding**, matching the mutating methods. Rejected: it makes the check useless for "what is wrong" questions.
+- **Return a boolean.** Rejected: no structured reason and no way to report several problems.
+- **Fold checks into ordering or serialization.** Rejected: those are used on graphs expected to be valid, and making them failable changes their meaning.
+- **A static check on an unregistered snapshot.** The spec-shaped `checkSpec` and `checkDialect` functions already accept plain data, so this is covered.
+

@@ -1,0 +1,69 @@
+name: Docs
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - ".github/workflows/docs.yml"
+            - "apps/docs/**"
+            - "packages/sdk/**"
+            - "package.json"
+            - "pnpm-lock.yaml"
+            - "pnpm-workspace.yaml"
+    workflow_dispatch:
+
+concurrency:
+    group: pages
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+jobs:
+    build:
+        name: Build docs
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - name: Check out code
+              uses: actions/checkout@v6
+
+            - uses: voidzero-dev/setup-vp@v1.22.0
+              with:
+                  node-version: "24"
+                  cache: true
+
+            - name: Configure GitHub Pages
+              id: pages
+              uses: actions/configure-pages@v5
+
+            - name: Install dependencies
+              run: vp install --frozen-lockfile
+
+            - name: Build SDK
+              run: vp run @badag/sdk#build
+
+            - name: Build docs
+              run: vp run @badag/docs#build
+              env:
+                  NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+                  NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}
+
+            - name: Upload Pages artifact
+              uses: actions/upload-pages-artifact@v4
+              with:
+                  path: apps/docs/out
+
+    deploy:
+        name: Deploy to GitHub Pages
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v4

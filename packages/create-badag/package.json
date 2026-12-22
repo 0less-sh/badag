@@ -1,7 +1,7 @@
 {
     "name": "create-badag",
     "version": "0.1.3",
-    "description": "Scaffold a Badag starter Worker with `bun create badag`.",
+    "description": "Scaffold a Badag starter Worker for Cloudflare Workers.",
     "keywords": [
         "badag",
         "cloudflare",
@@ -14,7 +14,7 @@
     "bugs": {
         "url": "https://github.com/get-badag/badag/issues"
     },
-    "license": "MIT",
+    "license": "Apache-2.0",
     "author": "Rayhan Hamada <rayhanhamada1999@gmail.com>",
     "repository": {
         "type": "git",

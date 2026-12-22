@@ -1,6 +1,6 @@
 # Playground
 
-A Badag starter Worker. It contains DAG definitions, a Worker entrypoint, and config; the runtime, API, and persistence come from `@badag/runtime`, and the dashboard comes from `@badag/dashboard` as static assets served by the Worker.
+A Badag starter Worker. It contains DAG definitions, a Worker entrypoint, and config; the runtime, API, and persistence come from `@badag/runtime`, and the private dashboard is bundled into `@badag/vite` and served as static assets from the Worker.
 
 ## Layout
 
@@ -41,7 +41,7 @@ Set `BADAG_SETUP_KEY` to a one-time setup code and `BETTER_AUTH_SECRET` to at le
 
 Open <http://localhost:5173/auth/setup> to create the first administrator with the setup key, email, and password from `.dev.vars`. Setup redirects to <http://localhost:5173/auth/login>; after signing in, the dashboard and API are available until you sign out.
 
-To iterate on the dashboard with its own Vite HMR server instead, run the host with `cf dev` and in another terminal run `pnpm --filter @badag/dashboard dev` (port 5174, proxying `/api` to port 5173).
+To iterate on the dashboard with its own Vite HMR server instead, run the host with `cf dev` and in another terminal run `pnpm --filter @badag/dashboard dev` (port 5174, proxying `/api` to port 5173). The dashboard owns the root route paths; `/api/*` goes to the Worker.
 
 ## API
 
@@ -65,7 +65,7 @@ curl -b cookies.txt http://localhost:5173/api/dags
 | `schedules.create` | `POST /api/dags/{key}/schedules` | `{ cron, timezone?, input? }` |
 | `schedules.list` | `GET /api/schedules` | `{ dagKey? }` |
 | `schedules.delete` | `DELETE /api/schedules/{id}` | `{ id }` |
-| `runs.list` | `GET /api/runs` | `{ dagKey?, limit?, offset?, status? }` |
+| `runs.list` | `GET /api/runs` | `{ dagKey?, limit?, offset? }` |
 | `runs.get` | `GET /api/runs/{id}` | `{ id, after? }` |
 | `runs.cancel` | `POST /api/runs/{id}/cancel` | `{ id }` |
 

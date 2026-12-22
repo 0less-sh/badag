@@ -25,7 +25,6 @@ function built(
         implementations: new Map<string, AnyImplementation>(
             implementations.map((nodeKey) => [nodeKey, { run: () => nodeKey }])
         ),
-        hash: () => Promise.resolve("hash"),
     };
 }
 

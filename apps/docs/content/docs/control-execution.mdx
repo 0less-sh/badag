@@ -1,0 +1,52 @@
+---
+title: Control when a node runs
+description: Retry failed work and choose a trigger rule for joins and skipped routes.
+---
+
+By default, a node runs after every upstream node succeeds. Change that behavior per node with `triggerRule`, or retry a failed callback with `config.retries`.
+
+## Retrying a node
+
+Set `retries` inside `config` to let a node try again when its callback throws. A value of `2` allows two retries after the first attempt, for three attempts in total.
+
+```ts
+import { task } from '@badag/sdk';
+
+const load = task('load', {
+  description: 'Write the warehouse tables.',
+  config: { retries: 2 },
+  run: async () => 'loaded',
+});
+```
+
+`retries` must be a non-negative integer. After the final failed attempt, the node is marked failed and downstream nodes apply their own trigger rules.
+
+## Choosing a trigger rule
+
+Import `TRIGGER_RULE_ENUM` and set `triggerRule` on the node:
+
+```ts
+import { dag, task, TRIGGER_RULE_ENUM } from '@badag/sdk';
+
+const orders = task('orders', { run: () => 'orders' });
+const customers = task('customers', { run: () => 'customers' });
+const reconcile = task('reconcile', {
+  triggerRule: TRIGGER_RULE_ENUM.AllDone,
+  run: () => 'reconciled',
+});
+
+export const etl = dag('etl')
+  .parse`${[orders, customers]} >> ${reconcile}`;
+```
+
+| Rule | Constant | Runs when |
+| --- | --- | --- |
+| `all_success` | `TRIGGER_RULE_ENUM.AllSuccess` | Every upstream node succeeds. This is the default. |
+| `all_done` | `TRIGGER_RULE_ENUM.AllDone` | Every upstream node finishes, regardless of outcome. |
+| `one_success` | `TRIGGER_RULE_ENUM.OneSuccess` | At least one upstream node succeeds. |
+| `one_failed` | `TRIGGER_RULE_ENUM.OneFailed` | At least one upstream node fails. |
+| `none_failed` | `TRIGGER_RULE_ENUM.NoneFailed` | No upstream node fails. |
+| `none_failed_min_one_success` | `TRIGGER_RULE_ENUM.NoneFailedMinOneSuccess` | No upstream node fails and at least one succeeds. |
+| `all_skipped` | `TRIGGER_RULE_ENUM.AllSkipped` | Every upstream node is skipped. |
+
+Trigger rules are useful after a `branch` or `shortCircuit`: a route that was not selected is skipped, so a join can wait for at least one selected branch to succeed with `none_failed_min_one_success`, or run cleanup regardless of the outcome with `all_done`.

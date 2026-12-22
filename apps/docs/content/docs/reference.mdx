@@ -1,0 +1,70 @@
+---
+title: Reference
+description: Starter commands, package scripts, and the @badag/sdk options at a glance.
+---
+
+Use this page when you need an exact option name. For the common path, start with [Create a starter project](/docs/create-starter) or [Write a DAG](/docs/write-a-dag).
+
+## Starter CLI
+
+```text
+create-badag [destination] [options]
+```
+
+| Option | What it does |
+| --- | --- |
+| `--force` | Overwrite files in a non-empty destination. |
+| `--no-install` | Scaffold without installing dependencies. |
+| `-h`, `--help` | Show help. |
+| `--version` | Show the `create-badag` version. |
+
+## Starter scripts
+
+| Script | Command |
+| --- | --- |
+| `dev` | Run the Worker and dashboard locally. |
+| `build` | Build the Worker for deployment. |
+| `deploy` | Deploy the Worker with `cf deploy`. |
+| `check` | Run `vp check` on the project. |
+| `typecheck` | Run `tsrs --noEmit --fast`. |
+
+## Shared node options
+
+<auto-type-table path="./reference/types.ts" name="NodeOptions" />
+
+## `task`
+
+<auto-type-table path="./reference/types.ts" name="TaskOptions" />
+
+## `delay`
+
+<auto-type-table path="./reference/types.ts" name="DelayOptions" />
+
+## `sensor`
+
+<auto-type-table path="./reference/types.ts" name="SensorOptions" />
+
+## `branch`
+
+<auto-type-table path="./reference/types.ts" name="BranchOptions" />
+
+## `shortCircuit`
+
+<auto-type-table path="./reference/types.ts" name="ShortCircuitOptions" />
+
+## `trigger`
+
+<auto-type-table path="./reference/types.ts" name="TriggerOptions" />
+
+## `dag`
+
+<auto-type-table path="./reference/types.ts" name="DagMeta" />
+
+## SDK exports
+
+- `dag`, `DialectDAG` — create and inspect a DAG builder.
+- `task`, `delay`, `sensor`, `branch`, `shortCircuit`, `trigger` — node presets.
+- `TRIGGER_RULE_ENUM`, `DEFAULT_TRIGGER_RULE` — activation policies.
+- `check`, `checkDialect`, `DIALECT_FINDING_CODE` — inspect graph findings.
+- `parseNotation`, `isDagKey`, `assertDagKey`, `dagKeyError`, `DAG_KEY_MAX_LENGTH`, `DAG_KEY_PATTERN` — wiring and key helpers.
+- `compileDags`, `installRegistry`, `getRegistry` — compile DAG exports into a registry.

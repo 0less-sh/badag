@@ -20,7 +20,7 @@ After scaffolding, start the dev server from the new project:
 vp run dev
 ```
 
-`badag()` migrates the local D1 database from `@badag/runtime` before the dev server starts. If you scaffolded with `--no-install`, run `vp install` first. The dashboard runs at `http://localhost:5173`, the API is under `/api`, and the Scalar reference is at `/api/docs`.
+`badag()` migrates the local D1 database from `@badag/runtime` before the dev server starts. If you scaffolded with `--no-install`, run your package manager's install command first (for example `npm install` or `vp install`). The dashboard runs at `http://localhost:5173`, the API is under `/api`, and the Scalar reference is at `/api/docs`.
 
 ## API
 

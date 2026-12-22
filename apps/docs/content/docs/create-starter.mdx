@@ -1,0 +1,126 @@
+---
+title: Create a starter project
+description: Scaffold a Badag Worker with sample DAGs, dashboard, API, and local development config.
+---
+
+The starter gives you a complete Worker project to edit locally: a runtime entrypoint, sample DAGs, a dashboard, an API, and Cloudflare configuration. Pick your package manager and run one command.
+
+## Scaffold a project
+
+```bash tab="vp"
+vp create badag my-dag-worker
+```
+
+```bash tab="npm"
+npm create badag@latest my-dag-worker
+```
+
+```bash tab="pnpm"
+pnpm create badag my-dag-worker
+```
+
+```bash tab="yarn"
+yarn create badag my-dag-worker
+```
+
+```bash tab="bun"
+bun create badag my-dag-worker
+```
+
+`create-badag` creates the `my-dag-worker` directory, installs dependencies, and prints the next steps. Pass a different directory name to choose your own project name.
+
+### Starter options
+
+| Option | What it does |
+| --- | --- |
+| `--force` | Overwrite files when the destination directory is not empty. |
+| `--no-install` | Create the files without installing dependencies. Run your package manager's install command afterward. |
+| `-h`, `--help` | Show the command help. |
+| `--version` | Print the `create-badag` version. |
+
+## Start locally
+
+Open the new project and copy the local environment file:
+
+```bash
+cd my-dag-worker
+cp .dev.vars.example .dev.vars
+```
+
+Set `BADAG_SETUP_KEY` to a one-time setup code and `BETTER_AUTH_SECRET` to at least 32 random characters. You can generate a secret with `openssl rand -base64 32`.
+
+<Callout type="warn" title="Set both secrets">
+  The setup page and sign-in sessions need `BADAG_SETUP_KEY` and `BETTER_AUTH_SECRET` in `.dev.vars` before the first run.
+</Callout>
+
+Start the dev server with your package manager:
+
+```bash tab="vp"
+vp run dev
+```
+
+```bash tab="npm"
+npm run dev
+```
+
+```bash tab="pnpm"
+pnpm run dev
+```
+
+```bash tab="yarn"
+yarn dev
+```
+
+```bash tab="bun"
+bun run dev
+```
+
+The dev server starts the Worker and applies the database migrations for you. Open [http://localhost:5173/auth/setup](http://localhost:5173/auth/setup) and enter the setup key from `.dev.vars` with the administrator email and password you want to use. Setup creates the administrator account and takes you to the login page. After signing in, open [http://localhost:5173](http://localhost:5173) for the dashboard.
+
+- Dashboard: [http://localhost:5173](http://localhost:5173)
+- API reference: [http://localhost:5173/api/docs](http://localhost:5173/api/docs)
+- OpenAPI document: [http://localhost:5173/api/openapi.json](http://localhost:5173/api/openapi.json)
+
+If you scaffolded with `--no-install`, run `npm install`, `pnpm install`, `yarn install`, `bun install`, or `vp install` before starting the dev server.
+
+## Starter layout
+
+```text title="my-dag-worker/"
+src/
+  index.ts       # Worker entrypoint that registers your DAGs
+  dags/
+    index.ts     # Re-export your DAG builder modules
+    ...
+cloudflare.config.ts  # Worker, D1, and Durable Object configuration
+vite.config.ts        # Vite and Badag dashboard integration
+```
+
+- Add DAGs as files in `src/dags/` and re-export each builder from `src/dags/index.ts`.
+- `src/index.ts` passes the exported DAGs to `runtime({ dags })`, so every exported builder becomes available in the dashboard.
+- `cloudflare.config.ts` and `vite.config.ts` are already wired for the starter. You usually do not need to change them.
+
+The sample DAGs cover common patterns such as sensors, delays, branches, short-circuit gates, fan-out/fan-in, retries, and cross-DAG triggers. Edit them or replace them with your own modules.
+
+## Deploy
+
+The starter's deploy script runs `cf deploy`. Before deploying, set `BADAG_SETUP_KEY` and `BETTER_AUTH_SECRET` as Worker secrets with your deploy tool.
+
+```bash tab="vp"
+vp run deploy
+```
+
+```bash tab="npm"
+npm run deploy
+```
+
+```bash tab="pnpm"
+pnpm run deploy
+```
+
+```bash tab="yarn"
+yarn deploy
+```
+
+```bash tab="bun"
+bun run deploy
+```

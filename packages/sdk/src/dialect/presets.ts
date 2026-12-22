@@ -314,9 +314,6 @@ export function shortCircuit<const Key extends string>(
                 SHORT_CIRCUIT_BRANCH_ENUM.SKIP,
             ] as const,
         }),
-        // The registered callback is a wrapper with constant source; the
-        // condition is the behavior that determines the node.
-        hashSource: options.condition.toString(),
         run: (ctx) =>
             options.condition(ctx)
                 ? SHORT_CIRCUIT_BRANCH_ENUM.RUN
@@ -325,9 +322,7 @@ export function shortCircuit<const Key extends string>(
 }
 
 /** A trigger preset's options. */
-export interface TriggerOptions<
-    Key extends string = string,
-> extends NodeOptions<undefined> {
+export interface TriggerOptions extends NodeOptions<undefined> {
     /**
      * DAG id to start; must follow the dialect key convention.
      */
@@ -336,10 +331,6 @@ export interface TriggerOptions<
      * Whether to wait for the target DAG to finish; defaults to false.
      */
     readonly waitForCompletion?: boolean;
-    /**
-     * Optional launch behavior; the runtime may supply it instead.
-     */
-    readonly run?: (ctx: NodeContext<Key>) => MaybePromise<unknown>;
 }
 
 /**
@@ -347,7 +338,7 @@ export interface TriggerOptions<
  */
 export function trigger<const Key extends string>(
     key: Key,
-    options: TriggerOptions<Key>
+    options: TriggerOptions
 ): NodeDefinition<Key, "trigger", undefined, TriggerConfig> {
     assertDagKey("Node key", key);
     assertDagKey("Trigger DAG id", options.dagId);
@@ -359,7 +350,6 @@ export function trigger<const Key extends string>(
             dagId: options.dagId,
             waitForCompletion: options.waitForCompletion ?? false,
         }),
-        run: options.run,
     });
 }
 

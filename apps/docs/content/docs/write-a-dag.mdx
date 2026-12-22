@@ -1,0 +1,132 @@
+---
+title: Write a DAG
+description: Install @badag/sdk, declare nodes, and register your DAG with the starter.
+---
+
+A DAG is a file that declares nodes and the dependencies between them. The SDK builds the graph at module load time; the runtime turns it into runs you can watch in the dashboard.
+
+## Install the SDK
+
+Add `@badag/sdk` to any TypeScript project:
+
+```bash tab="vp"
+vp add @badag/sdk
+```
+
+```bash tab="npm"
+npm install @badag/sdk
+```
+
+```bash tab="pnpm"
+pnpm add @badag/sdk
+```
+
+```bash tab="yarn"
+yarn add @badag/sdk
+```
+
+```bash tab="bun"
+bun add @badag/sdk
+```
+
+The starter project already includes `@badag/sdk`, so you can skip this step when you started with `create-badag`.
+
+## Declare a DAG
+
+Create a module in `src/dags/`. Define each step with a node preset, then wire the steps with the `dag()` builder.
+
+```ts title="src/dags/invoice-orders.ts"
+import { dag, task } from '@badag/sdk';
+
+const fetchOrders = task('fetch-orders', {
+  description: 'Read the orders waiting for an invoice.',
+  run: () => ['order_1', 'order_2'],
+});
+
+const sendInvoice = task('send-invoice', {
+  description: 'Create and send an invoice for each order.',
+  config: { retries: 2 },
+  run: (ctx) => {
+    ctx.log('sending invoices', { count: 2 });
+    return 'sent';
+  },
+});
+
+const archive = task('archive', {
+  description: 'Move settled orders to the archive.',
+  run: () => 'archived',
+});
+
+export const invoiceOrders = dag('invoice-orders', {
+  description: 'Invoice a batch of orders and archive them.',
+  defaultInput: { region: 'us' },
+})
+  .parse`${fetchOrders} >> ${sendInvoice}`
+  .parse`${sendInvoice} >> ${archive}`;
+```
+
+Each `task()` returns a node definition. `dag(key, meta)` creates the builder, and `parse` adds the nodes and edges from a wiring expression. `meta` accepts an optional `description` and `defaultInput`; `defaultInput` is used when a run starts without its own input.
+
+## Register the DAG
+
+Re-export the builder from `src/dags/index.ts`:
+
+```ts title="src/dags/index.ts"
+export { invoiceOrders } from './invoice-orders';
+```
+
+`src/index.ts` already passes the barrel to `runtime({ dags })`:
+
+```ts title="src/index.ts"
+import { runtime } from '@badag/runtime';
+
+import * as dags from './dags';
+
+export * from '@badag/runtime/exports';
+
+export default runtime({ dags });
+```
+
+When the Worker reloads, the runtime checks the graph and adds it to the DAG catalog in the dashboard. Use the **Run** button beside `invoice-orders` to start a run.
+
+<Callout type="warn" title="Graph checks run at startup">
+  A duplicate node key, a cycle, an unknown wiring endpoint, or a misconfigured route stops the Worker from starting. Fix the error reported at startup before the DAG can run.
+</Callout>
+
+## Build the graph without the runtime
+
+The same DAG builder can be used outside a Worker. `build()` separates the serializable graph from the node callbacks:
+
+```ts
+import { dag, task } from '@badag/sdk';
+
+const step = task('step', {
+  run: () => 'done',
+});
+
+const workflow = dag('publish-report').parse`${step}`;
+
+const { spec, implementations } = workflow.build();
+console.log(spec.key, implementations.has('step'));
+```
+
+`spec` is the graph data with node keys, types, config, and edges. `implementations` is a map from node key to the callback and optional output schema. Most projects can let the starter's runtime compile and validate their DAGs; use `build()` when you need to inspect or pass them around separately.
+
+## Check a graph
+
+Call `check(builder.spec())` when you want to inspect graph problems without starting a Worker:
+
+```ts
+import { check, dag, task } from '@badag/sdk';
+
+const start = task('start', {
+  run: () => 'ok',
+});
+
+const graph = dag('check-demo').parse`${start}`;
+const findings = check(graph.spec());
+
+console.log(findings.length);
+```
+
+`check()` combines structural findings (duplicate nodes, unknown endpoints, self-edges, cycles) with dialect findings (invalid keys, route label mismatches, self-triggers). It returns an array instead of throwing.
