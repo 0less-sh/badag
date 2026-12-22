@@ -12,18 +12,18 @@ export function AuthCard({
     readonly title: string;
 }) {
     return (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-12px_rgba(15,23,42,0.18)] sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+        <section className="border-line bg-surface rounded-lg border p-6 shadow-[var(--card-shadow)] sm:p-8">
             <div>
-                <h1 className="text-2xl leading-8 font-semibold tracking-[-0.025em] text-slate-950 dark:text-slate-50">
+                <h1 className="text-ink text-2xl leading-8 font-extrabold tracking-[-0.02em] [font-stretch:125%]">
                     {title}
                 </h1>
-                <p className="mt-1.5 text-[13px] leading-5 text-slate-500 dark:text-slate-400">
+                <p className="text-muted-ink mt-1.5 text-[13px] leading-5">
                     {description}
                 </p>
             </div>
             <div className="mt-6">{children}</div>
             {footer === undefined ? null : (
-                <div className="mt-6 border-t border-slate-200 pt-4 text-[12px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                <div className="border-line text-muted-ink mt-6 border-t pt-4 text-[12px]">
                     {footer}
                 </div>
             )}

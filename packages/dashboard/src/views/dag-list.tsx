@@ -61,18 +61,18 @@ function DagCatalog({
                             <tr className={TABLE_ROW_CLASS} key={dag.key}>
                                 <td className={TABLE_TD_CLASS}>
                                     <Link
-                                        className="text-[13px] font-semibold text-slate-950 no-underline underline-offset-4 transition-colors hover:text-blue-700 hover:underline dark:text-slate-50 dark:hover:text-blue-400"
+                                        className="text-ink hover:text-accent text-[13px] font-semibold no-underline underline-offset-4 transition-colors hover:underline"
                                         params={{ key: dag.key }}
                                         to="/dags/$key"
                                     >
                                         {dag.key}
                                     </Link>
-                                    <p className="mt-1 max-w-md text-[12px] leading-5 text-slate-500 dark:text-slate-400">
+                                    <p className="text-muted-ink mt-1 max-w-md text-[12px] leading-5">
                                         {dag.description || "No description"}
                                     </p>
                                 </td>
                                 <td className={TABLE_TD_CLASS}>
-                                    <code className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                                    <code className="text-muted-ink font-mono text-[11px]">
                                         {dag.revision}
                                     </code>
                                 </td>

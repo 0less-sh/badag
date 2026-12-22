@@ -26,6 +26,8 @@
         "typecheck": "tsrs --noEmit --fast"
     },
     "dependencies": {
+        "@fontsource-variable/archivo": "^5.3.1",
+        "@fontsource-variable/martian-mono": "^5.3.1",
         "@orpc/client": "2.0.0-beta.55",
         "@orpc/tanstack-query": "2.0.0-beta.55",
         "@tanstack/react-query": "^5.108.7",

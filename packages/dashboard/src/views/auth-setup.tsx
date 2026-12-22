@@ -116,7 +116,7 @@ export function AuthSetupView() {
                 <p>
                     Already set up?{" "}
                     <Link
-                        className="font-medium text-blue-700 no-underline underline-offset-4 hover:underline dark:text-blue-400"
+                        className="text-accent hover:text-accent-hover font-medium no-underline underline-offset-4 hover:underline"
                         to="/auth/login"
                     >
                         Sign in

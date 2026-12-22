@@ -24,7 +24,7 @@ const columnHelper = createColumnHelper<WorkflowNode>();
 const nodeColumns = [
     columnHelper.accessor("key", {
         cell: (info) => (
-            <code className="font-mono text-[12px] font-medium text-slate-900 dark:text-slate-100">
+            <code className="text-ink font-mono text-[12px] font-medium">
                 {info.getValue()}
             </code>
         ),
@@ -32,7 +32,7 @@ const nodeColumns = [
     }),
     columnHelper.accessor("role", {
         cell: (info) => (
-            <span className="font-mono text-[11px] tracking-wide text-slate-500 uppercase dark:text-slate-400">
+            <span className="text-muted-ink font-mono text-[11px] tracking-wide uppercase">
                 {info.getValue()}
             </span>
         ),
@@ -44,7 +44,7 @@ const nodeColumns = [
     }),
     columnHelper.display({
         cell: ({ row }) => (
-            <span className="font-mono text-[11px] text-slate-600 tabular-nums dark:text-slate-400">
+            <span className="text-muted-ink font-mono text-[11px] tabular-nums">
                 {row.original.attempt} / {row.original.retries + 1}
             </span>
         ),
@@ -57,7 +57,7 @@ const nodeColumns = [
 
             return (
                 <code
-                    className="block max-w-[260px] truncate font-mono text-[11px] text-slate-600 dark:text-slate-400"
+                    className="text-muted-ink block max-w-[260px] truncate font-mono text-[11px]"
                     title={text}
                 >
                     {text}
@@ -70,7 +70,7 @@ const nodeColumns = [
         cell: ({ row }) => {
             if (row.original.error !== null) {
                 return (
-                    <span className="text-[12px] text-red-700 dark:text-red-400">
+                    <span className="text-status-failed-ink text-[12px]">
                         {row.original.error}
                     </span>
                 );
@@ -78,15 +78,13 @@ const nodeColumns = [
 
             if (row.original.reason !== null) {
                 return (
-                    <span className="text-[12px] text-slate-500 dark:text-slate-400">
+                    <span className="text-muted-ink text-[12px]">
                         {row.original.reason}
                     </span>
                 );
             }
 
-            return (
-                <span className="text-slate-400 dark:text-slate-600">—</span>
-            );
+            return <span className="text-line-strong">—</span>;
         },
         header: "Error / reason",
         id: "error",

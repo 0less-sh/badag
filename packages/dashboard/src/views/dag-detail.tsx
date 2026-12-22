@@ -40,7 +40,7 @@ function DagDetailBody({
     }
 
     const revision = (
-        <code className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+        <code className="text-muted-ink font-mono text-[11px]">
             {dag.spec.revision}
         </code>
     );

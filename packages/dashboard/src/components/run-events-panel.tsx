@@ -87,22 +87,22 @@ export function RunEventsPanel({
                             {orderedEvents.map((event) => (
                                 <tr className={TABLE_ROW_CLASS} key={event.id}>
                                     <td
-                                        className={`${TABLE_TD_CLASS} font-mono text-[11px] whitespace-nowrap text-slate-500 tabular-nums dark:text-slate-400`}
+                                        className={`${TABLE_TD_CLASS} text-muted-ink font-mono text-[11px] whitespace-nowrap tabular-nums`}
                                     >
                                         {formatTime(event.createdAt)}
                                     </td>
                                     <td className={TABLE_TD_CLASS}>
-                                        <code className="font-mono text-[11px] text-slate-700 dark:text-slate-300">
+                                        <code className="text-ink font-mono text-[11px]">
                                             {event.type}
                                         </code>
                                     </td>
                                     <td
-                                        className={`${TABLE_TD_CLASS} font-mono text-[11px] text-slate-500 dark:text-slate-400`}
+                                        className={`${TABLE_TD_CLASS} text-muted-ink font-mono text-[11px]`}
                                     >
                                         {event.nodeKey ?? "run"}
                                     </td>
                                     <td
-                                        className={`${TABLE_TD_CLASS} text-[12px] break-words text-slate-600 dark:text-slate-400`}
+                                        className={`${TABLE_TD_CLASS} text-muted-ink text-[12px] break-words`}
                                     >
                                         {eventText(event)}
                                     </td>

@@ -40,13 +40,13 @@ import { ScheduledListView } from "./views/scheduled-list.tsx";
 function NotFoundView() {
     return (
         <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4">
-            <p className="text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase dark:text-slate-400">
+            <p className="text-muted-ink font-mono text-[10px] font-semibold tracking-[0.1em] uppercase">
                 404
             </p>
-            <h1 className="mt-1.5 text-2xl leading-8 font-semibold tracking-[-0.025em] text-slate-950 dark:text-slate-50">
+            <h1 className="text-ink mt-1.5 text-2xl leading-8 font-extrabold tracking-[-0.02em] [font-stretch:125%]">
                 Page not found
             </h1>
-            <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+            <p className="text-muted-ink mt-2 text-[13px]">
                 That page does not exist.{" "}
                 <Link className={LINK_CLASS} to="/">
                     Back to DAG catalog
@@ -59,16 +59,16 @@ function NotFoundView() {
 function RootErrorView({ error }: { readonly error: unknown }) {
     return (
         <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4">
-            <p className="text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase dark:text-slate-400">
+            <p className="text-muted-ink font-mono text-[10px] font-semibold tracking-[0.1em] uppercase">
                 Authentication
             </p>
-            <h1 className="mt-1.5 text-2xl leading-8 font-semibold tracking-[-0.025em] text-slate-950 dark:text-slate-50">
+            <h1 className="text-ink mt-1.5 text-2xl leading-8 font-extrabold tracking-[-0.02em] [font-stretch:125%]">
                 Could not load Badag
             </h1>
             <ErrorBanner
                 message={error instanceof Error ? error.message : String(error)}
             />
-            <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+            <p className="text-muted-ink mt-2 text-[13px]">
                 Check that BETTER_AUTH_SECRET and BADAG_SETUP_KEY are
                 configured, then reload the page.
             </p>
@@ -82,14 +82,14 @@ function RootOutlet() {
 
 function AuthLayout() {
     return (
-        <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <div className="bg-paper text-ink flex min-h-dvh flex-col">
             <header className="flex items-center justify-between px-4 py-4 sm:px-6">
                 <Link
-                    className="flex items-center gap-2.5 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+                    className="focus-visible:outline-accent flex items-center gap-2.5 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                     to="/"
                 >
                     <BrandMark />
-                    <strong className="text-sm leading-5 font-semibold tracking-[-0.01em] text-slate-950 dark:text-slate-50">
+                    <strong className="text-ink text-sm leading-5 font-semibold tracking-[-0.01em]">
                         Badag
                     </strong>
                 </Link>
@@ -133,18 +133,18 @@ function DashboardLayout() {
     };
 
     return (
-        <div className="flex min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-            <aside className="sticky top-0 z-20 flex h-dvh w-52 shrink-0 flex-col border-r border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
+        <div className="bg-paper text-ink flex min-h-dvh">
+            <aside className="border-line bg-surface/90 sticky top-0 z-20 flex h-dvh w-52 shrink-0 flex-col border-r backdrop-blur">
                 <Link
-                    className="flex items-center gap-2.5 px-4 py-4 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+                    className="focus-visible:outline-accent flex items-center gap-2.5 px-4 py-4 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
                     to="/"
                 >
                     <BrandMark />
                     <span className="flex min-w-0 flex-col">
-                        <strong className="text-sm leading-5 font-semibold tracking-[-0.01em] text-slate-950 dark:text-slate-50">
+                        <strong className="text-ink text-sm leading-5 font-semibold tracking-[-0.01em]">
                             Badag
                         </strong>
-                        <span className="text-[10px] leading-4 font-medium text-slate-500 dark:text-slate-400">
+                        <span className="text-muted-ink font-mono text-[10px] leading-4 font-medium">
                             DAG Runtime
                         </span>
                     </span>
@@ -179,11 +179,11 @@ function DashboardLayout() {
                         Runs
                     </Link>
                 </nav>
-                <div className="flex flex-col gap-2 border-t border-slate-200 px-3 py-3 dark:border-slate-800">
+                <div className="border-line flex flex-col gap-2 border-t px-3 py-3">
                     {statusQuery.data?.user === null ||
                     statusQuery.data?.user === undefined ? null : (
                         <p
-                            className="truncate text-[11px] font-medium text-slate-600 dark:text-slate-300"
+                            className="text-muted-ink truncate text-[11px] font-medium"
                             title={statusQuery.data.user.email}
                         >
                             {statusQuery.data.user.email}
@@ -198,15 +198,15 @@ function DashboardLayout() {
                     </Button>
                     {signOutError === null ? null : (
                         <p
-                            className="text-[11px] text-red-700 dark:text-red-300"
+                            className="text-status-failed-ink text-[11px]"
                             role="alert"
                         >
                             {signOutError}
                         </p>
                     )}
                 </div>
-                <div className="flex items-center justify-between border-t border-slate-200 px-3 py-3 dark:border-slate-800">
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <div className="border-line flex items-center justify-between border-t px-3 py-3">
+                    <span className="text-muted-ink text-[11px] font-medium">
                         Theme
                     </span>
                     <ThemeToggle />
