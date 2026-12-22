@@ -1,5 +1,13 @@
 # @badag/runtime
 
+## 0.2.1
+
+### Patch Changes
+
+- [#69](https://github.com/0less-sh/badag/pull/69) [`8dd74d7`](https://github.com/0less-sh/badag/commit/8dd74d7c0969d741450b5669084683fab5ca0868) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Migrate repository metadata, links, and changeset references from `get-badag` to the `0less-sh` organization.
+- Updated dependencies [[`8dd74d7`](https://github.com/0less-sh/badag/commit/8dd74d7c0969d741450b5669084683fab5ca0868)]:
+  - @badag/sdk@0.3.1
+
 ## 0.2.0
 
 ### Minor Changes
