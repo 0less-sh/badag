@@ -1,5 +1,11 @@
 # create-badag
 
+## 0.1.5
+
+### Patch Changes
+
+- [#69](https://github.com/0less-sh/badag/pull/69) [`8dd74d7`](https://github.com/0less-sh/badag/commit/8dd74d7c0969d741450b5669084683fab5ca0868) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Migrate repository metadata, links, and changeset references from `get-badag` to the `0less-sh` organization.
+
 ## 0.1.4
 
 ### Patch Changes
