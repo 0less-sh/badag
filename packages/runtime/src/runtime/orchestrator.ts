@@ -8,6 +8,7 @@ import {
     schema as mainSchema,
     constants as mainConstants,
 } from "../db/main/index.ts";
+import { ensureMainMigrations } from "../db/main/migrate.ts";
 import { applyMigrations } from "../db/orchestrator/apply-migrations.ts";
 import {
     schema as orchestratorSchema,
@@ -70,6 +71,7 @@ const contextHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
     },
 
     finishRun: async (runId, status, error, output) => {
+        await ensureMainMigrations(ctx.env.MAIN_DB);
         await finishRunRecord(mainDb(ctx.env), runId, status, error, output);
     },
 
@@ -85,6 +87,8 @@ const contextHooks = (ctx: OrchestratorContext): WorkflowHooks => ({
         if (entry === undefined) {
             throw new Error(`Trigger targets an unknown DAG "${dagKey}"`);
         }
+
+        await ensureMainMigrations(ctx.env.MAIN_DB);
 
         const db = mainDb(ctx.env);
 
@@ -163,6 +167,8 @@ const start = async (ctx: OrchestratorContext, runId: number) => {
 
         return existing;
     }
+
+    await ensureMainMigrations(ctx.env.MAIN_DB);
 
     const db = mainDb(ctx.env);
     const record = await findRun(db, runId);

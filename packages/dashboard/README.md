@@ -1,6 +1,6 @@
 # @badag/dashboard
 
-Optional lightweight React dashboard for a Badag runtime Worker: DAG catalog, graph view, recent runs, and live run detail over the runtime event stream. It is a static SPA, never runs in the Worker, and talks to the runtime's `/api` endpoints and `/api/runs/{id}/events` WebSocket.
+Optional lightweight React dashboard for a Badag runtime Worker: DAG catalog, graph view, recent runs, live run detail over the runtime event stream, and first-run setup/login pages. It is a static SPA, never runs in the Worker, and talks to the runtime's `/api` endpoints and `/api/runs/{id}/events` WebSocket.
 
 ## Installation
 
@@ -36,10 +36,14 @@ The host serves the built dashboard as static assets with SPA fallback while `/a
 | Path | View |
 | --- | --- |
 | `/` | DAG list with run and schedule actions |
+| `/auth/setup` | First-run administrator setup with setup key, email, and password |
+| `/auth/login` | Email and password sign in |
 | `/dags/:key` | DAG metadata with run and schedule actions |
 | `/scheduled` | Cron schedules with next run time and deletion |
 | `/runs` | Recent runs |
 | `/runs/:id` | Live run status, nodes, event log, and cancel |
+
+Route guards fetch `/api/auth/status` before rendering: every route redirects to `/auth/setup` until the first account exists, signed-out visitors go to `/auth/login`, and signed-in users are kept out of auth pages. The sidebar shows the current email and signs out.
 
 The dashboard uses the runtime's typed `/api` oRPC client and the `/api/runs/{id}/events` WebSocket stream.
 

@@ -1,12 +1,19 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-    createRootRoute,
+    createRootRouteWithContext,
     createRoute,
     createRouter,
     Link,
     Outlet,
-    useParams,
+    redirect,
+    useRouter,
 } from "@tanstack/react-router";
+import type { ErrorComponentProps } from "@tanstack/react-router";
+import { Button } from "@ui-sdk/react/button";
+import { useState } from "react";
 
+import { BrandMark } from "./components/brand-mark.tsx";
 import {
     LINK_CLASS,
     NAV_ACTIVE_CLASS,
@@ -14,40 +21,25 @@ import {
     NAV_LINK_CLASS,
 } from "./components/constants.ts";
 import { ThemeToggle } from "./components/theme-toggle.tsx";
+import { ErrorBanner } from "./components/ui.tsx";
+import {
+    authStatusQueryOptions,
+    resolveAuthRedirect,
+    signOutAccount,
+} from "./lib/auth.ts";
+import { errorMessage } from "./lib/format.ts";
+import { queryClient } from "./lib/query-client.ts";
+import { AuthLoginView } from "./views/auth-login.tsx";
+import { AuthSetupView } from "./views/auth-setup.tsx";
 import { DagDetailView } from "./views/dag-detail.tsx";
 import { DagListView } from "./views/dag-list.tsx";
 import { RunDetailView } from "./views/run-detail.tsx";
 import { RunsListView } from "./views/runs-list.tsx";
 import { ScheduledListView } from "./views/scheduled-list.tsx";
 
-function BrandMark() {
-    return (
-        <span
-            aria-hidden="true"
-            className="inline-flex size-7 items-center justify-center rounded-lg bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950"
-        >
-            <svg
-                fill="none"
-                height="16"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.7"
-                viewBox="0 0 24 24"
-                width="16"
-            >
-                <circle cx="5" cy="12" r="2.5" />
-                <circle cx="19" cy="7" r="2.5" />
-                <circle cx="19" cy="17" r="2.5" />
-                <path d="M7.2 11.2 16.7 8.1M7.2 12.8 16.7 15.9" />
-            </svg>
-        </span>
-    );
-}
-
 function NotFoundView() {
     return (
-        <section>
+        <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4">
             <p className="text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase dark:text-slate-400">
                 404
             </p>
@@ -60,11 +52,86 @@ function NotFoundView() {
                     Back to DAG catalog
                 </Link>
             </p>
-        </section>
+        </main>
     );
 }
 
-function RootLayout() {
+function RootErrorView({ error }: { readonly error: unknown }) {
+    return (
+        <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-4">
+            <p className="text-[10px] font-semibold tracking-[0.08em] text-slate-500 uppercase dark:text-slate-400">
+                Authentication
+            </p>
+            <h1 className="mt-1.5 text-2xl leading-8 font-semibold tracking-[-0.025em] text-slate-950 dark:text-slate-50">
+                Could not load Badag
+            </h1>
+            <ErrorBanner
+                message={error instanceof Error ? error.message : String(error)}
+            />
+            <p className="mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+                Check that BETTER_AUTH_SECRET and BADAG_SETUP_KEY are
+                configured, then reload the page.
+            </p>
+        </main>
+    );
+}
+
+function RootOutlet() {
+    return <Outlet />;
+}
+
+function AuthLayout() {
+    return (
+        <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+            <header className="flex items-center justify-between px-4 py-4 sm:px-6">
+                <Link
+                    className="flex items-center gap-2.5 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
+                    to="/"
+                >
+                    <BrandMark />
+                    <strong className="text-sm leading-5 font-semibold tracking-[-0.01em] text-slate-950 dark:text-slate-50">
+                        Badag
+                    </strong>
+                </Link>
+                <ThemeToggle />
+            </header>
+            <main className="flex flex-1 items-center justify-center px-4 pt-2 pb-16 sm:px-6">
+                <div className="w-full max-w-sm">
+                    <Outlet />
+                </div>
+            </main>
+        </div>
+    );
+}
+
+function DashboardLayout() {
+    const router = useRouter();
+    const client = useQueryClient();
+    const statusQuery = useQuery(authStatusQueryOptions());
+    const [signingOut, setSigningOut] = useState(false);
+    const [signOutError, setSignOutError] = useState<string | null>(null);
+
+    const signOut = async () => {
+        if (signingOut) {
+            return;
+        }
+
+        setSigningOut(true);
+        setSignOutError(null);
+
+        try {
+            await signOutAccount();
+            client.clear();
+            await router.invalidate();
+        } catch (error) {
+            setSignOutError(
+                error instanceof Error ? errorMessage(error) : String(error)
+            );
+        } finally {
+            setSigningOut(false);
+        }
+    };
+
     return (
         <div className="flex min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
             <aside className="sticky top-0 z-20 flex h-dvh w-52 shrink-0 flex-col border-r border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
@@ -112,6 +179,32 @@ function RootLayout() {
                         Runs
                     </Link>
                 </nav>
+                <div className="flex flex-col gap-2 border-t border-slate-200 px-3 py-3 dark:border-slate-800">
+                    {statusQuery.data?.user === null ||
+                    statusQuery.data?.user === undefined ? null : (
+                        <p
+                            className="truncate text-[11px] font-medium text-slate-600 dark:text-slate-300"
+                            title={statusQuery.data.user.email}
+                        >
+                            {statusQuery.data.user.email}
+                        </p>
+                    )}
+                    <Button
+                        aria-label="Sign out"
+                        disabled={signingOut}
+                        onClick={signOut}
+                    >
+                        {signingOut ? "Signing out..." : "Sign out"}
+                    </Button>
+                    {signOutError === null ? null : (
+                        <p
+                            className="text-[11px] text-red-700 dark:text-red-300"
+                            role="alert"
+                        >
+                            {signOutError}
+                        </p>
+                    )}
+                </div>
                 <div className="flex items-center justify-between border-t border-slate-200 px-3 py-3 dark:border-slate-800">
                     <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                         Theme
@@ -129,13 +222,13 @@ function RootLayout() {
 }
 
 function DagDetailRoute() {
-    const { key } = useParams({ from: "/dags/$key" });
+    const { key } = dagDetailRoute.useParams();
 
     return <DagDetailView dagKey={key} />;
 }
 
 function RunDetailRoute() {
-    const { id } = useParams({ from: "/runs/$id" });
+    const { id } = runDetailRoute.useParams();
     const runId = Number(id);
 
     if (!Number.isSafeInteger(runId)) {
@@ -145,50 +238,98 @@ function RunDetailRoute() {
     return <RunDetailView runId={runId} />;
 }
 
-const rootRoute = createRootRoute({
-    component: RootLayout,
+interface RouterContext {
+    readonly queryClient: QueryClient;
+}
+
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+    beforeLoad: async ({ context, location }) => {
+        const authStatus = await context.queryClient.ensureQueryData(
+            authStatusQueryOptions()
+        );
+
+        const target = resolveAuthRedirect(authStatus, location.pathname);
+
+        if (target !== null) {
+            throw redirect({ to: target });
+        }
+
+        return { authStatus };
+    },
+    component: RootOutlet,
+    errorComponent: ({ error }: ErrorComponentProps) => (
+        <RootErrorView error={error} />
+    ),
     notFoundComponent: NotFoundView,
+});
+
+const authLayoutRoute = createRoute({
+    component: AuthLayout,
+    getParentRoute: () => rootRoute,
+    id: "auth-layout",
+});
+
+const setupRoute = createRoute({
+    component: AuthSetupView,
+    getParentRoute: () => authLayoutRoute,
+    path: "/auth/setup",
+});
+
+const loginRoute = createRoute({
+    component: AuthLoginView,
+    getParentRoute: () => authLayoutRoute,
+    path: "/auth/login",
+});
+
+const dashboardLayoutRoute = createRoute({
+    component: DashboardLayout,
+    getParentRoute: () => rootRoute,
+    id: "dashboard-layout",
 });
 
 const dagsRoute = createRoute({
     component: DagListView,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => dashboardLayoutRoute,
     path: "/",
 });
 
 const dagDetailRoute = createRoute({
     component: DagDetailRoute,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => dashboardLayoutRoute,
     path: "/dags/$key",
 });
 
 const scheduledRoute = createRoute({
     component: ScheduledListView,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => dashboardLayoutRoute,
     path: "/scheduled",
 });
 
 const runsRoute = createRoute({
     component: RunsListView,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => dashboardLayoutRoute,
     path: "/runs",
 });
 
 const runDetailRoute = createRoute({
     component: RunDetailRoute,
-    getParentRoute: () => rootRoute,
+    getParentRoute: () => dashboardLayoutRoute,
     path: "/runs/$id",
 });
 
 const routeTree = rootRoute.addChildren([
-    dagsRoute,
-    dagDetailRoute,
-    scheduledRoute,
-    runsRoute,
-    runDetailRoute,
+    authLayoutRoute.addChildren([setupRoute, loginRoute]),
+    dashboardLayoutRoute.addChildren([
+        dagsRoute,
+        dagDetailRoute,
+        scheduledRoute,
+        runsRoute,
+        runDetailRoute,
+    ]),
 ]);
 
 export const router = createRouter({
+    context: { queryClient },
     defaultPreload: "intent",
     routeTree,
 });

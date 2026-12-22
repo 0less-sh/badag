@@ -22,6 +22,18 @@ import {
     DAG_TASK_TYPE_MAX_LENGTH,
 } from "./constants.ts";
 
+export {
+    account,
+    accountRelations,
+    authSetup,
+    rateLimit,
+    session,
+    sessionRelations,
+    user,
+    userRelations,
+    verification,
+} from "./auth-schema.ts";
+
 // Logical DAG
 export const dags = sqliteTable(
     "dags",

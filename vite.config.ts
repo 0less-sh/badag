@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import ultracite from "ultracite/oxfmt";
 import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
@@ -15,7 +17,21 @@ const ignorePatterns = [
     ...(core.ignorePatterns ?? []),
 ];
 
+const sqlTextPlugin = {
+    enforce: "pre",
+    load(id: string) {
+        if (!id.endsWith(".sql")) {
+            return;
+        }
+
+        return `export default ${JSON.stringify(readFileSync(id, "utf-8"))};`;
+    },
+    name: "badag-sql-text",
+} as const;
+
 export default defineProject({
+    plugins: [sqlTextPlugin],
+
     fmt: {
         ...ultracite,
         ignorePatterns,
