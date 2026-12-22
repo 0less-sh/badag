@@ -21,7 +21,20 @@ const { default: getTsrsExePath } = resolveTsrs(
 
 const tsrsPath = getTsrsExePath({ fs, module: { createRequire }, path, url });
 
+const sqlTextPlugin = {
+    name: "badag-sql-text",
+    enforce: "pre",
+    load(id: string) {
+        if (!id.endsWith(".sql")) {
+            return;
+        }
+
+        return `export default ${JSON.stringify(fs.readFileSync(id, "utf-8"))};`;
+    },
+} as const;
+
 export default defineConfig({
+    plugins: [sqlTextPlugin],
     pack: {
         entry: {
             contract: "./src/api/contract.ts",

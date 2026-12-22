@@ -3,6 +3,7 @@ import type { GraphSpec } from "@badag/sdk";
 import { getDoStub } from "@cffn/cffn";
 import { implement } from "@orpc/server";
 
+import type { AuthSession } from "../auth/types.ts";
 import { SCHEDULER_NAME } from "../constants.ts";
 import { constants as mainConstants } from "../db/main/index.ts";
 import type { RuntimeEnv } from "../env.ts";
@@ -31,6 +32,7 @@ import type { DagDetail, RunView } from "./types.ts";
 export interface ApiContext {
     readonly env: RuntimeEnv;
     readonly executionCtx: ExecutionContext;
+    readonly session: AuthSession | null;
 }
 
 const os = implement(contract).$context<ApiContext>();

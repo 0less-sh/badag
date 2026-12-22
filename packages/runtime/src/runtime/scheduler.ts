@@ -1,5 +1,6 @@
 import { durableObject, getDoStub } from "@cffn/cffn";
 
+import { ensureMainMigrations } from "../db/main/migrate.ts";
 import type { RuntimeEnv } from "../env.ts";
 import { mainDb } from "./catalog.ts";
 import { workflowNamespace } from "./namespace.ts";
@@ -40,12 +41,14 @@ export const Scheduler = durableObject({
     methods: {
         async reconcile(ctx, now = Date.now()) {
             await runExclusive(ctx.vars, async () => {
+                await ensureMainMigrations(ctx.env.MAIN_DB);
                 await reconcileSchedules(mainDb(ctx.env), effectsOf(ctx), now);
             });
         },
 
         async wake(ctx) {
             await runExclusive(ctx.vars, async () => {
+                await ensureMainMigrations(ctx.env.MAIN_DB);
                 await armSchedulerAlarm(
                     mainDb(ctx.env),
                     effectsOf(ctx),
@@ -57,6 +60,7 @@ export const Scheduler = durableObject({
 
     alarm: async (ctx) => {
         await runExclusive(ctx.vars, async () => {
+            await ensureMainMigrations(ctx.env.MAIN_DB);
             await reconcileSchedules(
                 mainDb(ctx.env),
                 effectsOf(ctx),

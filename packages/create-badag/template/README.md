@@ -30,12 +30,19 @@ export default runtime({ dags });
 
 ```sh
 bun install
+cp .dev.vars.example .dev.vars
 bun run dev
 ```
 
-`bun run dev` starts `cf dev`. Before the Worker or dashboard starts, `badag()` from `@badag/vite` applies the main D1 migrations shipped by `@badag/runtime` to the fixed local zero-UUID database. The Durable Object SQLite migrations run inside each run's DO. Open <http://localhost:5173> for the dashboard; the API stays under `/api` (oRPC for typed clients, REST/OpenAPI for everything else) and `/api/*` runs the Worker before static assets are matched. Client routes outside `/api` fall back to the dashboard's `index.html`.
+Set `BADAG_SETUP_KEY` to a one-time setup code and `BETTER_AUTH_SECRET` to at least 32 random characters (`openssl rand -base64 32`). For deployment, set both as Worker secrets with your deploy tool.
+
+`bun run dev` starts `cf dev`. `badag()` from `@badag/vite` applies the main D1 migrations shipped by `@badag/runtime` to the fixed local zero-UUID database on dev startup; the runtime also auto-migrates any pending main migration before database work, including the setup submit on a fresh production D1. The Durable Object SQLite migrations run inside each run's DO. Open <http://localhost:5173> for the dashboard; the API stays under `/api` (oRPC for typed clients, REST/OpenAPI for everything else) and `/api/*` runs the Worker before static assets are matched. Client routes outside `/api` fall back to the dashboard's `index.html`.
+
+Open <http://localhost:5173/auth/setup> to create the first administrator with the setup key, email, and password from `.dev.vars`. Setup redirects to <http://localhost:5173/auth/login>; after signing in, the dashboard and API are available until you sign out.
 
 ## API
+
+Authentication endpoints are public: `GET /api/auth/status`, `POST /api/auth/setup`, `POST /api/auth/sign-in/email`, `POST /api/auth/sign-out`, and `GET /api/auth/get-session`. All data routes below and the `/api/runs/{id}/events` WebSocket require a signed-in session cookie; sign in through the dashboard. `/api/docs` and `/api/openapi.json` stay public.
 
 | RPC procedure | REST endpoint | Input |
 | --- | --- | --- |
@@ -51,6 +58,7 @@ bun run dev
 
 - Scalar reference: <http://localhost:5173/api/docs>
 - OpenAPI document: <http://localhost:5173/api/openapi.json>
+- Auth pages: `/auth/setup` and `/auth/login`
 
 The typed contract (and a `RuntimeClient` type) is exported from `@badag/runtime/contract`.
 
@@ -67,16 +75,17 @@ The DAG set is fixed at compile time. A DAG's implementations are JavaScript in 
 `badagWorker()` from `@badag/runtime/config` owns:
 
 - `MAIN_DB`: auto-provisioned in production; fixed zero-UUID id locally.
+- `BADAG_SETUP_KEY`, `BETTER_AUTH_SECRET`: Worker secrets, read locally from `.dev.vars` (see `.dev.vars.example`).
 - `WorkflowOrchestrator`: the per-run SQLite Durable Object export.
 - `Scheduler`: the cron scheduler Durable Object export.
 
-The starter config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite` applies `@badag/runtime`'s main D1 migrations on dev startup and serves the prebuilt dashboard assets in dev; on build it emits those assets into the client asset output.
+The starter config adds the host-owned static assets routing: `runWorkerFirst: ["/api/*"]` and `notFoundHandling: "single-page-application"`. `badag()` from `@badag/vite` applies `@badag/runtime`'s main D1 migrations on dev startup and serves the prebuilt dashboard assets in dev; on build it emits those assets into the client asset output. The runtime also auto-migrates `MAIN_DB` before each runtime entrypoint touches it, matching `d1_migrations` bookkeeping with `cf d1 migrations apply`.
 
 Do not share modules between `cloudflare.config.ts` and the Worker runtime. The Cloudflare Vite plugin adds every module imported by the config file to `server.fs.deny`; a runtime module imported by both fails to load in dev.
 
 ## Storage
 
-- Main D1 catalog: DAGs, revisions, tasks/edges, run index.
+- Main D1 catalog: DAGs, revisions, tasks/edges, run index, Better Auth users/sessions/accounts/verification/rate limits.
 - Per-run DO SQLite: one run, node snapshot, edges, attempts, event log.
 
 A run row is created in D1 first; the DO named `run-<id>` owns execution. The two databases share the run id, not a foreign key.

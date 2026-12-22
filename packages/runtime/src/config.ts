@@ -6,6 +6,8 @@ import { bindings, defineWorker, exports } from "cf/config";
 // from a denied file in dev. `config.test.ts` asserts these values match
 // `constants.ts`.
 const MAIN_DB_BINDING = "MAIN_DB";
+const BADAG_SETUP_KEY_BINDING = "BADAG_SETUP_KEY";
+const BETTER_AUTH_SECRET_BINDING = "BETTER_AUTH_SECRET";
 const ORCHESTRATOR_EXPORT = "WorkflowOrchestrator";
 const SCHEDULER_EXPORT = "Scheduler";
 
@@ -61,6 +63,8 @@ export function badagWorker(options: BadagWorkerOptions) {
         entrypoint: options.entrypoint,
         env: {
             [MAIN_DB_BINDING]: databaseBinding(options),
+            [BADAG_SETUP_KEY_BINDING]: bindings.secret(),
+            [BETTER_AUTH_SECRET_BINDING]: bindings.secret(),
         },
         exports: {
             [ORCHESTRATOR_EXPORT]: exports.durableObject({

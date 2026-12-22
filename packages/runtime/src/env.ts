@@ -6,4 +6,6 @@
  */
 export interface RuntimeEnv {
     readonly MAIN_DB: D1Database;
+    readonly BADAG_SETUP_KEY?: string;
+    readonly BETTER_AUTH_SECRET?: string;
 }
