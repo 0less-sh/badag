@@ -12,7 +12,7 @@ import type { RuntimeEnv } from "../env.ts";
 
 export type MainDatabase = DrizzleD1Database<typeof schema>;
 
-/** The D1-backed main database. Migrations are applied by `cf`. */
+/** The D1-backed main database; callers apply pending migrations first. */
 export const mainDb = (env: RuntimeEnv): MainDatabase =>
     drizzle(env.MAIN_DB, { schema });
 

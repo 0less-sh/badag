@@ -38,7 +38,6 @@ const built = new DAG("pricing")
 
 checkSpec(built.spec); // []
 built.implementations.get("extract");
-await built.hash();
 ```
 
 `build()` separates the frozen, serializable `spec` from the implementation map keyed by node key. Mutations are transactional: a rejected batch leaves no partial node, edge, or implementation.
@@ -46,8 +45,8 @@ await built.hash();
 ## API
 
 - `createGraph(key)` / `Graph`: `addNodes`, `link`, `order`, `spec`.
-- `defineNode(definition)` / `DAG`: `add`, `addAll`, `link`, `spec`, `build`, `hash`.
-- `build()` returns `{ spec, implementations, hash }`.
+- `defineNode(definition)` / `DAG`: `add`, `addAll`, `link`, `spec`, `build`.
+- `build()` returns `{ spec, implementations }`.
 - `checkSpec(spec)` reports `duplicate-node`, `unknown-node`, `self-edge`, and `cycle` findings without throwing.
 - Helpers: `canonicalStringify`, `freezeConfig`, `orderSpec`, `SPEC_VERSION`, `GRAPH_FINDING_CODE`.
 - Types include `GraphSpec`, `GraphNode`, `GraphEdge`, `GraphFinding`, `NodeDefinition`, `BuiltDAG`, `Implementation`, `NodeContext`, and `NodeLog`.

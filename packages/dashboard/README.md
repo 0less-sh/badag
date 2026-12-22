@@ -1,6 +1,6 @@
 # @badag/dashboard
 
-Optional lightweight React dashboard for a Badag runtime Worker: DAG catalog, graph view, recent runs, live run detail over the runtime event stream, and first-run setup/login pages. It is a static SPA, never runs in the Worker, and talks to the runtime's `/api` endpoints and `/api/runs/{id}/events` WebSocket.
+Optional lightweight React dashboard for a Badag runtime Worker: DAG catalog, schedules, recent runs, live run detail over the runtime event stream, and first-run setup/login pages. It is a static SPA, never runs in the Worker, and talks to the runtime's `/api` endpoints and `/api/runs/{id}/events` WebSocket.
 
 ## Installation
 

@@ -111,7 +111,7 @@ export function AuthSetupView() {
 
     return (
         <AuthCard
-            description="The first account becomes the administrator. Other accounts can be added later."
+            description="The first account becomes the administrator."
             footer={
                 <p>
                     Already set up?{" "}

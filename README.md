@@ -17,7 +17,7 @@
   <img alt="Apache-2.0 license" src="https://img.shields.io/badge/Apache--2.0-license-blue" />
 </p>
 
-Badag is a TypeScript toolkit for defining task graphs, running them on Cloudflare Workers, and watching them work. Define DAGs with one dialect, keep the graph as plain data, and keep your code keyed by node.
+Badag is a TypeScript toolkit for defining DAGs, running them on Cloudflare Workers, and watching them work. Define DAGs with one dialect, keep the graph as plain data, and keep your code keyed by node.
 
 > **The graph is data. Code is keyed by node.**
 
@@ -52,10 +52,9 @@ export const etl = dag("etl").parse`${extract} >> ${load}`;
 | --- | --- |
 | [`create-badag`](packages/create-badag/README.md) | Scaffold a Badag starter Worker. |
 | [`@badag/sdk`](packages/sdk/README.md) | Define DAGs: builder, presets, wiring notation, checks, and registry. |
-
-| [`@badag/runtime`](packages/runtime/README.md) | Run DAGs on Workers with Durable Objects, D1, RPC, and OpenAPI docs. |
+| [`@badag/runtime`](packages/runtime/README.md) | Run DAGs on Workers with Durable Objects, D1, auth, RPC, and OpenAPI docs. |
 | [`@badag/vite`](packages/vite/README.md) | Serve and build the dashboard in a Worker host. |
-| [`@badag/dashboard`](packages/dashboard/README.md) | Optional React dashboard, bundled into `@badag/vite`. |
+| [`@badag/dashboard`](packages/dashboard/README.md) | Private React dashboard for DAGs, schedules, runs, and auth; bundled into `@badag/vite`. |
 | [`@badag/core`](packages/core/README.md) | Internal graph core, bundled into the SDK and runtime. |
 
 ## Contributing

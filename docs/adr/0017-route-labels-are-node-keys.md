@@ -1,8 +1,8 @@
 # Route labels are node keys
 
-**Status**: accepted
+**Status**: Accepted
 
-The notation has one vocabulary: an edge out of a router is labeled with the target node's key, and there is no label override. `labeled` and its operand types are removed; a wiring operand is a task or a flat list of tasks.
+The notation has one vocabulary: an edge out of a router is labeled with the target node's key, and there is no label override. `labeled` and its operand types are removed; a wiring operand is a node definition or a flat list of node definitions.
 
 ## Context
 

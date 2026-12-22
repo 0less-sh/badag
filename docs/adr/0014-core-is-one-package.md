@@ -1,35 +1,30 @@
-# Core is one package; dialects stay separate
+# Core is one package; the dialect lives in the SDK
 
-**Status**: accepted
+**Status**: Accepted.
 
-`@badag/core` owns the task-agnostic graph primitive and DAG builder. `@badag/graph` and `@badag/dag` are merged into it. The dialect package remains separate, and `@badag/sdk` bundles both.
+`@badag/core` owns the task-agnostic graph layer and the node-definition layer. The dialect lives inside `@badag/sdk`, which bundles core. `@badag/runtime` depends on `@badag/sdk` and bundles core for its own use. There is no separate dialect package and no published core package.
 
 ## Context
 
-ADR 0011 split the stack into `graph`, `dag`, `dialect`, and `sdk` to make the dependency direction visible. The graph/dag seam is not an independently shipped or independently consumed interface:
-
-- Both packages are private workspace packages; only `@badag/sdk` is published.
-- Every consumer imports both.
-- The split adds two manifests, two tsconfigs, two vitest configs, and two package entries without an adapter or a separate release.
+Splitting `@badag/graph`, `@badag/dag`, and a dialect package made the dependency direction visible, but the split packages were private and always consumed together. The dialect has no independent consumer or release; its vocabulary changes with the SDK as one definition API.
 
 ## Decision
 
-- Merge `@badag/graph` and `@badag/dag` into `@badag/core`.
-- Keep the layers as `src/graph` and `src/dag` with one dependency direction: `dag` may import `graph`, never the reverse.
-- Export both layers from the package root.
-- The dialect package depends on `@badag/core` only.
-- `@badag/sdk` bundles `@badag/core` and the dialect package.
-- Remove the old package names. No compatibility shims.
+- Keep the graph and node-definition layers as `src/graph` and `src/dag` inside `@badag/core`, with one dependency direction: `dag` may import `graph`, never the reverse.
+- Export both layers from the core package root for use inside the workspace.
+- `@badag/sdk` owns the dialect (`src/dialect`) and the DAG registry (`src/registry`), and bundles `@badag/core` into its published output.
+- `@badag/runtime` depends on `@badag/sdk` for definitions and registry compilation; it imports core utilities internally and bundles them at build time.
+- Remove old package names. No compatibility shims.
 
 ## Consequences
 
-- One fewer package boundary and one fewer set of package configuration.
-- The graph/dag layering remains enforced by source layout and tests, not by package resolution.
-- Workspace imports change from `@badag/graph` and `@badag/dag` to `@badag/core`; the published SDK surface does not change.
-- If the graph layer ever needs independent publication, it can be extracted again. There is no consumer or release pressure for that today.
+- Fewer package boundaries and no package resolution boundary between graph and definition layers; the layering is enforced by source layout and tests.
+- Published consumers only install `@badag/sdk` (definitions) and `@badag/runtime` (execution).
+- If the graph layer ever needs independent publication, it can be extracted again; there is no release pressure today.
 
 ## Considered options
 
-- **Keep both packages and add `@badag/core` as an aggregate.** Rejected: it increases the package count instead of reducing it, and the aggregate would be a pass-through.
-- **Merge the dialect package into core.** Rejected: dialect vocabulary changes independently and must remain swappable for future dialects.
-- **Move graph and dag into `@badag/sdk`.** Rejected: the dialect depends on core, and the SDK is the publisher, not the core implementation.
+- **Keep graph and definition as separate published packages.** Rejected: both are internal workspace packages and every consumer imports both.
+- **Merge the dialect into core.** Rejected: core stays task- and syntax-agnostic; the dialect vocabulary changes independently.
+- **Move graph and definition into `@badag/sdk`.** Rejected: the runtime needs graph utilities and bundling core separately keeps that seam explicit.
+

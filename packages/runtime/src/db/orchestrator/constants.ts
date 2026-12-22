@@ -46,18 +46,13 @@ export const LIST_RUN_STATUS = [
     ENUM_RUN_STATUS.Cancelled,
 ] as const;
 
-// Lifecycle of one node in a run. `queued` and `running` are transient;
+// Lifecycle of one node in a run. `pending` and `running` are transient;
 // `skipped` and `cancelled` are terminal but not failures.
 export const ENUM_NODE_STATUS = {
     /**
      * The row exists, but dependencies, routes, or a wake-up time are unmet.
      */
     Pending: "pending",
-
-    /**
-     * Ready to execute and waiting for the orchestrator turn.
-     */
-    Queued: "queued",
 
     /**
      * Executing, or suspended on a waiter and carrying `wakeAt`.
@@ -90,7 +85,6 @@ export type NodeStatus =
 
 export const LIST_NODE_STATUS = [
     ENUM_NODE_STATUS.Pending,
-    ENUM_NODE_STATUS.Queued,
     ENUM_NODE_STATUS.Running,
     ENUM_NODE_STATUS.Succeeded,
     ENUM_NODE_STATUS.Failed,

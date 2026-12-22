@@ -1,7 +1,8 @@
 # Installable runtime and starter layout
 
 Investigation date: **2026-12-13**. Package versions and doc pages were observed on
-that date.
+that date. This is a historical research snapshot; current decisions live in
+`GLOSSARY.md` and `docs/adr/`.
 
 Scope: how to turn `examples/playground` into a starter that contains only DAG
 definitions and a Worker entrypoint, while moving the workflow runtime, HTTP API,
@@ -1042,9 +1043,8 @@ separate from packaging but affects the public starter API.
 ### 7.1 Static SPA, not TanStack Start SSR
 
 The runtime UI is a dashboard with no server-rendered data. The earlier
-architecture decision for the dashboard was a static SPA (`docs/adr/
-0019-dashboard-is-a-static-spa.md`), and the current TanStack Start app contains
-only a demo page. Recommendation:
+architecture decision for the dashboard was a static SPA, and the current
+TanStack Start app contains only a demo page. Recommendation:
 
 - Use React + TanStack Router as a plain Vite SPA with `base: "/_badag/"`.
 - Build to `packages/runtime/ui`.
@@ -1343,8 +1343,7 @@ virtual-entry workaround via `build.rolldownOptions.input`.
 - Convert the runtime app to a static SPA.
 - Build the DAG list, run list, run detail, and cancel/run-now flows.
 - Implement `badag()` asset injection and verify dev/build.
-- Update `docs/adr/0019` or add a new ADR recording the static-SPA decision for
-  the installed runtime.
+- Record the static-SPA decision for the installed runtime in an ADR.
 
 ### Phase 6 — Template and distribution
 

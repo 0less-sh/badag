@@ -2,8 +2,9 @@
  * Identifier conventions the dialect enforces.
  *
  * The rule applies to DAG ids and node keys: Unicode letters and numbers,
- * underscore, dot, and dash, at most 250 characters. Route labels are not node
- * keys, so they only have to be present and not whitespace.
+ * underscore, dot, and dash, at most 250 characters. In the dialect a route
+ * label names a target node key, so declared labels must be present; the
+ * label-key match itself is checked by `checkDialect`.
  */
 
 /** The dialect's maximum key length. */
@@ -50,10 +51,10 @@ export function assertDagKey(label: string, value: string): void {
 }
 
 /**
- * Validate a route label.
+ * Validate a route label's presence.
  *
- * A route label names a selection, not a node, so it need not follow the key
- * convention; it only has to be a non-empty, non-whitespace string.
+ * A route label names a target node key in the dialect; whether an outgoing
+ * edge actually matches it is a dialect finding, not a construction error.
  */
 export function assertRouteLabel(label: string): void {
     if (label.trim() === "") {

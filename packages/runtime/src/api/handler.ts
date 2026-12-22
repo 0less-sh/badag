@@ -22,7 +22,7 @@ const generateDocument = (): Promise<OpenAPIDocument<"3.2.0">> =>
         base: {
             info: {
                 description:
-                    "Headless DAG runtime: DAG catalog, run orchestration, and workflow snapshots.",
+                    "Headless DAG runtime: DAG catalog, run orchestration, and run snapshots.",
                 title: "Badag Runtime API",
                 version: RUNTIME_VERSION,
             },

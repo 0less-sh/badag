@@ -88,7 +88,7 @@ export const contract = oc.router({
                     method: "POST",
                     operationId: "cancelRun",
                     path: "/runs/{id}/cancel",
-                    summary: "Cancel a running workflow",
+                    summary: "Cancel a run",
                     tags: ["runs"],
                 })
             )
@@ -120,7 +120,7 @@ export const contract = oc.router({
                     method: "GET",
                     operationId: "getRun",
                     path: "/runs/{id}",
-                    summary: "Get a run and its workflow snapshot",
+                    summary: "Get a run and its snapshot",
                     tags: ["runs"],
                 })
             )

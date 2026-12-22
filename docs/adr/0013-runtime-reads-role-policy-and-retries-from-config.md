@@ -1,6 +1,6 @@
 # The runtime reads roles, policies, and retries from node config
 
-**Status**: accepted
+**Status**: Accepted
 
 A node's execution contract lives in its config, not in a new spec field. The runtime interprets exactly three keys — `role`, `triggerRule`, and `retries` — and treats every other config entry as opaque. `role` is `compute` (the default), `router`, or `waiter`; `triggerRule` is an activation-policy name defaulting to `all_success`; `retries` is a non-negative integer defaulting to `0`.
 
@@ -15,15 +15,16 @@ ADR 0011 established three node roles, and ADR 0012 made routing a runtime conce
 - `config.retries` bounds sequential retries. Invalid values fail that node.
 - Policy names are the dialect's trigger-rule strings; the graph layer stores the string and never switches on it.
 - A router returns labels or explicit node keys; that selection algebra is ADR 0012's, not a config key.
+- The runtime special-cases the dialect's waiter-like preset types (`delay`, `sensor`, `trigger`) by `type` before consulting `role`; all other nodes dispatch by `role`. The graph layer still never reads `type`.
 - A node-level config problem fails the node and lets the rest of the run continue when a run is advanced directly from stored state. The runtime's registration pass rejects those configs at startup instead (see below).
 
 ## Consequences
 
 - Adding a role or a policy does not change `GraphSpec`, so no spec version bump and no fixture churn.
-- A custom node type becomes a router by setting `config.role`; the runtime never switches on `type`, so custom types need no runtime change.
+- A custom node type becomes a router by setting `config.role`; custom types need no runtime change. The three built-in waiter-like types are recognized by type so they can run without an implementation callback.
 - The contract is persisted with the graph and travels to the runtime without a side channel, which is what a replay from storage requires.
 - The dialect's factories validate the values they set. The runtime additionally rejects unknown `role`, `triggerRule`, and `retries` values at registration (`validateRegistry`), so a Worker with such a DAG never starts; a spec loaded from storage that bypasses registration still fails its node at runtime.
-- The runtime's role handling stays small: compute and waiter are both "await the implementation", and only the router has extra behavior.
+- The runtime's role handling stays small: compute and waiter are both "await the implementation", and only the router interprets its result as a route selection.
 
 ## Considered options
 

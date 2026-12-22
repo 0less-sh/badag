@@ -97,7 +97,7 @@ export const parseCliArgs = (argv: readonly string[]): CliOptions => {
     return { destination, force, help, noInstall, version };
 };
 
-const HELP_TEXT = `Usage: bun create badag [destination] [options]
+const HELP_TEXT = `Usage: create-badag [destination] [options]
 
 Create a Badag starter project from the @badag packages.
 
@@ -108,9 +108,9 @@ Options:
       --no-install Skip installing dependencies
 
 Examples:
-  bun create badag
-  bun create badag my-dag-worker
-  bun create badag my-dag-worker --no-install
+  create-badag
+  create-badag my-dag-worker
+  create-badag my-dag-worker --no-install
 `;
 
 export const detectPackageManager = (
@@ -181,7 +181,7 @@ export const runCli = async (
         options = parseCliArgs(argv);
     } catch (error) {
         console.error(error instanceof Error ? error.message : String(error));
-        console.error("\nRun `bun create badag --help` for usage.");
+        console.error("\nRun `create-badag --help` for usage.");
 
         return 1;
     }
