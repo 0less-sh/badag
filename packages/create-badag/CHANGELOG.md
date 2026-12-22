@@ -1,5 +1,11 @@
 # create-badag
 
+## 0.1.4
+
+### Patch Changes
+
+- [#65](https://github.com/get-badag/badag/pull/65) [`1c83310`](https://github.com/get-badag/badag/commit/1c83310245c82891b7d1f8bc0defbcd0dd318070) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Remove unused content hashing and the unused trigger `run` option from the SDK, drop the unused `queued` node status from the runtime contract, align package metadata (license, descriptions), and update the READMEs, glossary, and ADRs with the runtime, schedule, and authentication model.
+
 ## 0.1.3
 
 ### Patch Changes
