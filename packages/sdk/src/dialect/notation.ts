@@ -30,7 +30,6 @@ const LEFT_SHIFT = "<<";
 
 // Operands cross the template boundary untyped for JavaScript callers; these
 // checks establish the domain value before use.
-// oxlint-disable anti-slop/no-runtime-typeof
 // oxlint-disable anti-slop/no-unknown-parameters
 function describe(value: unknown): string {
     try {
@@ -87,7 +86,6 @@ function operandGroup(
 
     return group;
 }
-// oxlint-enable anti-slop/no-runtime-typeof
 // oxlint-enable anti-slop/no-unknown-parameters
 
 /**

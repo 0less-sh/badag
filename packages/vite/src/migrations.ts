@@ -40,7 +40,7 @@ const resolveCfBinary = (root: string): string => {
 
     // SAFETY: package.json is generated package metadata; only `bin` is read.
     const manifest = JSON.parse(
-        readFileSync(manifestPath, "utf-8")
+        readFileSync(manifestPath, "utf8")
     ) as PackageManifest;
 
     const bin = isString(manifest.bin) ? manifest.bin : manifest.bin?.cf;
@@ -93,7 +93,7 @@ const runCf = async (
             [binary, ...args],
             {
                 cwd: root,
-                encoding: "utf-8",
+                encoding: "utf8",
             }
         );
 

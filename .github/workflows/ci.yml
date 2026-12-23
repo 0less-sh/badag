@@ -39,5 +39,13 @@ jobs:
             - name: Unit tests
               run: vp test run
 
+            - name: Install Chromium for dashboard browser tests
+              working-directory: packages/dashboard
+              run: vp exec playwright install --with-deps chromium
+
+            - name: Dashboard tests
+              working-directory: packages/dashboard
+              run: vp test run
+
             - name: Build
               run: vp run build

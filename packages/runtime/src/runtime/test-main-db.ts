@@ -21,7 +21,7 @@ export function createMainDatabase(): MainDatabase {
     for (const file of migrationFiles) {
         for (const statement of readFileSync(
             new URL(file, directory),
-            "utf-8"
+            "utf8"
         ).split("--> statement-breakpoint")) {
             if (statement.trim().length > 0) {
                 sqlite.exec(statement);

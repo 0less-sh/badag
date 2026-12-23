@@ -21,7 +21,7 @@ const readVersion = (): string => {
     try {
         const content = readFileSync(
             new URL("../package.json", import.meta.url),
-            "utf-8"
+            "utf8"
         );
 
         return (

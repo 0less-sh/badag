@@ -91,7 +91,6 @@ export async function registerDag(
     }));
 
     // Writes are ordered so the task rows exist before edges reference them.
-    // oxlint-disable-next-line eslint/no-await-in-loop
     for (
         let offset = 0;
         offset < taskRows.length;
@@ -135,7 +134,6 @@ export async function registerDag(
         };
     });
 
-    // oxlint-disable-next-line eslint/no-await-in-loop
     for (
         let offset = 0;
         offset < edgeRows.length;

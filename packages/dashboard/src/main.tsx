@@ -7,7 +7,6 @@ import "@fontsource-variable/archivo/wdth.css";
 import "@fontsource-variable/martian-mono/wdth.css";
 import "./styles.css";
 
-import "./lib/agent.ts";
 import { queryClient } from "./lib/query-client.ts";
 import { router } from "./router.tsx";
 
@@ -24,3 +23,32 @@ createRoot(rootElement).render(
         </QueryClientProvider>
     </StrictMode>
 );
+
+const loadAgent = (): void => {
+    void import("./lib/agent.ts");
+};
+
+const scheduleAgent = (): void => {
+    if (!("PerformanceObserver" in globalThis)) {
+        window.setTimeout(loadAgent, 0);
+
+        return;
+    }
+
+    const observer = new PerformanceObserver((list) => {
+        if (
+            !list
+                .getEntries()
+                .some((entry) => entry.name === "first-contentful-paint")
+        ) {
+            return;
+        }
+
+        observer.disconnect();
+        loadAgent();
+    });
+
+    observer.observe({ buffered: true, type: "paint" });
+};
+
+scheduleAgent();

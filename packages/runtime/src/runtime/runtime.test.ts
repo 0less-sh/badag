@@ -20,7 +20,7 @@ const MIGRATION = readFileSync(
         "../db/orchestrator/migrations/0000_regular_agent_brand.sql",
         import.meta.url
     ),
-    "utf-8"
+    "utf8"
 ).split("--> statement-breakpoint");
 
 /**

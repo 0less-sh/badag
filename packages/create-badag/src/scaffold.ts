@@ -96,7 +96,7 @@ const copyTemplateDirectory = (
                 : entry.name;
 
         const destinationPath = path.join(targetDirectory, outputName);
-        const content = readFileSync(sourcePath, "utf-8");
+        const content = readFileSync(sourcePath, "utf8");
 
         writeFileSync(destinationPath, replacePlaceholders(content, options));
         files.push(path.relative(templateRoot, destinationPath));

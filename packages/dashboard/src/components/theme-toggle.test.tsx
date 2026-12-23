@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser/context";
+import { render } from "vitest-browser-react";
 
 import { setTheme } from "../lib/theme.ts";
 import { ThemeToggle } from "./theme-toggle.tsx";
@@ -14,23 +14,27 @@ describe(ThemeToggle, () => {
     });
 
     it("keyboard toggles the dark theme", async () => {
-        render(<ThemeToggle />);
+        const screen = await render(<ThemeToggle />);
 
         const button = screen.getByRole("button", { name: "Dark theme" });
-        expect(button.getAttribute("aria-pressed")).toBe("false");
 
-        const user = userEvent.setup();
-        button.focus();
-        await user.keyboard(" ");
+        await expect.element(button).toBeVisible();
+        await expect.element(button).toBeInViewport();
+        await expect.element(button).toHaveAttribute("aria-pressed", "false");
 
-        expect(button.getAttribute("aria-pressed")).toBe("true");
+        button.element().focus();
+        await expect.element(button).toHaveFocus();
+
+        await userEvent.keyboard(" ");
+
+        await expect.element(button).toHaveAttribute("aria-pressed", "true");
         expect(
             document.documentElement.classList.contains("dark")
         ).toBeTruthy();
     });
 
     it("an agent can find and change the dark theme", async () => {
-        render(<ThemeToggle />);
+        await render(<ThemeToggle />);
 
         const components = agent
             .snapshot()
@@ -52,11 +56,9 @@ describe(ThemeToggle, () => {
 
         expect(result.ok).toBeTruthy();
 
-        expect(
-            screen
-                .getByRole("button", { name: "Dark theme" })
-                .getAttribute("aria-pressed")
-        ).toBe("true");
+        await expect
+            .element(page.getByRole("button", { name: "Dark theme" }))
+            .toHaveAttribute("aria-pressed", "true");
         expect(
             document.documentElement.classList.contains("dark")
         ).toBeTruthy();

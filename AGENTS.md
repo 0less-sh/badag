@@ -20,7 +20,7 @@ Vite+ (`vp`) is the unified toolchain. Built-ins run in the current package (`vp
 
 - `vp install` after changing dependencies; keep `pnpm-lock.yaml` in sync.
 - `vp check --fix` for formatting and lint, then `vp check` to verify.
-- `vp test run` for the workspace suite. `vp test run --since-last-run` (experimental) selects tests affected by recent edits, but run the full suite when selection is uncertain or before finishing.
+- `vp test run` for the workspace suite; for dashboard changes also run `vp test run` in `packages/dashboard` (it includes the Chromium Browser Mode test). `vp test run --since-last-run` (experimental) selects tests affected by recent edits, but run the full suite when selection is uncertain or before finishing.
 - `vp run typecheck` and `pnpm run build` for type checks and the production build.
 - For a cached `vp run` task, `vp run --dry-run --json <task>` explains cache hits and misses.
 

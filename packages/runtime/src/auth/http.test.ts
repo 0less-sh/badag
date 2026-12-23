@@ -268,7 +268,9 @@ describe("auth HTTP endpoints", () => {
         ]);
 
         expect(
-            [firstResponse.status, secondResponse.status].toSorted()
+            [firstResponse.status, secondResponse.status].toSorted(
+                (a, b) => a - b
+            )
         ).toStrictEqual([201, 409]);
 
         const users = await env.MAIN_DB.prepare(

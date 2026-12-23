@@ -32,8 +32,6 @@ export const isTerminalRun = (status: string): boolean =>
 
 // Values cross the implementation boundary untyped; these helpers establish
 // the domain value before it is stored or compared.
-// oxlint-disable anti-slop/no-runtime-typeof
-
 function activates(
     policy: string,
     outcomes: readonly WorkflowNodeStatus[]

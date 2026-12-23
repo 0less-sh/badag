@@ -28,7 +28,7 @@ const sqlTextPlugin = {
         // Only SQL modules need the JavaScript hook; skip the rest in Rust.
         filter: { id: /\.sql$/u },
         handler(id: string) {
-            return `export default ${JSON.stringify(fs.readFileSync(id, "utf-8"))};`;
+            return `export default ${JSON.stringify(fs.readFileSync(id, "utf8"))};`;
         },
     },
 } as const;

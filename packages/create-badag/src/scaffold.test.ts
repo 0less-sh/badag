@@ -92,10 +92,7 @@ describe("create-badag", () => {
             // SAFETY: scaffoldProject wrote this package.json from the
             // starter template, and the fields below are asserted on it.
             const manifest = JSON.parse(
-                readFileSync(
-                    path.join(targetDirectory, "package.json"),
-                    "utf-8"
-                )
+                readFileSync(path.join(targetDirectory, "package.json"), "utf8")
             ) as {
                 dependencies: Record<string, string>;
                 name: string;
@@ -127,7 +124,7 @@ describe("create-badag", () => {
 
             const cloudflareConfig = readFileSync(
                 path.join(targetDirectory, "cloudflare.config.ts"),
-                "utf-8"
+                "utf8"
             );
 
             expect({
@@ -139,7 +136,7 @@ describe("create-badag", () => {
                 },
                 dag: readFileSync(
                     path.join(targetDirectory, "src/dags/daily-pricing.ts"),
-                    "utf-8"
+                    "utf8"
                 ).includes("dag("),
                 gitignore: {
                     exists: existsSync(
@@ -154,7 +151,7 @@ describe("create-badag", () => {
                 ),
                 readme: readFileSync(
                     path.join(targetDirectory, "README.md"),
-                    "utf-8"
+                    "utf8"
                 ).includes("Badag Starter"),
                 targetDirectory,
             }).toStrictEqual({
@@ -196,7 +193,7 @@ describe("create-badag", () => {
                 })
             ).not.toThrow();
             expect(
-                readFileSync(path.join(targetDirectory, "keep.txt"), "utf-8")
+                readFileSync(path.join(targetDirectory, "keep.txt"), "utf8")
             ).toBe("keep");
         });
     });
