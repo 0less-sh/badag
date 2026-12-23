@@ -4,6 +4,7 @@ import {
     createRootRouteWithContext,
     createRoute,
     createRouter,
+    lazyRouteComponent,
     Link,
     Outlet,
     redirect,
@@ -29,13 +30,41 @@ import {
 } from "./lib/auth.ts";
 import { errorMessage } from "./lib/format.ts";
 import { queryClient } from "./lib/query-client.ts";
-import { AuthLoginView } from "./views/auth-login.tsx";
-import { AuthSetupView } from "./views/auth-setup.tsx";
-import { DagDetailView } from "./views/dag-detail.tsx";
-import { DagListView } from "./views/dag-list.tsx";
-import { RunDetailView } from "./views/run-detail.tsx";
-import { RunsListView } from "./views/runs-list.tsx";
-import { ScheduledListView } from "./views/scheduled-list.tsx";
+
+const AuthLoginView = lazyRouteComponent(
+    () => import("./views/auth-login.tsx"),
+    "AuthLoginView"
+);
+
+const AuthSetupView = lazyRouteComponent(
+    () => import("./views/auth-setup.tsx"),
+    "AuthSetupView"
+);
+
+const DagDetailView = lazyRouteComponent(
+    () => import("./views/dag-detail.tsx"),
+    "DagDetailView"
+);
+
+const DagListView = lazyRouteComponent(
+    () => import("./views/dag-list.tsx"),
+    "DagListView"
+);
+
+const RunDetailView = lazyRouteComponent(
+    () => import("./views/run-detail.tsx"),
+    "RunDetailView"
+);
+
+const RunsListView = lazyRouteComponent(
+    () => import("./views/runs-list.tsx"),
+    "RunsListView"
+);
+
+const ScheduledListView = lazyRouteComponent(
+    () => import("./views/scheduled-list.tsx"),
+    "ScheduledListView"
+);
 
 function NotFoundView() {
     return (

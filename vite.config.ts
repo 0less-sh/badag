@@ -25,12 +25,12 @@ const ignorePatterns = [
 
 const sqlTextPlugin = {
     enforce: "pre",
-    load(id: string) {
-        if (!id.endsWith(".sql")) {
-            return;
-        }
-
-        return `export default ${JSON.stringify(readFileSync(id, "utf-8"))};`;
+    load: {
+        // Only SQL modules need the JavaScript hook; skip the rest in Rust.
+        filter: { id: /\.sql$/u },
+        handler(id: string) {
+            return `export default ${JSON.stringify(readFileSync(id, "utf-8"))};`;
+        },
     },
     name: "badag-sql-text",
 } as const;
@@ -66,5 +66,7 @@ export default defineProject({
 
     test: {
         include: ["**/*.test.ts"],
+        isolate: false,
+        maxWorkers: 3,
     },
 });

@@ -5,7 +5,7 @@
         "build": "next build",
         "dev": "next dev",
         "start": "serve out",
-        "typecheck": "next typegen && tsc --noEmit"
+        "typecheck": "next typegen && tsrs --noEmit --fast"
     },
     "dependencies": {
         "@badag/sdk": "workspace:*",
@@ -30,6 +30,7 @@
         "postcss": "^8.5.34",
         "serve": "^14.2.8",
         "tailwindcss": "^4.3.5",
+        "tsrs": "^7.1.0",
         "typescript": "^7.1.2"
     }
 }

@@ -132,16 +132,24 @@ export function badag(options: BadagDashboardOptions = {}): Plugin {
             }
         },
 
-        resolveId(id) {
-            if (id === VIRTUAL_ENTRY) {
-                return RESOLVED_VIRTUAL_ENTRY;
-            }
+        // Hook filters skip the JavaScript call for every other module. The
+        // guards stay for hosts that ignore filters.
+        resolveId: {
+            filter: { id: /^virtual:badag-dashboard-entry$/u },
+            handler(id) {
+                if (id === VIRTUAL_ENTRY) {
+                    return RESOLVED_VIRTUAL_ENTRY;
+                }
+            },
         },
 
-        load(id) {
-            if (id === RESOLVED_VIRTUAL_ENTRY) {
-                return "export {};";
-            }
+        load: {
+            filter: { id: /^\0?virtual:badag-dashboard-entry$/u },
+            handler(id) {
+                if (id === RESOLVED_VIRTUAL_ENTRY) {
+                    return "export {};";
+                }
+            },
         },
 
         async configureServer(server: ViteDevServer) {

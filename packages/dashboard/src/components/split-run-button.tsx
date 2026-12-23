@@ -1,8 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
-import { ScheduleRunDialog } from "./schedule-run-dialog.tsx";
+const ScheduleRunDialog = lazy(() =>
+    import("./schedule-run-dialog.tsx").then((module) => ({
+        default: module.ScheduleRunDialog,
+    }))
+);
 
 export function SplitRunButton({
     dagKey,
@@ -59,13 +63,17 @@ export function SplitRunButton({
                     </MenuContent>
                 </Menu>
             </div>
-            <ScheduleRunDialog
-                dagKey={dagKey}
-                onOpenChange={setScheduleOpen}
-                onSchedule={onSchedule}
-                open={scheduleOpen}
-                showTrigger={false}
-            />
+            {scheduleOpen ? (
+                <Suspense fallback={null}>
+                    <ScheduleRunDialog
+                        dagKey={dagKey}
+                        onOpenChange={setScheduleOpen}
+                        onSchedule={onSchedule}
+                        open={scheduleOpen}
+                        showTrigger={false}
+                    />
+                </Suspense>
+            ) : null}
         </>
     );
 }

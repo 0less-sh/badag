@@ -24,12 +24,12 @@ const tsrsPath = getTsrsExePath({ fs, module: { createRequire }, path, url });
 const sqlTextPlugin = {
     name: "badag-sql-text",
     enforce: "pre",
-    load(id: string) {
-        if (!id.endsWith(".sql")) {
-            return;
-        }
-
-        return `export default ${JSON.stringify(fs.readFileSync(id, "utf-8"))};`;
+    load: {
+        // Only SQL modules need the JavaScript hook; skip the rest in Rust.
+        filter: { id: /\.sql$/u },
+        handler(id: string) {
+            return `export default ${JSON.stringify(fs.readFileSync(id, "utf-8"))};`;
+        },
     },
 } as const;
 
