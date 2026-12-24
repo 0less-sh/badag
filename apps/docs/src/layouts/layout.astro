@@ -1,0 +1,45 @@
+---
+import { ClientRouter } from "astro:transitions";
+
+import { appName, siteUrl, withBasePath } from "@/lib/shared";
+
+import "@/styles/global.css";
+
+interface Props {
+    title: string;
+    description?: string;
+    image?: string;
+}
+
+const {
+    title,
+    description = "Guides for creating a Badag starter, writing DAGs with @badag/sdk, and running or scheduling them on Cloudflare Workers.",
+    image,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, siteUrl).href;
+---
+
+<html lang="en" transition:animate="none">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link
+            rel="icon"
+            type="image/svg+xml"
+            href={withBasePath("/icon.svg")}
+        />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={canonical} />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        {image && <meta property="og:image" content={image} />}
+        <meta name="twitter:card" content="summary_large_image" />
+        <ClientRouter />
+    </head>
+    <body class="flex min-h-screen flex-col">
+        <slot />
+    </body>
+</html>

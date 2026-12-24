@@ -14,12 +14,10 @@ const ignorePatterns = [
     "**/CHANGELOG.md",
     "**/README.md",
     "docs/**",
+    "apps/docs/.astro/**",
     "apps/docs/.cache/**",
-    "apps/docs/.next/**",
-    "apps/docs/.source/**",
     "apps/docs/content/**",
-    "apps/docs/next-env.d.ts",
-    "apps/docs/out/**",
+    "apps/docs/dist/**",
     ...(core.ignorePatterns ?? []),
 ];
 

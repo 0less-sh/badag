@@ -1,0 +1,53 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
+
+import { Docs } from "@/components/docs";
+import Layout from "@/layouts/layout.astro";
+import {
+    appName,
+    getPageImageUrl,
+    gitConfig,
+    stripBasePath,
+} from "@/lib/shared";
+import { source } from "@/lib/source";
+
+export const prerender = true;
+
+export const getStaticPaths = (() =>
+    source.getPages().map((page) => ({
+        params: { slug: decodeURI(page.slugs.join("/")) || undefined },
+        props: { page },
+    }))) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { page } = Astro.props;
+const { body: Content, toc } = await page.data.load();
+const pageTree = await source.serializePageTree(source.getPageTree());
+const markdownUrl = `${page.url}.md`;
+---
+
+<Layout
+    title={`${page.data.title} | ${appName}`}
+    description={page.data.description}
+    image={getPageImageUrl(page).url}
+>
+    <Docs
+        client:load
+        transition:persist="docs"
+        pathname={stripBasePath(Astro.url.pathname)}
+        params={Astro.params}
+        tree={pageTree}
+        title={page.data.title}
+        description={page.data.description}
+        toc={toc}
+        full={page.data.full}
+        markdownUrl={markdownUrl}
+        githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/apps/docs/content/docs/${encodeURI(page.path)}`}
+    >
+        <Content
+            pathname={stripBasePath(Astro.url.pathname)}
+            params={Astro.params}
+        />
+    </Docs>
+</Layout>
