@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+    createLazyRoute,
     createRootRouteWithContext,
     createRoute,
     createRouter,
@@ -29,13 +30,6 @@ import {
 } from "./lib/auth.ts";
 import { errorMessage } from "./lib/format.ts";
 import { queryClient } from "./lib/query-client.ts";
-import { AuthLoginView } from "./views/auth-login.tsx";
-import { AuthSetupView } from "./views/auth-setup.tsx";
-import { DagDetailView } from "./views/dag-detail.tsx";
-import { DagListView } from "./views/dag-list.tsx";
-import { RunDetailView } from "./views/run-detail.tsx";
-import { RunsListView } from "./views/runs-list.tsx";
-import { ScheduledListView } from "./views/scheduled-list.tsx";
 
 function NotFoundView() {
     return (
@@ -221,23 +215,6 @@ function DashboardLayout() {
     );
 }
 
-function DagDetailRoute() {
-    const { key } = dagDetailRoute.useParams();
-
-    return <DagDetailView dagKey={key} />;
-}
-
-function RunDetailRoute() {
-    const { id } = runDetailRoute.useParams();
-    const runId = Number(id);
-
-    if (!Number.isSafeInteger(runId)) {
-        return <NotFoundView />;
-    }
-
-    return <RunDetailView runId={runId} />;
-}
-
 interface RouterContext {
     readonly queryClient: QueryClient;
 }
@@ -270,13 +247,11 @@ const authLayoutRoute = createRoute({
 });
 
 const setupRoute = createRoute({
-    component: AuthSetupView,
     getParentRoute: () => authLayoutRoute,
     path: "/auth/setup",
 });
 
 const loginRoute = createRoute({
-    component: AuthLoginView,
     getParentRoute: () => authLayoutRoute,
     path: "/auth/login",
 });
@@ -288,33 +263,97 @@ const dashboardLayoutRoute = createRoute({
 });
 
 const dagsRoute = createRoute({
-    component: DagListView,
     getParentRoute: () => dashboardLayoutRoute,
     path: "/",
 });
 
 const dagDetailRoute = createRoute({
-    component: DagDetailRoute,
     getParentRoute: () => dashboardLayoutRoute,
     path: "/dags/$key",
 });
 
 const scheduledRoute = createRoute({
-    component: ScheduledListView,
     getParentRoute: () => dashboardLayoutRoute,
     path: "/scheduled",
 });
 
 const runsRoute = createRoute({
-    component: RunsListView,
     getParentRoute: () => dashboardLayoutRoute,
     path: "/runs",
 });
 
 const runDetailRoute = createRoute({
-    component: RunDetailRoute,
     getParentRoute: () => dashboardLayoutRoute,
     path: "/runs/$id",
+});
+
+setupRoute.lazy(async () => {
+    const { AuthSetupView } = await import("./views/auth-setup.tsx");
+
+    return createLazyRoute(setupRoute.id)({
+        component: AuthSetupView,
+    });
+});
+
+loginRoute.lazy(async () => {
+    const { AuthLoginView } = await import("./views/auth-login.tsx");
+
+    return createLazyRoute(loginRoute.id)({
+        component: AuthLoginView,
+    });
+});
+
+dagsRoute.lazy(async () => {
+    const { DagListView } = await import("./views/dag-list.tsx");
+
+    return createLazyRoute(dagsRoute.id)({
+        component: DagListView,
+    });
+});
+
+dagDetailRoute.lazy(async () => {
+    const { DagDetailView } = await import("./views/dag-detail.tsx");
+
+    return createLazyRoute(dagDetailRoute.id)({
+        component: () => {
+            const { key } = dagDetailRoute.useParams();
+
+            return <DagDetailView dagKey={key} />;
+        },
+    });
+});
+
+scheduledRoute.lazy(async () => {
+    const { ScheduledListView } = await import("./views/scheduled-list.tsx");
+
+    return createLazyRoute(scheduledRoute.id)({
+        component: ScheduledListView,
+    });
+});
+
+runsRoute.lazy(async () => {
+    const { RunsListView } = await import("./views/runs-list.tsx");
+
+    return createLazyRoute(runsRoute.id)({
+        component: RunsListView,
+    });
+});
+
+runDetailRoute.lazy(async () => {
+    const { RunDetailView } = await import("./views/run-detail.tsx");
+
+    return createLazyRoute(runDetailRoute.id)({
+        component: () => {
+            const { id } = runDetailRoute.useParams();
+            const runId = Number(id);
+
+            if (!Number.isSafeInteger(runId)) {
+                return <NotFoundView />;
+            }
+
+            return <RunDetailView runId={runId} />;
+        },
+    });
 });
 
 const routeTree = rootRoute.addChildren([

@@ -5,7 +5,7 @@
         "build": "next build",
         "dev": "next dev",
         "start": "serve out",
-        "typecheck": "next typegen && tsc --noEmit"
+        "typecheck": "next typegen && tsc --noEmit --incremental false"
     },
     "dependencies": {
         "@badag/sdk": "workspace:*",

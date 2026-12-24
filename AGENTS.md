@@ -12,6 +12,13 @@ The five canonical triage roles, each label string equal to its role name (`need
 
 Single-context: one `GLOSSARY.md` at the repo root plus `docs/adr/`. See `docs/agents/domain.md`.
 
+## Agent feedback loop
+
+- Install dependencies with `vp install`.
+- After edits, run `vp check --fix`, then `vpr typecheck`, then `vp test run`. Use `vp test run --since-last-run` only for a quick pass after related edits; if it reports no changed files or the selection is uncertain, run the full `vp test run`.
+- The root `vp test run` covers `**/*.test.ts`; run `vp -C packages/dashboard test run` when changing dashboard `.test.tsx` files (or before finishing when the dashboard changed).
+- Run `vpr build` for the workspace build graph. Diagnose task-cache misses with `vp run --dry-run --json <task>`.
+
 ## Vite+
 
 Vite+ (`vp`) is the unified toolchain. Built-ins run in the current package (`vp dev`, `vp build`, `vp test`, `vp pack`, `vp check`). Run workspace scripts from the root with `pnpm run` (for example `pnpm run build` runs the Vite Task graph recursively).

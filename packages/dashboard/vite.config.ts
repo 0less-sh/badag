@@ -10,6 +10,18 @@ export default defineConfig({
     build: {
         emptyOutDir: true,
         outDir: "dist/app",
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: "react",
+                            test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/u,
+                        },
+                    ],
+                },
+            },
+        },
         target: "esnext",
     },
 
@@ -27,6 +39,10 @@ export default defineConfig({
         css: false,
         environment: "jsdom",
         include: ["src/**/*.test.{ts,tsx}"],
+        // Tests clean up DOM and globals between files; sharing the jsdom
+        // environment per worker avoids re-creating it 22 times.
+        isolate: false,
+        maxWorkers: 3,
         setupFiles: ["./src/test/setup.ts"],
     },
 });
