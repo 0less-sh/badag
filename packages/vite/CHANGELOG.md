@@ -1,5 +1,11 @@
 # @badag/vite
 
+## 0.2.2
+
+### Patch Changes
+
+- [#72](https://github.com/0less-sh/badag/pull/72) [`8ee4fc7`](https://github.com/0less-sh/badag/commit/8ee4fc7427a6b9398781f0247751e2f9eb35017e) Thanks [@RayhanHamada](https://github.com/RayhanHamada)! - Load dashboard views with lazy routes and defer the schedule dialog chunk, and reuse a stable React vendor chunk for repeat visits.
+
 ## 0.2.1
 
 ### Patch Changes
