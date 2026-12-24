@@ -66,5 +66,6 @@ export default defineProject({
 
     test: {
         include: ["**/*.test.ts"],
+        pool: "threads",
     },
 });

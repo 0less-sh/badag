@@ -1,8 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
-import { ScheduleRunDialog } from "./schedule-run-dialog.tsx";
+const ScheduleRunDialog = lazy(() =>
+    import("./schedule-run-dialog.tsx").then((module) => ({
+        default: module.ScheduleRunDialog,
+    }))
+);
 
 export function SplitRunButton({
     dagKey,
@@ -14,6 +18,7 @@ export function SplitRunButton({
     readonly onSchedule: (cron: string, timezone: string) => Promise<void>;
 }) {
     const [scheduleOpen, setScheduleOpen] = useState(false);
+    const [scheduleMounted, setScheduleMounted] = useState(false);
 
     return (
         <>
@@ -50,6 +55,7 @@ export function SplitRunButton({
                         <MenuItem
                             onSelect={(event) => {
                                 event.preventDefault();
+                                setScheduleMounted(true);
                                 setScheduleOpen(true);
                             }}
                             value="schedule"
@@ -59,13 +65,17 @@ export function SplitRunButton({
                     </MenuContent>
                 </Menu>
             </div>
-            <ScheduleRunDialog
-                dagKey={dagKey}
-                onOpenChange={setScheduleOpen}
-                onSchedule={onSchedule}
-                open={scheduleOpen}
-                showTrigger={false}
-            />
+            {scheduleMounted ? (
+                <Suspense fallback={null}>
+                    <ScheduleRunDialog
+                        dagKey={dagKey}
+                        onOpenChange={setScheduleOpen}
+                        onSchedule={onSchedule}
+                        open={scheduleOpen}
+                        showTrigger={false}
+                    />
+                </Suspense>
+            ) : null}
         </>
     );
 }

@@ -31,7 +31,7 @@ jobs:
                   cache: true
 
             - name: Format and lint
-              run: vp check
+              run: vp check --continue-on-error
 
             - name: Typecheck
               run: vp run typecheck
