@@ -1,13 +1,15 @@
+# build output
+/dist
+
+# generated content and types
+/.astro
+/.cache
+
 # deps
 /node_modules
 
-# generated content
-.source
-
 # test & build
 /coverage
-/.next/
-/out/
 /build
 *.tsbuildinfo
 
@@ -23,5 +25,3 @@ yarn-error.log*
 # others
 .env*.local
 .vercel
-next-env.d.ts
-.cache

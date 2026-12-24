@@ -48,13 +48,13 @@ jobs:
             - name: Build docs
               run: vp run @badag/docs#build
               env:
-                  NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-                  NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}
+                  PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+                  PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}
 
             - name: Upload Pages artifact
               uses: actions/upload-pages-artifact@v4
               with:
-                  path: apps/docs/out
+                  path: apps/docs/dist
 
     deploy:
         name: Deploy to GitHub Pages

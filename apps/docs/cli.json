@@ -1,14 +1,14 @@
 {
     "$schema": "node_modules/@fumadocs/cli/dist/schema.json",
     "aliases": {
-        "uiDir": "./components/ui",
-        "componentsDir": "./components",
-        "layoutDir": "./layouts",
-        "cssDir": "./styles",
-        "libDir": "./lib"
+        "uiDir": "./src/components/ui",
+        "componentsDir": "./src/components",
+        "layoutDir": "./src/layouts",
+        "cssDir": "./src/styles",
+        "libDir": "./src/lib"
     },
     "baseDir": "",
     "uiLibrary": "base-ui",
-    "framework": "next",
+    "framework": "astro",
     "commands": {}
 }

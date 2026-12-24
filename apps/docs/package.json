@@ -1,34 +1,37 @@
 {
     "name": "@badag/docs",
     "private": true,
+    "type": "module",
     "scripts": {
-        "build": "next build",
-        "dev": "next dev",
-        "start": "serve out",
-        "typecheck": "next typegen && tsc --noEmit --incremental false"
+        "build": "astro build",
+        "dev": "astro dev",
+        "preview": "astro preview",
+        "start": "astro preview",
+        "typecheck": "astro sync && tsc --noEmit --incremental false"
     },
     "dependencies": {
+        "@astrojs/react": "^7.1.11",
         "@badag/sdk": "workspace:*",
         "@fontsource-variable/archivo": "^5.3.1",
         "@fontsource-variable/martian-mono": "^5.3.1",
+        "@fumadocs/astro": "^0.5.0",
+        "@fumadocs/satteri": "^0.10.1",
+        "astro": "^7.5.3",
         "cn": "^0.5.2",
         "fumadocs-core": "17.0.3",
-        "fumadocs-mdx": "16.1.6",
         "fumadocs-twoslash": "^4.0.8",
-        "fumadocs-typescript": "^6.0.1",
+        "fumadocs-typescript": "^6.0.2",
         "fumadocs-ui": "17.0.3",
-        "next": "16.5.0",
         "react": "^19.3.1",
-        "react-dom": "^19.3.1"
+        "react-dom": "^19.3.1",
+        "takumi-js": "^2.23.2"
     },
     "devDependencies": {
-        "@tailwindcss/postcss": "^4.3.5",
+        "@tailwindcss/vite": "^4.3.5",
         "@types/mdx": "^2.0.14",
         "@types/node": "^26.6.11",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
-        "postcss": "^8.5.34",
-        "serve": "^14.2.8",
         "tailwindcss": "^4.3.5",
         "typescript": "^7.1.2"
     }
